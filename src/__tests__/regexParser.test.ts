@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { parseRegex } from '../core/regex/RegexParser';
+import { parseRegex, RegexSyntaxError } from '../core/regex/RegexParser';
 
 describe('RegexParser (Task 2.4)', () => {
   it('parses single literal character', () => {
@@ -85,5 +85,40 @@ describe('RegexParser (Task 2.4)', () => {
     expect(() => parseRegex('')).toThrow();
     expect(() => parseRegex('a+')).toThrow();
     expect(() => parseRegex('*a')).toThrow();
+  });
+
+  it('reads an escaped operator as a letter', () => {
+    expect(parseRegex('\\*')).toEqual({ type: 'literal', value: '*' });
+    expect(parseRegex('\\ ')).toEqual({ type: 'literal', value: ' ' });
+    expect(parseRegex('a \\+')).toEqual({
+      type: 'concat',
+      left: { type: 'literal', value: 'a' },
+      right: { type: 'literal', value: '+' },
+    });
+  });
+
+  it.each([
+    ['', 0],
+    ['a |', 3],
+    ['a (b', 2],
+    ['a b )', 4],
+    ['* a', 0],
+    ['a | | b', 4],
+    ['ab\\', 2],
+  ])('says where %j is wrong', (expression, position) => {
+    let error: unknown;
+    try {
+      parseRegex(expression);
+    } catch (thrown) {
+      error = thrown;
+    }
+    expect(error).toBeInstanceOf(RegexSyntaxError);
+    expect((error as RegexSyntaxError).position).toBe(position);
+  });
+
+  it('explains a backslash at the end', () => {
+    expect(() => parseRegex('a\\')).toThrow(
+      'The expression ends with \\. Add the character it should stand for.',
+    );
   });
 });

@@ -10,32 +10,50 @@
  * - ∅* = ε
  */
 
+/** Characters with a meaning in expressions; as letters they are written with a backslash. */
+const OPERATORS = new Set(['+', '|', '*', '.', '(', ')', '\\', 'ε', 'λ', '∅', ' ']);
+
+export function escapeLiteral(symbol: string): string {
+  return Array.from(symbol, (char) => (OPERATORS.has(char) ? `\\${char}` : char)).join('');
+}
+
+/** Splits an expression into characters, with an escaped character as one item. */
+function tokens(expr: string): string[] {
+  return expr.match(/\\?./gsu) ?? [];
+}
+
+/** The parts between unions that are outside parentheses. */
+function unionTerms(expr: string): string[] {
+  const terms = [''];
+  let depth = 0;
+  for (const token of tokens(expr)) {
+    if (token === '(') depth++;
+    else if (token === ')') depth--;
+    if ((token === '+' || token === '|') && depth === 0) terms.push('');
+    else terms[terms.length - 1] += token;
+  }
+  return terms;
+}
+
 /**
  * Checks whether an expression contains top-level union operations (outside parentheses).
  */
 export function hasTopLevelUnion(expr: string): boolean {
-  let depth = 0;
-  for (const char of expr) {
-    if (char === '(') depth++;
-    else if (char === ')') depth--;
-    else if (char === '+' && depth === 0) return true;
-  }
-  return false;
+  return unionTerms(expr).length > 1;
 }
 
 /**
  * Checks if the entire expression is wrapped in matching outer parentheses.
  */
 export function isFullyWrappedInParentheses(expr: string): boolean {
-  if (!expr.startsWith('(') || !expr.endsWith(')')) return false;
+  const all = tokens(expr);
+  if (all[0] !== '(') return false;
   let depth = 0;
-  for (let i = 0; i < expr.length; i++) {
-    const char = expr[i];
-    if (char === '(') depth++;
-    else if (char === ')') depth--;
-    if (depth === 0 && i < expr.length - 1) return false;
-  }
-  return depth === 0;
+  return all.every((token, i) => {
+    if (token === '(') depth++;
+    else if (token === ')') depth--;
+    return depth === 0 ? i === all.length - 1 : i < all.length - 1;
+  });
 }
 
 /**
@@ -46,40 +64,8 @@ export function unionRegex(r1: string, r2: string): string {
   if (r2 === '∅' || r2 === '') return r1;
   if (r1 === r2) return r1;
 
-  // Split both if they contain top-level unions to avoid duplicates
-  const terms = new Set<string>();
-  const addTerms = (str: string): void => {
-    let depth = 0;
-    let current = '';
-    for (const c of str) {
-      if (c === '(') depth++;
-      else if (c === ')') depth--;
-
-      if (c === '+' && depth === 0) {
-        if (current.trim().length > 0 && current !== '∅') {
-          terms.add(current.trim());
-        }
-        current = '';
-      } else {
-        current += c;
-      }
-    }
-    if (current.trim().length > 0 && current !== '∅') {
-      terms.add(current.trim());
-    }
-  };
-
-  addTerms(r1);
-  addTerms(r2);
-
-  if (terms.size === 0) return '∅';
-  if (terms.size === 1) {
-    for (const term of terms) {
-      return term;
-    }
-  }
-
-  return Array.from(terms).join('+');
+  // A set, so that the same alternative is not written twice.
+  return [...new Set([...unionTerms(r1), ...unionTerms(r2)])].join('+');
 }
 
 /**
@@ -108,17 +94,12 @@ export function concatRegex(r1: string, r2: string): string {
  */
 export function starRegex(r: string): string {
   if (r === '∅' || r === 'ε' || r === '') return 'ε';
-  if (r.endsWith('*')) return r;
 
-  // Single literal or symbol
-  if (r.length === 1) return `${r}*`;
-
-  // Already wrapped in outer parentheses
-  if (isFullyWrappedInParentheses(r)) {
-    return `${r}*`;
-  }
-
-  return `(${r})*`;
+  const starred = r.endsWith('*') && !r.endsWith('\\*');
+  const operand = starred ? r.slice(0, -1) : r;
+  const isUnit = tokens(operand).length === 1 || isFullyWrappedInParentheses(operand);
+  if (!isUnit) return `(${r})*`;
+  return starred ? r : `${r}*`;
 }
 
 /**

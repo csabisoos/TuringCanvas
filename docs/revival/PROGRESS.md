@@ -45,3 +45,14 @@ Working tree clean, branch `revival`. 299/299 unit tests pass; lint 0 errors, 20
 
 - Evidence: `e2e/homework.spec.ts` draws the machine for multiples of 3 with the mouse, `110` is Accepted and `101` Rejected; the drawing survives switching between simulate and edit.
 - Found by the second test: all edges disappeared for a frame whenever a state changed, because React Flow drops a node's handle positions when the node object comes without `measured`. The canvas now passes the size.
+
+## Milestone 2: Correct core
+
+### Task 1: Seeded generators: done
+
+- Evidence: `random.test.ts` failed first (no module), 5 tests pass. `accepts` and `derives` do not call `src/core`.
+
+### Task 2: Automaton to regular expression keeps the language: done
+
+- Evidence: 14 new tests failed first; 300 seeds over {a, b} and 50 seeds over {+, *, (} now keep the language in the round trip.
+- Decision: the parser reads the text as typed instead of a copy without spaces, so error positions fit the user's text. An unclosed parenthesis is reported at the opening one.

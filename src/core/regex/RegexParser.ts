@@ -1,79 +1,84 @@
 /**
  * RegexParser — Recursive Descent Parser for Regular Expressions
  *
- * Supported grammar:
+ * Supported grammar (spaces are ignored):
  * Expression -> Concat ( ('+' | '|') Concat )*
- * Concat     -> Factor ( ('.' | ε) Factor )*
+ * Concat     -> Factor ( '.'? Factor )*
  * Factor     -> Primary '*'*
- * Primary    -> '(' Expression ')' | 'ε' | 'λ' | '∅' | Literal
+ * Primary    -> '(' Expression ')' | 'ε' | 'λ' | '∅' | Literal | '\' any character
  */
 import type { RegexNode } from './RegexAST';
 
-export function parseRegex(input: string): RegexNode {
-  // Strip spaces
-  const clean = input.replace(/\s+/g, '');
-  if (clean.length === 0) {
-    throw new Error('Regular expression cannot be empty.');
+/** position is an index into the text as the user typed it. */
+export class RegexSyntaxError extends Error {
+  constructor(
+    message: string,
+    readonly position: number,
+  ) {
+    super(message);
+    this.name = 'RegexSyntaxError';
   }
+}
 
+export function parseRegex(input: string): RegexNode {
   let pos = 0;
 
-  function peek(): string | null {
-    return pos < clean.length ? (clean[pos] ?? null) : null;
-  }
-
-  function consume(expected?: string): string {
-    const ch = peek();
-    if (ch === null) {
-      throw new Error('Unexpected end of regular expression.');
-    }
-    if (expected !== undefined && ch !== expected) {
-      throw new Error(`Expected "${expected}", found "${ch}" at index ${pos.toString()}.`);
-    }
-    pos++;
-    return ch;
-  }
-
-  function canStartFactor(ch: string | null): boolean {
-    if (ch === null) return false;
-    return ch !== '+' && ch !== '|' && ch !== '*' && ch !== ')';
+  /** The next character that is not a space, or '' at the end. */
+  function peek(): string {
+    while (/\s/.test(input.charAt(pos))) pos++;
+    const code = input.codePointAt(pos);
+    return code === undefined ? '' : String.fromCodePoint(code);
   }
 
   function parsePrimary(): RegexNode {
     const ch = peek();
-    if (ch === null) {
-      throw new Error('Expected an expression, found end of input.');
-    }
+    const start = pos;
+    pos += ch.length;
 
-    if (ch === '(') {
-      consume('(');
-      const inner = parseExpression();
-      consume(')');
-      return inner;
+    switch (ch) {
+      case '':
+        throw new RegexSyntaxError('The expression ends too early. Something is missing.', start);
+      case '(': {
+        const inner = parseExpression();
+        if (peek() !== ')') {
+          throw new RegexSyntaxError('This parenthesis is never closed.', start);
+        }
+        pos++;
+        return inner;
+      }
+      case ')':
+      case '*':
+      case '+':
+      case '|':
+      case '.':
+        throw new RegexSyntaxError(`Something is missing before "${ch}".`, start);
+      case 'ε':
+      case 'λ':
+        return { type: 'epsilon' };
+      case '∅':
+        return { type: 'empty_set' };
+      case '\\': {
+        // Not peek(): an escaped space is a letter.
+        const code = input.codePointAt(pos);
+        if (code === undefined) {
+          throw new RegexSyntaxError(
+            'The expression ends with \\. Add the character it should stand for.',
+            start,
+          );
+        }
+        const value = String.fromCodePoint(code);
+        pos += value.length;
+        return { type: 'literal', value };
+      }
+      default:
+        return { type: 'literal', value: ch };
     }
-
-    if (ch === 'ε' || ch === 'λ') {
-      consume();
-      return { type: 'epsilon' };
-    }
-
-    if (ch === '∅') {
-      consume();
-      return { type: 'empty_set' };
-    }
-
-    if (ch === '+' || ch === '|' || ch === '*' || ch === ')') {
-      throw new Error(`Unexpected operator "${ch}" at index ${pos.toString()}.`);
-    }
-
-    const val = consume();
-    return { type: 'literal', value: val };
   }
 
   function parseFactor(): RegexNode {
     let node = parsePrimary();
     while (peek() === '*') {
-      consume('*');
+      pos++;
       node = { type: 'star', child: node };
     }
     return node;
@@ -81,34 +86,24 @@ export function parseRegex(input: string): RegexNode {
 
   function parseConcat(): RegexNode {
     let node = parseFactor();
-
-    while (canStartFactor(peek()) || peek() === '.') {
-      if (peek() === '.') {
-        consume('.');
-      }
-      const right = parseFactor();
-      node = { type: 'concat', left: node, right };
+    while (!['', '+', '|', ')'].includes(peek())) {
+      if (peek() === '.') pos++;
+      node = { type: 'concat', left: node, right: parseFactor() };
     }
-
     return node;
   }
 
   function parseExpression(): RegexNode {
     let node = parseConcat();
-
     while (peek() === '+' || peek() === '|') {
-      consume();
-      const right = parseConcat();
-      node = { type: 'union', left: node, right };
+      pos++;
+      node = { type: 'union', left: node, right: parseConcat() };
     }
-
     return node;
   }
 
+  if (input.trim() === '') throw new RegexSyntaxError('Type a regular expression.', 0);
   const ast = parseExpression();
-  if (pos < clean.length) {
-    throw new Error(`Unexpected character "${clean[pos] ?? ''}" at index ${pos.toString()}.`);
-  }
-
+  if (peek() !== '') throw new RegexSyntaxError('This ")" has no matching "(".', pos);
   return ast;
 }

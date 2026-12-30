@@ -3,7 +3,7 @@
  *
  * This module is pure TypeScript: zero UI, zero React, zero DOM.
  */
-import { unionRegex, concatRegex, starRegex } from './regexFormatter';
+import { unionRegex, concatRegex, starRegex, escapeLiteral } from './regexFormatter';
 import type { AutomataEdge, AutomataNode } from '../types/ui';
 
 export interface GNFATransition {
@@ -176,7 +176,7 @@ export function automatonToGNFA(nodes: AutomataNode[], edges: AutomataEdge[]): G
   // Transitions from visual edges
   for (const edge of edges) {
     for (const sym of edge.symbols) {
-      const expr = sym === 'ε' || sym === '' ? 'ε' : sym;
+      const expr = sym === 'ε' || sym === '' ? 'ε' : escapeLiteral(sym);
       transitions.push({
         from: edge.source,
         to: edge.target,

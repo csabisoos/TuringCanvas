@@ -1,6 +1,12 @@
 import { describe, it, expect } from 'vitest';
 import { automatonToGNFA } from '../core/GNFA';
-import { simplifyRegex, unionRegex, concatRegex, starRegex } from '../core/regexFormatter';
+import {
+  concatRegex,
+  escapeLiteral,
+  simplifyRegex,
+  starRegex,
+  unionRegex,
+} from '../core/regexFormatter';
 import type { AutomataNode, AutomataEdge } from '../types/ui';
 
 describe('regexFormatter', () => {
@@ -25,6 +31,38 @@ describe('regexFormatter', () => {
     expect(starRegex('a')).toBe('a*');
     expect(starRegex('a*')).toBe('a*');
     expect(starRegex('a+b')).toBe('(a+b)*');
+  });
+
+  it('stars the whole expression, not only its last factor', () => {
+    expect(starRegex('ab*')).toBe('(ab*)*');
+    expect(starRegex('a+b*')).toBe('(a+b*)*');
+    expect(starRegex('(a)(b)')).toBe('((a)(b))*');
+    expect(starRegex('(a+b)*')).toBe('(a+b)*');
+    expect(starRegex('\\*')).toBe('\\**');
+    expect(starRegex('\\a*')).toBe('\\a*');
+  });
+
+  it('escapes letters that are operators', () => {
+    expect(escapeLiteral('a')).toBe('a');
+    expect(['+', '|', '*', '.', '(', ')', '\\', 'ε', 'λ', '∅', ' '].map(escapeLiteral)).toEqual([
+      '\\+',
+      '\\|',
+      '\\*',
+      '\\.',
+      '\\(',
+      '\\)',
+      '\\\\',
+      '\\ε',
+      '\\λ',
+      '\\∅',
+      '\\ ',
+    ]);
+  });
+
+  it('does not take escaped operators for operators', () => {
+    expect(concatRegex('a\\+b', 'c')).toBe('a\\+bc');
+    expect(concatRegex('(a+\\))', 'c')).toBe('(a+\\))c');
+    expect(unionRegex('\\+', 'a')).toBe('\\++a');
   });
 
   it('simplifies complex expressions', () => {
