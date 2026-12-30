@@ -115,3 +115,10 @@ Fresh run: format, lint (0 errors), types, 361 unit tests, build, 20 browser tes
 - Evidence: the new modules' tests failed first (import missing), and the two spring-layout tests of the plan failed against the old code (28 px between two states, a different result each time). Invariants hold after 500 random edits for each of the five kinds; input documents are frozen in these tests.
 - Decision: `connect` takes an optional id, so that opening an old file keeps the ids of its transitions.
 - Found on the way and fixed: the circular layout put `q10` before `q2`.
+
+### Task 3: Own file format: done
+
+- Evidence: the module's 47 tests failed first (module missing). The three old fixtures were written by the old `serialize()` itself.
+- Decision: the old editor labelled every new transition `ε`, whatever the machine was. Such a label is ignored when the kind is derived, so one forgotten label does not turn a Turing machine into a finite automaton full of notes. It is kept as a note.
+- Decision: an old drawing with Moore outputs and no transitions opens as a Moore machine without a question, because only that kind has outputs. Without outputs the question offers one and two tapes.
+- `tsconfig.app.json` lists the types of Vite, so that tests can load fixtures.

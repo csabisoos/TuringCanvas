@@ -1,0 +1,1 @@
+{"nodes":[{"id":"q0","label":"q0","position":{"x":100,"y":150},"isInitial":true,"isAccepting":false},{"id":"q1","label":"q1","position":{"x":300,"y":150},"isInitial":false,"isAccepting":true}],"edges":[]}
