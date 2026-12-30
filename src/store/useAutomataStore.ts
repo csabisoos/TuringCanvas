@@ -2,15 +2,12 @@ import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import type { NodeChange, EdgeChange, Connection } from '@xyflow/react';
 import type { AutomataNode, AutomataEdge, CanvasAnnotation, AnnotationColor } from '../types/ui';
-import type { FastRunResult } from '../types/simulation';
+import type { FastRunResult, RunOutcome } from '../types/simulation';
 import type { TestCase } from '../types/batchTest';
 import type { PDASimulationStep } from '../types/pda';
-import { buildPDAFromCanvas } from '../core/PDA';
 import type { TMStep } from '../types/tm';
-import { buildTMFromCanvas } from '../core/TM';
 import type { TransducerStep } from '../types/transducers';
-import { buildMealyFromCanvas, buildMooreFromCanvas } from './transducerAdapter';
-import { buildAndSimulate, fastRun } from './simulationAdapter';
+import { runLegacy } from './legacyRun';
 import { completeDFA } from '../core/trapStateGenerator';
 import { parseJFF } from '../core/io/JFFParser';
 import { serializeJFF } from '../core/io/JFFSerializer';
@@ -118,6 +115,8 @@ interface AutomataState {
   simulationError: string | null;
   /** Set to true/false after the last step is reached; null while in-progress. */
   simulationAccepted: boolean | null;
+  /** The engine's verdict for the whole run, known from the start; null when nothing runs. */
+  simulationOutcome: RunOutcome | null;
   /** Pushdown Automata simulation steps with stack contents; null for standard FA. */
   pdaSteps: PDASimulationStep[] | null;
   /** Index of the selected non-deterministic configuration branch in current PDA step. */
@@ -126,8 +125,6 @@ interface AutomataState {
   tmSteps: TMStep[] | null;
   /** Transducer (Mealy / Moore) simulation steps; null for standard FA. */
   transducerSteps: TransducerStep[] | null;
-  /** Cumulative transducer output produced during simulation. */
-  transducerOutput: string | null;
   /** Result of instant fast simulation and trace modal; null when not run. */
   fastRunResult: FastRunResult | null;
   /** Test cases for multiple run batch testing. */
@@ -375,12 +372,12 @@ const SIMULATION_RESET = {
   currentStepIndex: -1,
   simulationError: null,
   simulationAccepted: null,
+  simulationOutcome: null as RunOutcome | null,
   fastRunResult: null as FastRunResult | null,
   pdaSteps: null as PDASimulationStep[] | null,
   selectedPdaConfigIndex: 0,
   tmSteps: null as TMStep[] | null,
   transducerSteps: null as TransducerStep[] | null,
-  transducerOutput: null as string | null,
 } as const;
 
 const INITIAL_STATE: AutomataState = {
@@ -649,243 +646,37 @@ export const useAutomataStore = create<AutomataStore>()(
 
       startSimulation: (input): void => {
         const { nodes, edges, machineType } = get();
-
-        // Check if graph is a Turing Machine
-        const isTmMode =
-          machineType === 'tm' ||
-          edges.some((e) =>
-            e.symbols.some(
-              (s) =>
-                s.includes(';') &&
-                (s.includes(', R') ||
-                  s.includes(', L') ||
-                  s.includes(', S') ||
-                  s.includes(',R') ||
-                  s.includes(',L') ||
-                  s.includes(',S')),
-            ),
-          );
-
-        if (isTmMode) {
-          const tmResult = buildTMFromCanvas(nodes, edges);
-          if (tmResult.error || !tmResult.tm) {
-            set({
-              ...SIMULATION_RESET,
-              simulationError: tmResult.error ?? 'Invalid Turing Machine graph.',
-            });
-            return;
-          }
-          const sim = tmResult.tm.simulate(input);
-          const allSteps: Set<string>[] = sim.steps.map((s) => new Set([s.stateId]));
-          const isAccepted = sim.accepted;
-
-          set({
-            ...SIMULATION_RESET,
-            tmSteps: sim.steps,
-            simulationSteps: allSteps,
-            currentStepIndex: 0,
-            activeNodeIds: allSteps[0] ?? new Set(),
-            simulationAccepted: sim.steps.length === 1 ? isAccepted : null,
-            simulationError: null,
-          });
-          return;
-        }
-
-        // Check if graph is a Mealy Machine
-        const isMealyMode =
-          machineType === 'mealy' ||
-          edges.some((e) => e.symbols.some((s) => s.includes('/') && !s.includes(';')));
-
-        if (isMealyMode) {
-          const mealyResult = buildMealyFromCanvas(nodes, edges);
-          if (mealyResult.error || !mealyResult.mealy) {
-            set({
-              ...SIMULATION_RESET,
-              simulationError: mealyResult.error ?? 'Invalid Mealy Machine graph.',
-            });
-            return;
-          }
-          try {
-            const sim = mealyResult.mealy.simulate(input);
-            const allSteps: Set<string>[] = sim.steps.map((s) => new Set([s.stateId]));
-            // Prepend initial state as step 0
-            const initialNodes = nodes.filter((n) => n.isInitial);
-            const initId = initialNodes[0]?.id ?? '';
-            const fullSteps: Set<string>[] = [new Set([initId]), ...allSteps];
-
-            set({
-              ...SIMULATION_RESET,
-              transducerSteps: sim.steps,
-              transducerOutput: sim.output,
-              simulationSteps: fullSteps,
-              currentStepIndex: 0,
-              activeNodeIds: fullSteps[0] ?? new Set(),
-              simulationAccepted: true,
-              simulationError: null,
-            });
-            return;
-          } catch (err) {
-            set({
-              ...SIMULATION_RESET,
-              simulationError: err instanceof Error ? err.message : String(err),
-            });
-            return;
-          }
-        }
-
-        // Check if graph is a Moore Machine
-        const isMooreMode =
-          machineType === 'moore' || nodes.some((n) => n.mooreOutput !== undefined);
-
-        if (isMooreMode) {
-          const mooreResult = buildMooreFromCanvas(nodes, edges);
-          if (mooreResult.error || !mooreResult.moore) {
-            set({
-              ...SIMULATION_RESET,
-              simulationError: mooreResult.error ?? 'Invalid Moore Machine graph.',
-            });
-            return;
-          }
-          try {
-            const sim = mooreResult.moore.simulate(input);
-            const allSteps: Set<string>[] = sim.steps.map((s) => new Set([s.stateId]));
-
-            set({
-              ...SIMULATION_RESET,
-              transducerSteps: sim.steps,
-              transducerOutput: sim.output,
-              simulationSteps: allSteps,
-              currentStepIndex: 0,
-              activeNodeIds: allSteps[0] ?? new Set(),
-              simulationAccepted: true,
-              simulationError: null,
-            });
-            return;
-          } catch (err) {
-            set({
-              ...SIMULATION_RESET,
-              simulationError: err instanceof Error ? err.message : String(err),
-            });
-            return;
-          }
-        }
-
-        // Check if graph is a PDA
-        const isPdaMode =
-          machineType === 'pda' || edges.some((e) => e.symbols.some((s) => s.includes(';')));
-
-        if (isPdaMode) {
-          const pdaResult = buildPDAFromCanvas(nodes, edges);
-          if (pdaResult.error || !pdaResult.pda) {
-            set({
-              ...SIMULATION_RESET,
-              simulationError: pdaResult.error ?? 'Invalid PDA graph.',
-            });
-            return;
-          }
-          const steps = pdaResult.pda.getSimulationSteps(input);
-          const allSteps: Set<string>[] = steps.map(
-            (s) => new Set(s.configurations.map((c) => c.stateId)),
-          );
-          const lastStep = steps[steps.length - 1];
-          const isAccepted = lastStep.accepted;
-
-          set({
-            ...SIMULATION_RESET,
-            pdaSteps: steps,
-            selectedPdaConfigIndex: 0,
-            simulationSteps: allSteps,
-            currentStepIndex: 0,
-            activeNodeIds: allSteps[0] ?? new Set(),
-            simulationAccepted: steps.length === 1 ? isAccepted : null,
-            simulationError: null,
-          });
-          return;
-        }
-
-        // Always reset before a new run.
-        const result = buildAndSimulate(nodes, edges, input);
-
-        if ('kind' in result) {
-          // Error path — surface a friendly message, leave graph unchanged.
-          const messages: Record<string, string> = {
-            NO_INITIAL_STATE: 'The graph must have exactly one initial state.',
-            EMPTY_ALPHABET: 'No transitions found — add at least one edge with a symbol.',
-            ENGINE_ERROR: (result as { kind: string; message: string }).message,
-          };
-          set({
-            ...SIMULATION_RESET,
-            simulationError: messages[result.kind] ?? 'Unknown simulation error.',
-          });
-          return;
-        }
-
-        // Success: pre-pend the initial closure as step 0, then push per-symbol steps.
-        const allSteps: Set<string>[] = [result.initialStep, ...result.steps];
-
+        const run = runLegacy(machineType, nodes, edges, input);
         set({
-          simulationSteps: allSteps,
-          currentStepIndex: 0,
-          activeNodeIds: new Set(result.initialStep),
-          simulationError: null,
-          // accepted is only known after the last step
-          simulationAccepted: input.length === 0 ? result.accepted : null,
+          ...SIMULATION_RESET,
+          simulationError: run.message,
+          simulationOutcome: run.outcome,
+          simulationSteps: run.steps,
+          pdaSteps: run.pdaSteps,
+          tmSteps: run.tmSteps,
+          transducerSteps: run.transducerSteps,
         });
+        get().jumpToStep(0);
       },
 
       stepForward: (): void => {
-        const { simulationSteps, currentStepIndex, simulationAccepted } = get();
-        // No-op: not started, or already on the final step.
-        if (currentStepIndex < 0 || simulationAccepted !== null) return;
-
-        const nextIndex = currentStepIndex + 1;
-        if (nextIndex >= simulationSteps.length) return;
-
-        const nextActive = simulationSteps[nextIndex];
-        const isLast = nextIndex === simulationSteps.length - 1;
-
-        set((state) => {
-          const { nodes } = state;
-          const accepted = isLast
-            ? [...nextActive].some((id) => nodes.find((n) => n.id === id)?.isAccepting ?? false)
-            : null;
-          return {
-            currentStepIndex: nextIndex,
-            activeNodeIds: new Set(nextActive),
-            simulationAccepted: accepted,
-          };
-        });
+        const { currentStepIndex, jumpToStep } = get();
+        if (currentStepIndex >= 0) jumpToStep(currentStepIndex + 1);
       },
 
       stepBack: (): void => {
-        const { simulationSteps, currentStepIndex } = get();
-        if (currentStepIndex <= 0) return;
-
-        const prevIndex = currentStepIndex - 1;
-        const prevActive = simulationSteps[prevIndex];
-
-        set({
-          currentStepIndex: prevIndex,
-          activeNodeIds: new Set(prevActive),
-          simulationAccepted: null,
-        });
+        const { currentStepIndex, jumpToStep } = get();
+        if (currentStepIndex > 0) jumpToStep(currentStepIndex - 1);
       },
 
       jumpToStep: (stepIndex: number): void => {
-        const { simulationSteps, nodes } = get();
-        if (simulationSteps.length === 0) return;
+        const { simulationSteps, simulationOutcome } = get();
         if (stepIndex < 0 || stepIndex >= simulationSteps.length) return;
-
-        const active = simulationSteps[stepIndex];
-        const isLast = stepIndex === simulationSteps.length - 1;
-        const accepted = isLast
-          ? [...active].some((id) => nodes.find((n) => n.id === id)?.isAccepting ?? false)
-          : null;
-
+        const finished = stepIndex === simulationSteps.length - 1 && simulationOutcome !== 'limit';
         set({
           currentStepIndex: stepIndex,
-          activeNodeIds: new Set(active),
-          simulationAccepted: accepted,
+          activeNodeIds: new Set(simulationSteps[stepIndex]),
+          simulationAccepted: finished ? simulationOutcome === 'accepted' : null,
           selectedPdaConfigIndex: 0,
         });
       },
@@ -899,22 +690,26 @@ export const useAutomataStore = create<AutomataStore>()(
       },
 
       runFastSimulation: (input: string): void => {
-        const { nodes, edges } = get();
-        const res = fastRun(nodes, edges, input);
-        if ('kind' in res) {
-          const messages: Record<string, string> = {
-            NO_INITIAL_STATE: 'The automaton must have exactly one initial state.',
-            EMPTY_ALPHABET: 'The automaton has no transitions.',
-            ENGINE_ERROR: 'Simulation failed: internal engine error.',
-          };
-          set({
-            fastRunResult: null,
-            simulationError: messages[res.kind] ?? 'Unknown simulation error.',
-          });
+        const { nodes, edges, machineType } = get();
+        const run = runLegacy(machineType, nodes, edges, input);
+        if (run.outcome === 'error') {
+          set({ fastRunResult: null, simulationError: run.message });
           return;
         }
+        const labels = new Map(nodes.map((n) => [n.id, n.label]));
         set({
-          fastRunResult: res,
+          fastRunResult: {
+            input,
+            accepted: run.outcome === 'accepted',
+            outcome: run.outcome,
+            trace: run.steps.map((step, index) => ({
+              stepIndex: index,
+              symbolConsumed: run.consumed[index],
+              activeStateIds: [...step],
+              activeStateLabels: [...step].map((id) => labels.get(id) ?? ''),
+            })),
+            totalSteps: run.steps.length,
+          },
           simulationError: null,
         });
       },
@@ -947,30 +742,26 @@ export const useAutomataStore = create<AutomataStore>()(
       },
 
       runAllTestCases: (): void => {
-        const { nodes, edges, testCases } = get();
-        const updated = testCases.map((tc) => {
-          const res = buildAndSimulate(nodes, edges, tc.input);
-          if ('kind' in res) {
+        const { nodes, edges, machineType, testCases } = get();
+        const actualOf = {
+          accepted: 'accept',
+          rejected: 'reject',
+          limit: 'limit',
+          error: 'error',
+        } as const;
+        set({
+          testCases: testCases.map((tc) => {
+            const { outcome, message } = runLegacy(machineType, nodes, edges, tc.input);
+            const actual = actualOf[outcome];
+            const hasVerdict = outcome === 'accepted' || outcome === 'rejected';
             return {
               ...tc,
-              actual: 'error' as const,
-              passed: false,
-              errorMessage:
-                res.kind === 'NO_INITIAL_STATE'
-                  ? 'Must have exactly one initial state'
-                  : 'Simulation error',
+              actual,
+              passed: hasVerdict && (tc.expected === undefined || tc.expected === actual),
+              errorMessage: message ?? undefined,
             };
-          }
-          const actual = res.accepted ? ('accept' as const) : ('reject' as const);
-          const passed = tc.expected === undefined || tc.expected === actual;
-          return {
-            ...tc,
-            actual,
-            passed,
-            errorMessage: undefined,
-          };
+          }),
         });
-        set({ testCases: updated });
       },
 
       setBatchModalOpen: (open: boolean): void => {

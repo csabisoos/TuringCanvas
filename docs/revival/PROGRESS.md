@@ -46,6 +46,17 @@ Working tree clean, branch `revival`. 299/299 unit tests pass; lint 0 errors, 20
 - Evidence: `e2e/homework.spec.ts` draws the machine for multiples of 3 with the mouse, `110` is Accepted and `101` Rejected; the drawing survives switching between simulate and edit.
 - Found by the second test: all edges disappeared for a frame whenever a state changed, because React Flow drops a node's handle positions when the node object comes without `measured`. The canvas now passes the size.
 
+### Review of Milestone 1
+
+A fresh reviewer found nothing critical and two important points, both fixed test-first: undo after drawing a transition also removed the last state (`onConnect` wrote no history), and the selection could not be seen on the canvas. Two minor points were fixed too, because this canvas stays until M6: notes blinked when the selection changed, and selecting text in a note moved the note.
+
+- Deferred to M5.2: Backspace deletes the selected state while a conversion dialog without a focused field is open. Undo brings it back. The shared dialog must stop this.
+- Design and accessibility (screenshots at 1440 and 820 px): nothing covered, clipped or unreadable. Known and replaced by M5 and M6: 10 px help text, low contrast of disabled items, the malformed Help icon.
+
+### Milestone 1: done
+
+Fresh run: format, lint (0 errors), types, 361 unit tests, build, 20 browser tests, and the same 20 under `/TuringCanvas/`.
+
 ## Milestone 2: Correct core
 
 ### Task 1: Seeded generators: done
@@ -56,3 +67,15 @@ Working tree clean, branch `revival`. 299/299 unit tests pass; lint 0 errors, 20
 
 - Evidence: 14 new tests failed first; 300 seeds over {a, b} and 50 seeds over {+, *, (} now keep the language in the round trip.
 - Decision: the parser reads the text as typed instead of a copy without spaces, so error positions fit the user's text. An unclosed parenthesis is reported at the opening one.
+
+### Task 3: Determinise, minimise, compare, complete: done
+
+- Evidence: 13 of 20 new tests failed first, all pass; 200 random partial DFAs keep their language when minimised and have no equivalent states left.
+- Decision: the minimiser is rewritten as round-by-round partition refinement, because M7 shows one partition per round. `distinguishablePairs` is computed only when read; it grows with the square of the states.
+- `automataEquivalence.ts` needed no change: it already used a trap and both alphabets, only its inputs were cut off at 100 subsets.
+
+### Task 4: The old simulator shows the engine's answer: done
+
+- Evidence: 3 browser tests (`e2e/results.spec.ts`) and 10 unit tests failed first, all pass.
+- Decision: `runLegacy` returns the steps as well as the verdict, so single, fast and batch run share one result and the store lost about 200 lines.
+- Decision: Mealy and Moore machines end with "Finished", not "Accepted", since they have no verdict.

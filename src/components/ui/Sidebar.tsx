@@ -331,7 +331,8 @@ function SimulatePanel(): ReactElement {
   const hasNodes = useAutomataStore((s) => s.nodes.length > 0);
 
   const isRunning = currentStepIndex >= 0;
-  const isFinished = simulationAccepted !== null;
+  const simulationOutcome = useAutomataStore((s) => s.simulationOutcome);
+  const isFinished = isRunning && currentStepIndex === simulationSteps.length - 1;
   const canStep = isRunning && !isFinished;
   const canStepBack = isRunning && currentStepIndex > 0;
   const stepLabel = `${String(Math.max(0, currentStepIndex))} / ${String(Math.max(0, simulationSteps.length - 1))}`;
@@ -508,11 +509,15 @@ function SimulatePanel(): ReactElement {
           </div>
         ) : simulationAccepted === true ? (
           <div className="rounded-md bg-emerald-950 border border-emerald-700 px-3 py-2 text-xs text-emerald-300 text-center select-none font-semibold">
-            ✓ Accepted
+            {transducerSteps ? '✓ Finished' : '✓ Accepted'}
           </div>
         ) : simulationAccepted === false ? (
           <div className="rounded-md bg-red-950 border border-red-800 px-3 py-2 text-xs text-red-300 text-center select-none font-semibold">
             ✗ Rejected
+          </div>
+        ) : isFinished && simulationOutcome === 'limit' ? (
+          <div className="rounded-md bg-amber-950 border border-amber-800 px-3 py-2 text-xs text-amber-300 text-center select-none font-semibold">
+            No result yet
           </div>
         ) : (
           <div className="rounded-md bg-gray-800 border border-gray-700 px-3 py-2 text-xs text-gray-500 text-center select-none">

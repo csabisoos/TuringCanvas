@@ -47,10 +47,16 @@ export function FastRunModal(): ReactElement | null {
               className={`px-2.5 py-0.5 rounded-full text-xs font-semibold ${
                 fastRunResult.accepted
                   ? 'bg-emerald-950 text-emerald-300 border border-emerald-700'
-                  : 'bg-red-950 text-red-300 border border-red-800'
+                  : fastRunResult.outcome === 'limit'
+                    ? 'bg-amber-950 text-amber-300 border border-amber-800'
+                    : 'bg-red-950 text-red-300 border border-red-800'
               }`}
             >
-              {fastRunResult.accepted ? '✓ Accepted' : '✗ Rejected'}
+              {fastRunResult.outcome === 'limit'
+                ? 'No result yet'
+                : fastRunResult.accepted
+                  ? '✓ Accepted'
+                  : '✗ Rejected'}
             </span>
           </div>
           <button

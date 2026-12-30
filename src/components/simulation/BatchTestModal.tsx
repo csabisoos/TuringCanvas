@@ -228,6 +228,7 @@ export function BatchTestModal(): ReactElement | null {
                     {tc.actual === 'reject' && (
                       <span className="text-red-400 font-semibold">Reject</span>
                     )}
+                    {tc.actual === 'limit' && <span className="text-amber-400">No result yet</span>}
                     {tc.actual === 'error' && (
                       <span className="text-amber-400 text-[11px]" title={tc.errorMessage}>
                         Error ⚠
@@ -237,6 +238,7 @@ export function BatchTestModal(): ReactElement | null {
                   </td>
                   <td className="py-2.5">
                     {tc.actual !== undefined &&
+                      tc.actual !== 'limit' &&
                       (tc.passed ? (
                         <span className="inline-flex items-center gap-1 text-emerald-400 font-bold text-xs">
                           ✓ Pass
@@ -246,7 +248,9 @@ export function BatchTestModal(): ReactElement | null {
                           ✗ Fail
                         </span>
                       ))}
-                    {tc.actual === undefined && <span className="text-gray-600">—</span>}
+                    {(tc.actual === undefined || tc.actual === 'limit') && (
+                      <span className="text-gray-600">—</span>
+                    )}
                   </td>
                   <td className="py-2.5 text-right">
                     <button

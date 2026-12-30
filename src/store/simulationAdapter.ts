@@ -210,6 +210,7 @@ export function fastRun(
   return {
     input,
     accepted: sim.accepted,
+    outcome: sim.accepted ? 'accepted' : 'rejected',
     trace,
     totalSteps: allStepSets.length,
   };
