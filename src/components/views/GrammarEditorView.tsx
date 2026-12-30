@@ -81,9 +81,18 @@ export function GrammarEditorView(): ReactElement {
   }, [grammar]);
 
   const chomskyBadge = {
-    3: { label: 'Type 3: Regular Grammar', color: 'bg-emerald-950 text-emerald-300 border-emerald-700' },
-    2: { label: 'Type 2: Context-Free Grammar (CFG)', color: 'bg-indigo-950 text-indigo-300 border-indigo-700' },
-    1: { label: 'Type 1: Context-Sensitive Grammar', color: 'bg-amber-950 text-amber-300 border-amber-700' },
+    3: {
+      label: 'Type 3: Regular Grammar',
+      color: 'bg-emerald-950 text-emerald-300 border-emerald-700',
+    },
+    2: {
+      label: 'Type 2: Context-Free Grammar (CFG)',
+      color: 'bg-indigo-950 text-indigo-300 border-indigo-700',
+    },
+    1: {
+      label: 'Type 1: Context-Sensitive Grammar',
+      color: 'bg-amber-950 text-amber-300 border-amber-700',
+    },
     0: { label: 'Type 0: Unrestricted Grammar', color: 'bg-red-950 text-red-300 border-red-700' },
   }[chomskyType ?? 2];
 
@@ -97,7 +106,9 @@ export function GrammarEditorView(): ReactElement {
       <div className="px-6 py-4 border-b border-gray-800 bg-gray-900/60 flex items-center justify-between shrink-0">
         <div className="flex items-center gap-3">
           <button
-            onClick={() => { returnToDashboard(); }}
+            onClick={() => {
+              returnToDashboard();
+            }}
             className="px-2.5 py-1 text-xs rounded-md bg-gray-800 hover:bg-gray-700 text-gray-300 transition-colors cursor-pointer"
           >
             ← Back to Dashboard
@@ -111,17 +122,23 @@ export function GrammarEditorView(): ReactElement {
         </div>
 
         <div className="flex items-center gap-3">
-          <span className={`px-2.5 py-1 rounded-full text-xs font-semibold border ${chomskyBadge.color}`}>
+          <span
+            className={`px-2.5 py-1 rounded-full text-xs font-semibold border ${chomskyBadge.color}`}
+          >
             {chomskyBadge.label}
           </span>
           <button
-            onClick={() => { setCfgPdaModalOpen(true); }}
+            onClick={() => {
+              setCfgPdaModalOpen(true);
+            }}
             className="px-3.5 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-500 text-xs font-semibold text-white transition-colors cursor-pointer shadow-sm"
           >
             ⇄ Convert to/from PDA
           </button>
           <button
-            onClick={() => { setIsWizardOpen(true); }}
+            onClick={() => {
+              setIsWizardOpen(true);
+            }}
             className="px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white transition-colors cursor-pointer shadow-sm"
           >
             Simplify & CNF Wizard
@@ -139,7 +156,9 @@ export function GrammarEditorView(): ReactElement {
         ].map((t) => (
           <button
             key={t.key}
-            onClick={() => { setActiveTab(t.key as Tab); }}
+            onClick={() => {
+              setActiveTab(t.key as Tab);
+            }}
             className={`py-3 px-4 border-b-2 transition-colors cursor-pointer ${
               activeTab === t.key
                 ? 'border-indigo-500 text-indigo-300 font-semibold bg-indigo-950/20'
@@ -162,7 +181,9 @@ export function GrammarEditorView(): ReactElement {
                 {PRESETS.map((p) => (
                   <button
                     key={p.label}
-                    onClick={() => { setRulesText(p.rules); }}
+                    onClick={() => {
+                      setRulesText(p.rules);
+                    }}
                     className="px-2.5 py-1 text-xs rounded bg-gray-800 hover:bg-gray-700 text-gray-300 border border-gray-700 hover:border-gray-500 transition-colors cursor-pointer"
                     title={p.desc}
                   >
@@ -179,12 +200,16 @@ export function GrammarEditorView(): ReactElement {
                   Production Rules (one per line, e.g. &apos;S -&gt; a S b | ε&apos;):
                 </span>
                 <span className="text-xs font-mono text-gray-500">
-                  {String(grammarData.productions.length)} productions, {String(grammarData.variables.size)} variables, {String(grammarData.terminals.size)} terminals
+                  {String(grammarData.productions.length)} productions,{' '}
+                  {String(grammarData.variables.size)} variables,{' '}
+                  {String(grammarData.terminals.size)} terminals
                 </span>
               </div>
               <textarea
                 value={rulesText}
-                onChange={(e) => { setRulesText(e.target.value); }}
+                onChange={(e) => {
+                  setRulesText(e.target.value);
+                }}
                 rows={10}
                 className="w-full p-4 bg-gray-900 border border-gray-800 rounded-xl font-mono text-sm text-gray-100 placeholder-gray-600 focus:outline-none focus:ring-2 focus:ring-indigo-500 shadow-inner"
                 placeholder="S -> a S b | ε&#10;A -> c A | d"
@@ -230,13 +255,17 @@ export function GrammarEditorView(): ReactElement {
         isOpen={isWizardOpen}
         initialGrammar={grammarData}
         onApply={handleApplyTransformed}
-        onClose={() => { setIsWizardOpen(false); }}
+        onClose={() => {
+          setIsWizardOpen(false);
+        }}
       />
 
       {/* CFG <-> PDA Conversion Modal */}
       <CfgPdaConversionModal
         isOpen={isCfgPdaModalOpen}
-        onClose={() => { setCfgPdaModalOpen(false); }}
+        onClose={() => {
+          setCfgPdaModalOpen(false);
+        }}
         currentGrammar={grammarData}
       />
     </div>

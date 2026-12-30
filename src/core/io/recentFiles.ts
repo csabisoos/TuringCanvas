@@ -42,7 +42,7 @@ export function saveRecentFile(
   name: string,
   json: string,
   machineType: string,
-  nodeCount: number
+  nodeCount: number,
 ): void {
   const storage = getStorage();
   if (!storage) return;

@@ -26,7 +26,9 @@ export function ExportLatexModal(): ReactElement | null {
     try {
       await navigator.clipboard.writeText(latexCode);
       setCopied(true);
-      setTimeout(() => { setCopied(false); }, 2000);
+      setTimeout(() => {
+        setCopied(false);
+      }, 2000);
     } catch {
       // Ignore clipboard write failures gracefully
       setCopied(false);
@@ -86,7 +88,9 @@ export function ExportLatexModal(): ReactElement | null {
           <div className="flex gap-2">
             <button
               type="button"
-              onClick={() => { void handleCopy(); }}
+              onClick={() => {
+                void handleCopy();
+              }}
               className="px-4 py-2 rounded-md bg-indigo-600 text-white font-medium text-xs hover:bg-indigo-500 transition-colors shadow-sm cursor-pointer"
             >
               {copied ? '✓ Copied to Clipboard!' : 'Copy Code'}

@@ -51,7 +51,10 @@ export class Grammar {
       }
 
       // Split RHS by |
-      const alternates = rhsPart.split('|').map((alt) => alt.trim()).filter(Boolean);
+      const alternates = rhsPart
+        .split('|')
+        .map((alt) => alt.trim())
+        .filter(Boolean);
 
       // Check if RHS uses space-separated tokens
       const useSpaces = rhsPart.includes(' ');
@@ -59,7 +62,12 @@ export class Grammar {
       for (const alt of alternates) {
         // Parse RHS symbols
         let rhsTokens: string[];
-        if (alt === 'ε' || alt === '^' || alt.toLowerCase() === 'lambda' || alt.toLowerCase() === 'epsilon') {
+        if (
+          alt === 'ε' ||
+          alt === '^' ||
+          alt.toLowerCase() === 'lambda' ||
+          alt.toLowerCase() === 'epsilon'
+        ) {
           rhsTokens = ['ε'];
         } else if (useSpaces) {
           // Space-separated tokens across the line
@@ -110,9 +118,7 @@ export class Grammar {
     const { variables, terminals, productions } = this.data;
 
     // Check if every rule has a single variable on LHS
-    const isContextFree = productions.every(
-      (p) => variables.has(p.lhs) && !p.lhs.includes(' ')
-    );
+    const isContextFree = productions.every((p) => variables.has(p.lhs) && !p.lhs.includes(' '));
 
     if (!isContextFree) {
       // Check for Context-Sensitive (|LHS| <= |RHS|)
@@ -176,7 +182,9 @@ export class Grammar {
 
     const lines: string[] = [];
     for (const [lhs, alts] of rulesByLhs) {
-      const altStr = alts.map((rhs) => (rhs.length === 1 && rhs[0] === 'ε' ? 'ε' : rhs.join(' '))).join(' | ');
+      const altStr = alts
+        .map((rhs) => (rhs.length === 1 && rhs[0] === 'ε' ? 'ε' : rhs.join(' ')))
+        .join(' | ');
       lines.push(`${lhs} -> ${altStr}`);
     }
     return lines.join('\n');

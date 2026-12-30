@@ -188,10 +188,7 @@ export class PDA {
   /**
    * Generates simulation steps for an input string.
    */
-  public getSimulationSteps(
-    input: string,
-    maxSteps = 100,
-  ): PDASimulationStep[] {
+  public getSimulationSteps(input: string, maxSteps = 100): PDASimulationStep[] {
     let initial: State | undefined;
     for (const s of this.data.states.values()) {
       if (s.isInitial) {
@@ -317,11 +314,7 @@ export function parsePDATransitionLabel(label: string): {
 /**
  * Formats PDA transition components into "input, pop; push".
  */
-export function formatPDATransition(
-  input: string,
-  pop: string,
-  push: string,
-): string {
+export function formatPDATransition(input: string, pop: string, push: string): string {
   const i = input === '' ? 'ε' : input;
   const p = pop === '' ? 'ε' : pop;
   const pu = push === '' ? 'ε' : push;
@@ -360,10 +353,7 @@ export function buildPDAFromCanvas(
       const parsed = parsePDATransitionLabel(sym);
       const input = parsed.input === 'ε' ? '' : parsed.input;
       const pop = parsed.pop === 'ε' ? '' : parsed.pop;
-      const pushSymbols =
-        parsed.push === 'ε' || parsed.push === ''
-          ? []
-          : parsed.push.split('');
+      const pushSymbols = parsed.push === 'ε' || parsed.push === '' ? [] : parsed.push.split('');
 
       if (input !== '') inputAlphabet.add(input);
       if (pop !== '') stackAlphabet.add(pop);

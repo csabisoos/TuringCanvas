@@ -78,12 +78,10 @@ export const StateEliminationModal: React.FC = (): React.ReactElement | null => 
         <div className="flex items-center justify-between px-6 py-4 border-b border-slate-800 bg-slate-900/90">
           <div>
             <h2 className="text-xl font-bold flex items-center gap-2">
-              <span className="text-purple-400">✨</span> GNFA State Elimination
-              → RegEx
+              <span className="text-purple-400">✨</span> GNFA State Elimination → RegEx
             </h2>
             <p className="text-xs text-slate-400 mt-0.5">
-              Rip intermediate states one-by-one to synthesize the equivalent
-              Regular Expression
+              Rip intermediate states one-by-one to synthesize the equivalent Regular Expression
             </p>
           </div>
           <button
@@ -102,9 +100,7 @@ export const StateEliminationModal: React.FC = (): React.ReactElement | null => 
           {error ? (
             <div className="bg-rose-950/40 border border-rose-800/80 rounded-xl p-6 text-center space-y-3">
               <div className="text-3xl">⚠️</div>
-              <h3 className="text-lg font-semibold text-rose-300">
-                Cannot Convert Automaton
-              </h3>
+              <h3 className="text-lg font-semibold text-rose-300">Cannot Convert Automaton</h3>
               <p className="text-sm text-slate-300 max-w-md mx-auto">{error}</p>
             </div>
           ) : gnfa ? (
@@ -112,16 +108,12 @@ export const StateEliminationModal: React.FC = (): React.ReactElement | null => 
               {/* Stepper info */}
               <div className="flex items-center justify-between bg-slate-800/60 border border-slate-700/60 rounded-xl p-4">
                 <div>
-                  <div className="text-xs text-slate-400">
-                    Remaining Intermediate States
-                  </div>
+                  <div className="text-xs text-slate-400">Remaining Intermediate States</div>
                   <div className="text-base font-semibold text-purple-300 mt-0.5">
                     {remainingStates.length > 0 ? (
                       <span>{remainingStates.length.toString()} to eliminate</span>
                     ) : (
-                      <span className="text-emerald-400">
-                        All states eliminated!
-                      </span>
+                      <span className="text-emerald-400">All states eliminated!</span>
                     )}
                   </div>
                 </div>
@@ -151,8 +143,7 @@ export const StateEliminationModal: React.FC = (): React.ReactElement | null => 
                   </div>
                   <div className="flex flex-wrap gap-2">
                     {remainingStates.map((stId) => {
-                      const label =
-                        nodes.find((n) => n.id === stId)?.label ?? stId;
+                      const label = nodes.find((n) => n.id === stId)?.label ?? stId;
                       return (
                         <button
                           key={stId}
@@ -195,8 +186,7 @@ export const StateEliminationModal: React.FC = (): React.ReactElement | null => 
               {/* Active GNFA Transitions Table */}
               <div className="space-y-2">
                 <div className="text-xs font-medium text-slate-400">
-                  Current GNFA Generalized Transitions (
-                  {gnfa.getTransitions().length.toString()})
+                  Current GNFA Generalized Transitions ({gnfa.getTransitions().length.toString()})
                 </div>
                 <div className="max-h-48 overflow-y-auto border border-slate-800 rounded-lg divide-y divide-slate-800/80 bg-slate-950/60 text-xs">
                   {gnfa.getTransitions().map((t, idx) => (
@@ -205,13 +195,9 @@ export const StateEliminationModal: React.FC = (): React.ReactElement | null => 
                       className="px-4 py-2 flex items-center justify-between font-mono"
                     >
                       <div className="flex items-center gap-2">
-                        <span className="text-sky-300 font-semibold">
-                          {t.from}
-                        </span>
+                        <span className="text-sky-300 font-semibold">{t.from}</span>
                         <span className="text-slate-500">→</span>
-                        <span className="text-emerald-300 font-semibold">
-                          {t.to}
-                        </span>
+                        <span className="text-emerald-300 font-semibold">{t.to}</span>
                       </div>
                       <div className="text-purple-300 font-bold max-w-xs truncate">
                         {t.expression}

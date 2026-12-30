@@ -19,7 +19,7 @@ export function PumpingGameView(): ReactElement {
   const machineType = useAutomataStore((s) => s.machineType);
 
   const [mode, setMode] = useState<GameMode>(
-    machineType === 'cfg-pumping' ? 'context-free' : 'regular'
+    machineType === 'cfg-pumping' ? 'context-free' : 'regular',
   );
   const [selectedRegId, setSelectedRegId] = useState(REGULAR_LANGUAGES[0]?.id ?? 'anbn');
   const [selectedCFId, setSelectedCFId] = useState(CF_LANGUAGES[0]?.id ?? 'anbncn');
@@ -42,26 +42,21 @@ export function PumpingGameView(): ReactElement {
 
   const currentRegLang: RegularLanguageDef = useMemo(
     () => REGULAR_LANGUAGES.find((l) => l.id === selectedRegId) ?? REGULAR_LANGUAGES[0],
-    [selectedRegId]
+    [selectedRegId],
   );
 
   const currentCFLang: CFLanguageDef = useMemo(
     () => CF_LANGUAGES.find((l) => l.id === selectedCFId) ?? CF_LANGUAGES[0],
-    [selectedCFId]
+    [selectedCFId],
   );
 
   // Base string w
   const w = useMemo(() => {
-    return mode === 'regular'
-      ? currentRegLang.generateString(m)
-      : currentCFLang.generateString(m);
+    return mode === 'regular' ? currentRegLang.generateString(m) : currentCFLang.generateString(m);
   }, [mode, currentRegLang, currentCFLang, m]);
 
   // Regular partition validation & pump
-  const regValidation = useMemo(
-    () => validatePartition(w, m, xLen, yLen),
-    [w, m, xLen, yLen]
-  );
+  const regValidation = useMemo(() => validatePartition(w, m, xLen, yLen), [w, m, xLen, yLen]);
 
   const regEval = useMemo(() => {
     if (!regValidation.valid || !regValidation.partition) return null;
@@ -71,7 +66,7 @@ export function PumpingGameView(): ReactElement {
   // Context-Free partition validation & pump
   const cfValidation = useMemo(
     () => validateCFPartition(w, m, cfULen, cfVLen, cfXLen, cfYLen),
-    [w, m, cfULen, cfVLen, cfXLen, cfYLen]
+    [w, m, cfULen, cfVLen, cfXLen, cfYLen],
   );
 
   const cfEval = useMemo(() => {
@@ -87,7 +82,9 @@ export function PumpingGameView(): ReactElement {
       <div className="px-6 py-4 border-b border-gray-800 bg-gray-900/60 flex items-center justify-between shrink-0">
         <div className="flex items-center gap-3">
           <button
-            onClick={() => { returnToDashboard(); }}
+            onClick={() => {
+              returnToDashboard();
+            }}
             className="px-2.5 py-1 text-xs rounded-md bg-gray-800 hover:bg-gray-700 text-gray-300 transition-colors cursor-pointer"
           >
             ← Back to Dashboard
@@ -95,7 +92,8 @@ export function PumpingGameView(): ReactElement {
           <div>
             <h1 className="text-base font-bold text-white">Pumping Lemma Proof Game</h1>
             <p className="text-xs text-gray-400">
-              Interactive contradiction proof assistant for non-regular and non-context-free languages
+              Interactive contradiction proof assistant for non-regular and non-context-free
+              languages
             </p>
           </div>
         </div>
@@ -103,7 +101,9 @@ export function PumpingGameView(): ReactElement {
         {/* Mode Switcher */}
         <div className="flex bg-gray-950 p-1 rounded-lg border border-gray-800 text-xs font-semibold">
           <button
-            onClick={() => { setMode('regular'); }}
+            onClick={() => {
+              setMode('regular');
+            }}
             className={`px-3 py-1.5 rounded-md transition-colors cursor-pointer ${
               mode === 'regular'
                 ? 'bg-indigo-600 text-white shadow-sm'
@@ -113,7 +113,9 @@ export function PumpingGameView(): ReactElement {
             Regular (w = xyz)
           </button>
           <button
-            onClick={() => { setMode('context-free'); }}
+            onClick={() => {
+              setMode('context-free');
+            }}
             className={`px-3 py-1.5 rounded-md transition-colors cursor-pointer ${
               mode === 'context-free'
                 ? 'bg-purple-600 text-white shadow-sm'
@@ -183,7 +185,9 @@ export function PumpingGameView(): ReactElement {
           />
           <div className="p-2.5 bg-gray-950 rounded-lg border border-gray-800/80 font-mono text-xs flex items-center justify-between">
             <span className="text-gray-400">Chosen word w ∈ L (|w| = {String(w.length)} ≥ m):</span>
-            <span className="font-bold text-indigo-300 tracking-wider text-sm">&quot;{w}&quot;</span>
+            <span className="font-bold text-indigo-300 tracking-wider text-sm">
+              &quot;{w}&quot;
+            </span>
           </div>
         </div>
 
@@ -194,7 +198,9 @@ export function PumpingGameView(): ReactElement {
               <span className="text-xs font-bold uppercase tracking-wider text-gray-400">
                 2. Partition w = x y z (|xy| ≤ m, |y| ≥ 1):
               </span>
-              <span className={`text-xs font-semibold ${regValidation.valid ? 'text-emerald-400' : 'text-red-400'}`}>
+              <span
+                className={`text-xs font-semibold ${regValidation.valid ? 'text-emerald-400' : 'text-red-400'}`}
+              >
                 {regValidation.valid ? '✓ Valid Partition' : `⚠ ${regValidation.error ?? ''}`}
               </span>
             </div>
@@ -210,7 +216,9 @@ export function PumpingGameView(): ReactElement {
                   min={0}
                   max={m - 1}
                   value={xLen}
-                  onChange={(e) => { setXLen(Number(e.target.value)); }}
+                  onChange={(e) => {
+                    setXLen(Number(e.target.value));
+                  }}
                   className="accent-blue-500 cursor-pointer"
                 />
               </div>
@@ -225,7 +233,9 @@ export function PumpingGameView(): ReactElement {
                   min={1}
                   max={Math.max(1, m - xLen)}
                   value={yLen}
-                  onChange={(e) => { setYLen(Number(e.target.value)); }}
+                  onChange={(e) => {
+                    setYLen(Number(e.target.value));
+                  }}
                   className="accent-amber-500 cursor-pointer"
                 />
               </div>
@@ -236,13 +246,22 @@ export function PumpingGameView(): ReactElement {
               <div className="flex flex-col gap-1.5 pt-2 border-t border-gray-800">
                 <span className="text-[11px] text-gray-400 font-medium">Segments Breakdown:</span>
                 <div className="flex items-center gap-1.5 font-mono text-sm overflow-x-auto p-2 bg-gray-950 rounded-lg border border-gray-800">
-                  <span className="px-2.5 py-1 rounded bg-blue-950 text-blue-300 border border-blue-800" title="x">
+                  <span
+                    className="px-2.5 py-1 rounded bg-blue-950 text-blue-300 border border-blue-800"
+                    title="x"
+                  >
                     x = &quot;{regValidation.partition.x || 'ε'}&quot;
                   </span>
-                  <span className="px-2.5 py-1 rounded bg-amber-950 text-amber-300 border border-amber-800 font-bold" title="y (pumped)">
+                  <span
+                    className="px-2.5 py-1 rounded bg-amber-950 text-amber-300 border border-amber-800 font-bold"
+                    title="y (pumped)"
+                  >
                     y = &quot;{regValidation.partition.y}&quot;
                   </span>
-                  <span className="px-2.5 py-1 rounded bg-purple-950 text-purple-300 border border-purple-800" title="z">
+                  <span
+                    className="px-2.5 py-1 rounded bg-purple-950 text-purple-300 border border-purple-800"
+                    title="z"
+                  >
                     z = &quot;{regValidation.partition.z || 'ε'}&quot;
                   </span>
                 </div>
@@ -255,7 +274,9 @@ export function PumpingGameView(): ReactElement {
               <span className="text-xs font-bold uppercase tracking-wider text-gray-400">
                 2. Partition w = u v x y z (|vxy| ≤ m, |vy| ≥ 1):
               </span>
-              <span className={`text-xs font-semibold ${cfValidation.valid ? 'text-emerald-400' : 'text-red-400'}`}>
+              <span
+                className={`text-xs font-semibold ${cfValidation.valid ? 'text-emerald-400' : 'text-red-400'}`}
+              >
                 {cfValidation.valid ? '✓ Valid Partition' : `⚠ ${cfValidation.error ?? ''}`}
               </span>
             </div>
@@ -271,7 +292,9 @@ export function PumpingGameView(): ReactElement {
                   min={0}
                   max={Math.max(0, w.length - 2)}
                   value={cfULen}
-                  onChange={(e) => { setCfULen(Number(e.target.value)); }}
+                  onChange={(e) => {
+                    setCfULen(Number(e.target.value));
+                  }}
                   className="accent-blue-500 cursor-pointer"
                 />
               </div>
@@ -286,7 +309,9 @@ export function PumpingGameView(): ReactElement {
                   min={0}
                   max={Math.max(0, m - cfXLen - cfYLen)}
                   value={cfVLen}
-                  onChange={(e) => { setCfVLen(Number(e.target.value)); }}
+                  onChange={(e) => {
+                    setCfVLen(Number(e.target.value));
+                  }}
                   className="accent-amber-500 cursor-pointer"
                 />
               </div>
@@ -301,7 +326,9 @@ export function PumpingGameView(): ReactElement {
                   min={0}
                   max={Math.max(0, m - cfVLen - cfYLen)}
                   value={cfXLen}
-                  onChange={(e) => { setCfXLen(Number(e.target.value)); }}
+                  onChange={(e) => {
+                    setCfXLen(Number(e.target.value));
+                  }}
                   className="accent-gray-400 cursor-pointer"
                 />
               </div>
@@ -316,7 +343,9 @@ export function PumpingGameView(): ReactElement {
                   min={0}
                   max={Math.max(0, m - cfVLen - cfXLen)}
                   value={cfYLen}
-                  onChange={(e) => { setCfYLen(Number(e.target.value)); }}
+                  onChange={(e) => {
+                    setCfYLen(Number(e.target.value));
+                  }}
                   className="accent-amber-500 cursor-pointer"
                 />
               </div>
@@ -353,7 +382,9 @@ export function PumpingGameView(): ReactElement {
             <span className="text-xs font-bold uppercase tracking-wider text-gray-400">
               3. Pumping Exponent (i):
             </span>
-            <span className="font-mono text-sm font-bold text-indigo-400">i = {String(exponentI)}</span>
+            <span className="font-mono text-sm font-bold text-indigo-400">
+              i = {String(exponentI)}
+            </span>
           </div>
 
           <div className="flex items-center gap-3">
@@ -362,14 +393,18 @@ export function PumpingGameView(): ReactElement {
               min={0}
               max={6}
               value={exponentI}
-              onChange={(e) => { setExponentI(Number(e.target.value)); }}
+              onChange={(e) => {
+                setExponentI(Number(e.target.value));
+              }}
               className="flex-1 accent-indigo-500 cursor-pointer"
             />
             <div className="flex gap-1.5">
               {[0, 1, 2, 3].map((val) => (
                 <button
                   key={val}
-                  onClick={() => { setExponentI(val); }}
+                  onClick={() => {
+                    setExponentI(val);
+                  }}
                   className={`w-7 h-7 rounded text-xs font-mono font-bold transition-colors cursor-pointer ${
                     exponentI === val
                       ? 'bg-indigo-600 text-white'
@@ -387,8 +422,8 @@ export function PumpingGameView(): ReactElement {
             <div className="p-3 bg-gray-950 rounded-lg border border-gray-800 flex flex-col gap-2 font-mono text-xs">
               <div className="flex justify-between items-center border-b border-gray-800 pb-1.5">
                 <span className="text-gray-400">
-                  Pumped String w&apos; = {mode === 'regular' ? 'x yⁱ z' : 'u vⁱ x yⁱ z'} (|w&apos;| ={' '}
-                  {String(activeEval.pumped.length)}):
+                  Pumped String w&apos; = {mode === 'regular' ? 'x yⁱ z' : 'u vⁱ x yⁱ z'} (|w&apos;|
+                  = {String(activeEval.pumped.length)}):
                 </span>
                 {!activeEval.inLanguage ? (
                   <span className="px-2.5 py-0.5 rounded text-xs font-bold bg-emerald-950 text-emerald-300 border border-emerald-700">

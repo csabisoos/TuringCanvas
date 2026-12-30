@@ -35,9 +35,7 @@ export class DFA {
     const stateMap = new Map<string, State>();
     for (const state of states) {
       if (stateMap.has(state.id)) {
-        throw new Error(
-          `DFA invariant violated: duplicate state id "${state.id}".`,
-        );
+        throw new Error(`DFA invariant violated: duplicate state id "${state.id}".`);
       }
       stateMap.set(state.id, state);
     }
@@ -77,16 +75,12 @@ export class DFA {
 
     // --- Guard: fromState must exist ---
     if (!this.data.states.has(from)) {
-      throw new Error(
-        `DFA error: state "${from}" does not exist in this automaton.`,
-      );
+      throw new Error(`DFA error: state "${from}" does not exist in this automaton.`);
     }
 
     // --- Guard: toState must exist ---
     if (!this.data.states.has(to)) {
-      throw new Error(
-        `DFA error: state "${to}" does not exist in this automaton.`,
-      );
+      throw new Error(`DFA error: state "${to}" does not exist in this automaton.`);
     }
 
     // --- Guard: DFA determinism — (from, symbol) must be unique ---

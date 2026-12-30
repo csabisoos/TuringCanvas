@@ -16,7 +16,11 @@ export interface StateNodeData {
 
 // ── Component ─────────────────────────────────────────────────────────────────
 
-export function StateNode({ id, data, isConnectable }: NodeProps<Node<StateNodeData>>): ReactElement {
+export function StateNode({
+  id,
+  data,
+  isConnectable,
+}: NodeProps<Node<StateNodeData>>): ReactElement {
   const { label, isInitial, isAccepting, isActive, mooreOutput } = data;
   const machineType = useAutomataStore((s) => s.machineType);
   const isMoore = machineType === 'moore' || mooreOutput !== undefined;
@@ -48,13 +52,14 @@ export function StateNode({ id, data, isConnectable }: NodeProps<Node<StateNodeD
   }
 
   // Build a descriptive label for screen readers
-  const stateType = isInitial && isAccepting
-    ? 'initial and accepting state'
-    : isInitial
-    ? 'initial state'
-    : isAccepting
-    ? 'accepting state'
-    : 'state';
+  const stateType =
+    isInitial && isAccepting
+      ? 'initial and accepting state'
+      : isInitial
+        ? 'initial state'
+        : isAccepting
+          ? 'accepting state'
+          : 'state';
   const activeDescription = isActive ? ', currently active' : '';
   const nodeAriaLabel = `${label}: ${stateType}${activeDescription}`;
 
@@ -111,10 +116,17 @@ export function StateNode({ id, data, isConnectable }: NodeProps<Node<StateNodeD
           <input
             autoFocus
             value={draft}
-            onChange={(e) => { setDraft(e.target.value); }}
+            onChange={(e) => {
+              setDraft(e.target.value);
+            }}
             onBlur={commit}
-            onKeyDown={(e) => { if (e.key === 'Enter') commit(); if (e.key === 'Escape') setIsEditing(false); }}
-            onMouseDown={(e) => { e.stopPropagation(); }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') commit();
+              if (e.key === 'Escape') setIsEditing(false);
+            }}
+            onMouseDown={(e) => {
+              e.stopPropagation();
+            }}
             className="w-12 text-center text-xs bg-transparent border-b border-indigo-400 text-gray-100 outline-none"
           />
         ) : (
@@ -154,4 +166,3 @@ export function StateNode({ id, data, isConnectable }: NodeProps<Node<StateNodeD
     </div>
   );
 }
-

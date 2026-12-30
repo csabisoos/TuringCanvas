@@ -45,9 +45,9 @@ describe('Batch Testing (Multiple Run)', () => {
     for (const e of edges) getState().addEdge(e);
 
     getState().addTestCase('ba', 'accept'); // should pass
-    getState().addTestCase('b', 'reject');   // should pass
-    getState().addTestCase('ab', 'accept');  // should fail (ab ends in b, rejects)
-    getState().addTestCase('a');             // no expected -> actual is accept, passed is true
+    getState().addTestCase('b', 'reject'); // should pass
+    getState().addTestCase('ab', 'accept'); // should fail (ab ends in b, rejects)
+    getState().addTestCase('a'); // no expected -> actual is accept, passed is true
 
     getState().runAllTestCases();
 
@@ -66,7 +66,13 @@ describe('Batch Testing (Multiple Run)', () => {
   });
 
   it('marks actual as error when the automaton is invalid', () => {
-    getState().addNode({ id: 'q0', position: { x: 0, y: 0 }, label: 'q0', isInitial: false, isAccepting: true });
+    getState().addNode({
+      id: 'q0',
+      position: { x: 0, y: 0 },
+      label: 'q0',
+      isInitial: false,
+      isAccepting: true,
+    });
     getState().addTestCase('a', 'accept');
 
     getState().runAllTestCases();

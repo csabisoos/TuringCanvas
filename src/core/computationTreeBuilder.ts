@@ -21,7 +21,7 @@ export function buildComputationTree(
   nodes: AutomataNode[],
   edges: AutomataEdge[],
   input: string,
-  maxDepth = 30
+  maxDepth = 30,
 ): TreeNode | null {
   const initialNode = nodes.find((n) => n.isInitial);
   if (!initialNode) return null;
@@ -55,7 +55,7 @@ export function buildComputationTree(
     remainingInput: string,
     depth: number,
     ancestors: Set<string>,
-    consumedSymbol?: string
+    consumedSymbol?: string,
   ): TreeNode {
     const node = ctx.nodeMap.get(stateId);
     const label = node?.label ?? stateId;
@@ -78,18 +78,10 @@ export function buildComputationTree(
         if (t.source !== stateId) continue;
 
         if (t.symbol === EPSILON) {
-          children.push(
-            explore(t.target, remainingInput, depth + 1, nextAncestors, EPSILON)
-          );
+          children.push(explore(t.target, remainingInput, depth + 1, nextAncestors, EPSILON));
         } else if (nextChar !== null && t.symbol === nextChar) {
           children.push(
-            explore(
-              t.target,
-              remainingInput.slice(1),
-              depth + 1,
-              nextAncestors,
-              nextChar
-            )
+            explore(t.target, remainingInput.slice(1), depth + 1, nextAncestors, nextChar),
           );
         }
       }

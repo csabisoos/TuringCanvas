@@ -91,7 +91,9 @@ export function GrammarTransformWizard({
             return (
               <button
                 key={stage}
-                onClick={() => { setCurrentStage(stage); }}
+                onClick={() => {
+                  setCurrentStage(stage);
+                }}
                 className={`py-2.5 px-2 transition-colors cursor-pointer border-b-2 ${
                   isActive
                     ? 'border-indigo-500 text-indigo-300 bg-indigo-950/20'
@@ -131,14 +133,20 @@ export function GrammarTransformWizard({
         {/* Footer */}
         <div className="px-5 py-3 border-t border-gray-800 bg-gray-900/80 flex items-center justify-between">
           <button
-            onClick={() => { onApply(stageData.grammar); onClose(); }}
+            onClick={() => {
+              onApply(stageData.grammar);
+              onClose();
+            }}
             className="px-4 py-2 rounded-md bg-emerald-600 hover:bg-emerald-500 text-white font-medium text-xs transition-colors cursor-pointer shadow-sm"
           >
             Apply This Stage to Editor
           </button>
           <div className="flex items-center gap-2">
             <button
-              onClick={() => { onApply(g4); onClose(); }}
+              onClick={() => {
+                onApply(g4);
+                onClose();
+              }}
               className="px-4 py-2 rounded-md bg-indigo-600 hover:bg-indigo-500 text-white font-medium text-xs transition-colors cursor-pointer shadow-sm"
             >
               Apply Full CNF

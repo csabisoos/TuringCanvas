@@ -95,7 +95,7 @@ export function computeFirstSets(g: GrammarData): Map<string, Set<string>> {
  */
 export function computeFirstOfSequence(
   sequence: string[],
-  firstSets: Map<string, Set<string>>
+  firstSets: Map<string, Set<string>>,
 ): Set<string> {
   const result = new Set<string>();
   if (sequence.length === 0 || (sequence.length === 1 && sequence[0] === 'ε')) {
@@ -129,7 +129,7 @@ export function computeFirstOfSequence(
  */
 export function computeFollowSets(
   g: GrammarData,
-  firstSets: Map<string, Set<string>>
+  firstSets: Map<string, Set<string>>,
 ): Map<string, Set<string>> {
   const { variables, startVariable, productions } = g;
   const follow = new Map<string, Set<string>>();
@@ -246,12 +246,10 @@ export function simulateLL1(
   table: Map<string, Map<string, ProductionRule[]>>,
   g: GrammarData,
   input: string,
-  maxSteps = 150
+  maxSteps = 150,
 ): LL1SimulationResult {
   // Input tokens: if symbols are space-separated or single characters
-  const tokens = input.includes(' ')
-    ? input.split(/\s+/).filter(Boolean)
-    : input.split('');
+  const tokens = input.includes(' ') ? input.split(/\s+/).filter(Boolean) : input.split('');
   tokens.push('$');
 
   const stack: string[] = ['$', g.startVariable];

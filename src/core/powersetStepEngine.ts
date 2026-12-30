@@ -73,10 +73,7 @@ function move(nfa: NFA, currentStates: Set<string>, symbol: string): Set<string>
   return result;
 }
 
-export function initPowersetStep(
-  nodes: AutomataNode[],
-  edges: AutomataEdge[],
-): PowersetStepState {
+export function initPowersetStep(nodes: AutomataNode[], edges: AutomataEdge[]): PowersetStepState {
   const { nfa, alphabet } = buildCoreNFA(nodes, edges);
 
   const initialNode = nodes.find((n) => n.isInitial);
@@ -123,7 +120,11 @@ export function expandNextStep(
   const [currentKey, ...remainingUnexpanded] = state.unexpandedSubsets;
   const currentSubset = state.discoveredSubsets.get(currentKey);
   if (!currentSubset) {
-    return { ...state, unexpandedSubsets: remainingUnexpanded, isComplete: remainingUnexpanded.length === 0 };
+    return {
+      ...state,
+      unexpandedSubsets: remainingUnexpanded,
+      isComplete: remainingUnexpanded.length === 0,
+    };
   }
 
   const newDiscovered = new Map(state.discoveredSubsets);

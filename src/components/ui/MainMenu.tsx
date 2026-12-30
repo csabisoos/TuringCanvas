@@ -19,13 +19,9 @@ export function MainMenu(): ReactElement {
           >
             TC
           </div>
-          <span className="text-2xl font-semibold tracking-tight text-white">
-            TuringCanvas
-          </span>
+          <span className="text-2xl font-semibold tracking-tight text-white">TuringCanvas</span>
         </div>
-        <p className="text-gray-400 text-lg max-w-md mx-auto">
-          Choose a machine type to begin
-        </p>
+        <p className="text-gray-400 text-lg max-w-md mx-auto">Choose a machine type to begin</p>
       </header>
 
       {/* Machine type cards */}
@@ -36,20 +32,18 @@ export function MainMenu(): ReactElement {
             title={title}
             description={description}
             icon={icon}
-            onClick={() => { openEditor(type); }}
+            onClick={() => {
+              openEditor(type);
+            }}
           />
         ))}
       </main>
 
       {/* Footer hint */}
       <footer className="mt-12 text-center text-gray-600 text-sm">
-        <kbd className="px-2 py-1 bg-gray-800 border border-gray-700 rounded font-mono">
-          Tab
-        </kbd>{' '}
-        to navigate ·{' '}
-        <kbd className="px-2 py-1 bg-gray-800 border border-gray-700 rounded font-mono">
-          Enter
-        </kbd>{' '}
+        <kbd className="px-2 py-1 bg-gray-800 border border-gray-700 rounded font-mono">Tab</kbd> to
+        navigate ·{' '}
+        <kbd className="px-2 py-1 bg-gray-800 border border-gray-700 rounded font-mono">Enter</kbd>{' '}
         to select
       </footer>
     </div>
@@ -65,7 +59,12 @@ interface MachineTypeCardProps {
   onClick: () => void;
 }
 
-function MachineTypeCard({ title, description, icon, onClick }: MachineTypeCardProps): ReactElement {
+function MachineTypeCard({
+  title,
+  description,
+  icon,
+  onClick,
+}: MachineTypeCardProps): ReactElement {
   return (
     <button
       type="button"
@@ -79,7 +78,10 @@ function MachineTypeCard({ title, description, icon, onClick }: MachineTypeCardP
       ].join(' ')}
       aria-label={title}
     >
-      <span className="w-10 h-10 shrink-0 flex items-center justify-center rounded-lg bg-indigo-950/50 border border-indigo-800 text-indigo-400" aria-hidden="true">
+      <span
+        className="w-10 h-10 shrink-0 flex items-center justify-center rounded-lg bg-indigo-950/50 border border-indigo-800 text-indigo-400"
+        aria-hidden="true"
+      >
         {icon}
       </span>
       <div className="flex-1 min-w-0">

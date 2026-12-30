@@ -3,11 +3,7 @@
  *
  * This module is pure TypeScript: zero UI, zero React, zero DOM.
  */
-import {
-  unionRegex,
-  concatRegex,
-  starRegex,
-} from './regexFormatter';
+import { unionRegex, concatRegex, starRegex } from './regexFormatter';
 import type { AutomataEdge, AutomataNode } from '../types/ui';
 
 export interface GNFATransition {
@@ -63,9 +59,7 @@ export class GNFA {
    * Returns remaining intermediate states (excluding start and accept).
    */
   public getRemainingIntermediateStates(): string[] {
-    return Array.from(this.states).filter(
-      (s) => s !== this.startState && s !== this.acceptState,
-    );
+    return Array.from(this.states).filter((s) => s !== this.startState && s !== this.acceptState);
   }
 
   /**
@@ -147,10 +141,7 @@ export class GNFA {
 /**
  * Normalizes any visual automaton into a GNFA with unique start and accept states.
  */
-export function automatonToGNFA(
-  nodes: AutomataNode[],
-  edges: AutomataEdge[],
-): GNFA {
+export function automatonToGNFA(nodes: AutomataNode[], edges: AutomataEdge[]): GNFA {
   const initialNode = nodes.find((n) => n.isInitial);
   if (!initialNode) {
     throw new Error('Automaton has no initial state.');

@@ -31,13 +31,9 @@ export function Dashboard(): ReactNode {
           >
             TC
           </div>
-          <span className="text-2xl font-semibold tracking-tight text-white">
-            TuringCanvas
-          </span>
+          <span className="text-2xl font-semibold tracking-tight text-white">TuringCanvas</span>
         </div>
-        <p className="text-gray-400 text-lg max-w-md mx-auto">
-          Choose a machine type to begin
-        </p>
+        <p className="text-gray-400 text-lg max-w-md mx-auto">Choose a machine type to begin</p>
       </header>
 
       {/* Machine type cards grouped by category */}
@@ -64,7 +60,9 @@ export function Dashboard(): ReactNode {
                       title={t.title}
                       description={t.description}
                       icon={t.icon}
-                      onClick={() => { openEditor(t.type); }}
+                      onClick={() => {
+                        openEditor(t.type);
+                      }}
                     />
                   ))}
                 </div>
@@ -73,16 +71,16 @@ export function Dashboard(): ReactNode {
               {/* Coming soon types */}
               {comingSoonInCat.length > 0 && (
                 <div className="space-y-2 pt-2 border-t border-gray-700">
-                  <p className="text-xs text-gray-500 uppercase tracking-wider mb-1">
-                    Coming soon
-                  </p>
+                  <p className="text-xs text-gray-500 uppercase tracking-wider mb-1">Coming soon</p>
                   {comingSoonInCat.map((t) => (
                     <MachineTypeCard
                       key={t.type}
                       title={t.title}
                       description={t.description}
                       icon={t.icon}
-                      onClick={() => { openEditor(t.type); }}
+                      onClick={() => {
+                        openEditor(t.type);
+                      }}
                       comingSoon
                     />
                   ))}
@@ -97,7 +95,9 @@ export function Dashboard(): ReactNode {
       <footer className="mt-8 w-full max-w-2xl space-y-4 text-center">
         {/* Recent Files */}
         <div>
-          <h3 className="text-sm font-medium uppercase tracking-wider text-gray-400 mb-2">Recent Files</h3>
+          <h3 className="text-sm font-medium uppercase tracking-wider text-gray-400 mb-2">
+            Recent Files
+          </h3>
           {recentFiles.length > 0 ? (
             <div className="flex flex-col gap-1.5 max-h-48 overflow-y-auto">
               {recentFiles.map((rf) => (
@@ -123,25 +123,33 @@ export function Dashboard(): ReactNode {
 
         {/* Quick Actions */}
         <div>
-          <h3 className="text-sm font-medium uppercase tracking-wider text-gray-400 mb-2">Quick Actions</h3>
+          <h3 className="text-sm font-medium uppercase tracking-wider text-gray-400 mb-2">
+            Quick Actions
+          </h3>
           <div className="flex gap-2 justify-center flex-wrap">
             <button
               type="button"
-              onClick={() => { setContentView('editor'); }}
+              onClick={() => {
+                setContentView('editor');
+              }}
               className="px-4 py-2 rounded-md bg-indigo-600 text-white font-medium text-sm hover:bg-indigo-500 transition-colors"
             >
               New
             </button>
             <button
               type="button"
-              onClick={() => { void openFile(); }}
+              onClick={() => {
+                void openFile();
+              }}
               className="px-4 py-2 rounded-md bg-gray-800 text-gray-300 font-medium text-sm hover:bg-gray-700 transition-colors"
             >
               Open
             </button>
             <button
               type="button"
-              onClick={() => { setContentView('editor'); }}
+              onClick={() => {
+                setContentView('editor');
+              }}
               className="px-4 py-2 rounded-md bg-gray-800 text-gray-300 font-medium text-sm hover:bg-gray-700 transition-colors"
             >
               Examples
@@ -169,7 +177,6 @@ function MachineTypeCard({
   onClick,
   comingSoon = false,
 }: MachineTypeCardProps): ReactElement {
-
   return (
     <button
       type="button"
@@ -183,10 +190,15 @@ function MachineTypeCard({
       ].join(' ')}
       aria-label={title}
     >
-      <span className="w-10 h-10 shrink-0 flex items-center justify-center rounded-lg bg-indigo-950/50 border border-indigo-800 text-indigo-400 relative" aria-hidden="true">
+      <span
+        className="w-10 h-10 shrink-0 flex items-center justify-center rounded-lg bg-indigo-950/50 border border-indigo-800 text-indigo-400 relative"
+        aria-hidden="true"
+      >
         {icon}
         {comingSoon && (
-          <span className="absolute -top-1 -right-1 rounded-full bg-red-500 text-xs text-white px-1.5 py-0.5 font-medium">coming Soon</span>
+          <span className="absolute -top-1 -right-1 rounded-full bg-red-500 text-xs text-white px-1.5 py-0.5 font-medium">
+            coming Soon
+          </span>
         )}
       </span>
       <div className="flex-1 min-w-0">

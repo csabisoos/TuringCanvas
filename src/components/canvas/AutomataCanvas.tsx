@@ -73,12 +73,7 @@ function toFlowNode(
  * Maps an `AutomataEdge` from the Zustand store to a React Flow `Edge`.
  * Edge labels show the transition symbols joined by commas.
  */
-function toFlowEdge(edge: {
-  id: string;
-  source: string;
-  target: string;
-  symbols: string[];
-}): Edge {
+function toFlowEdge(edge: { id: string; source: string; target: string; symbols: string[] }): Edge {
   return {
     id: edge.id,
     source: edge.source,
@@ -153,10 +148,7 @@ export function AutomataCanvas(): ReactElement {
     }));
     return [...stateNodes, ...annotationNodes];
   }, [storeNodes, activeNodeIds, annotations]);
-  const flowEdges = useMemo(
-    () => storeEdges.map(toFlowEdge),
-    [storeEdges],
-  );
+  const flowEdges = useMemo(() => storeEdges.map(toFlowEdge), [storeEdges]);
 
   return (
     <div className="w-full h-full">
@@ -200,12 +192,21 @@ export function AutomataCanvas(): ReactElement {
           <Panel position="top-center" className="mt-20 pointer-events-none">
             <div className="flex flex-col items-center gap-2 text-center select-none">
               <div className="w-16 h-16 rounded-full border-2 border-dashed border-gray-600 flex items-center justify-center">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#6b7280" strokeWidth="1.5">
+                <svg
+                  width="24"
+                  height="24"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="#6b7280"
+                  strokeWidth="1.5"
+                >
                   <circle cx="12" cy="12" r="10" />
                 </svg>
               </div>
               <p className="text-sm text-gray-500 font-medium">No states yet</p>
-              <p className="text-xs text-gray-600">Click <strong className="text-gray-400">Add State</strong> in the sidebar to begin</p>
+              <p className="text-xs text-gray-600">
+                Click <strong className="text-gray-400">Add State</strong> in the sidebar to begin
+              </p>
             </div>
           </Panel>
         )}

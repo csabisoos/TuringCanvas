@@ -52,9 +52,7 @@ describe('Automaton Validation & Trap State Completion', () => {
     });
 
     it('detects epsilon transitions', () => {
-      const edges: AutomataEdge[] = [
-        { id: 'e0', source: 'q0', target: 'q1', symbols: ['ε'] },
-      ];
+      const edges: AutomataEdge[] = [{ id: 'e0', source: 'q0', target: 'q1', symbols: ['ε'] }];
       const result = validateAutomaton(completeDfaNodes, edges);
       expect(result.isDFA).toBe(false);
       expect(result.epsilonTransitionsCount).toBe(1);
@@ -63,7 +61,13 @@ describe('Automaton Validation & Trap State Completion', () => {
     it('identifies unreachable states', () => {
       const nodes: AutomataNode[] = [
         ...completeDfaNodes,
-        { id: 'q_orphan', position: { x: 200, y: 100 }, label: 'q_orphan', isInitial: false, isAccepting: false },
+        {
+          id: 'q_orphan',
+          position: { x: 200, y: 100 },
+          label: 'q_orphan',
+          isInitial: false,
+          isAccepting: false,
+        },
       ];
       const result = validateAutomaton(nodes, completeDfaEdges);
       expect(result.unreachableStateIds).toContain('q_orphan');

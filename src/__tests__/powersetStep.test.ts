@@ -76,9 +76,7 @@ describe('Interactive Powerset Construction Engine', () => {
       { id: 'q0', position: { x: 0, y: 0 }, label: 'q0', isInitial: true, isAccepting: false },
       { id: 'q1', position: { x: 100, y: 0 }, label: 'q1', isInitial: false, isAccepting: true },
     ];
-    const epsEdges: AutomataEdge[] = [
-      { id: 'e0', source: 'q0', target: 'q1', symbols: ['ε'] },
-    ];
+    const epsEdges: AutomataEdge[] = [{ id: 'e0', source: 'q0', target: 'q1', symbols: ['ε'] }];
 
     const s0 = initPowersetStep(epsNodes, epsEdges);
     // Initial closure of q0 with ε to q1 is {q0, q1}

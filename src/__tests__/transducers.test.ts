@@ -7,9 +7,7 @@ describe('MealyMachine Core Engine', () => {
   it('should simulate a binary inverter (NOT gate)', () => {
     // Single state q0: 0 -> 1, 1 -> 0
     const mealyData: MealyData = {
-      states: new Map([
-        ['q0', { id: 'q0', name: 'q0', isInitial: true, isAccepting: false }],
-      ]),
+      states: new Map([['q0', { id: 'q0', name: 'q0', isInitial: true, isAccepting: false }]]),
       inputAlphabet: new Set(['0', '1']),
       outputAlphabet: new Set(['0', '1']),
       transitions: [
@@ -62,14 +60,10 @@ describe('MealyMachine Core Engine', () => {
 
   it('throws error for invalid input symbol', () => {
     const mealyData: MealyData = {
-      states: new Map([
-        ['q0', { id: 'q0', name: 'q0', isInitial: true, isAccepting: false }],
-      ]),
+      states: new Map([['q0', { id: 'q0', name: 'q0', isInitial: true, isAccepting: false }]]),
       inputAlphabet: new Set(['0', '1']),
       outputAlphabet: new Set(['0', '1']),
-      transitions: [
-        { fromStateId: 'q0', toStateId: 'q0', inputSymbol: '0', outputSymbol: '0' },
-      ],
+      transitions: [{ fromStateId: 'q0', toStateId: 'q0', inputSymbol: '0', outputSymbol: '0' }],
       initialStateId: 'q0',
     };
 

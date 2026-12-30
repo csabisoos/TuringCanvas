@@ -9,9 +9,7 @@ describe('Nondeterministic Computation Tree Builder', () => {
       { id: 'q0', label: 'q0', isInitial: true, isAccepting: false, position: { x: 0, y: 0 } },
       { id: 'q1', label: 'q1', isInitial: false, isAccepting: true, position: { x: 100, y: 0 } },
     ];
-    const edges: AutomataEdge[] = [
-      { id: 'e1', source: 'q0', target: 'q1', symbols: ['a'] },
-    ];
+    const edges: AutomataEdge[] = [{ id: 'e1', source: 'q0', target: 'q1', symbols: ['a'] }];
 
     const root = buildComputationTree(nodes, edges, 'a');
     expect(root).toBeDefined();
@@ -52,9 +50,7 @@ describe('Nondeterministic Computation Tree Builder', () => {
       { id: 'q0', label: 'q0', isInitial: true, isAccepting: false, position: { x: 0, y: 0 } },
       { id: 'q1', label: 'q1', isInitial: false, isAccepting: true, position: { x: 100, y: 0 } },
     ];
-    const edges: AutomataEdge[] = [
-      { id: 'e1', source: 'q0', target: 'q1', symbols: [EPSILON] },
-    ];
+    const edges: AutomataEdge[] = [{ id: 'e1', source: 'q0', target: 'q1', symbols: [EPSILON] }];
 
     const root = buildComputationTree(nodes, edges, '');
     expect(root?.children).toHaveLength(1);

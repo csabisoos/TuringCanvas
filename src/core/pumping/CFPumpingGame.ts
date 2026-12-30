@@ -76,7 +76,7 @@ export function validateCFPartition(
   uLen: number,
   vLen: number,
   xLen: number,
-  yLen: number
+  yLen: number,
 ): { valid: boolean; error?: string; partition?: CFPartition } {
   const vxyLen = vLen + xLen + yLen;
   if (vxyLen > m) {
@@ -129,7 +129,7 @@ export function evaluateCFPump(
   lang: CFLanguageDef,
   partition: CFPartition,
   i: number,
-  m: number
+  m: number,
 ): { inLanguage: boolean; pumped: string; explanation: string } {
   const pumped = pumpCFString(partition, i);
   const inLanguage = lang.isInLanguage(pumped);

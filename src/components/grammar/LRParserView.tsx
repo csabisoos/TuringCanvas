@@ -14,7 +14,7 @@ export function LRParserView({ grammar }: LRParserViewProps): ReactElement {
   const slrData = useMemo(() => buildSLR1Table(grammar), [grammar]);
   const simResult = useMemo(
     () => simulateSLR1(slrData, grammar, testString),
-    [slrData, grammar, testString]
+    [slrData, grammar, testString],
   );
 
   const terminals = Array.from(grammar.terminals);
@@ -29,7 +29,8 @@ export function LRParserView({ grammar }: LRParserViewProps): ReactElement {
         <div>
           <h3 className="text-base font-bold text-indigo-400">SLR(1) / LR(0) Parsing Suite</h3>
           <p className="text-xs text-gray-400">
-            Bottom-up shift-reduce parser with LR(0) item sets DFA, ACTION/GOTO tables, and parse tree extraction.
+            Bottom-up shift-reduce parser with LR(0) item sets DFA, ACTION/GOTO tables, and parse
+            tree extraction.
           </p>
         </div>
         <div>
@@ -86,7 +87,9 @@ export function LRParserView({ grammar }: LRParserViewProps): ReactElement {
 
                 return (
                   <tr key={s.id} className="hover:bg-gray-900/50">
-                    <td className="py-1.5 px-3 font-bold text-gray-400 text-left">{String(s.id)}</td>
+                    <td className="py-1.5 px-3 font-bold text-gray-400 text-left">
+                      {String(s.id)}
+                    </td>
                     {terminals.map((t) => {
                       const actions = actionRow?.get(t) ?? [];
                       const isConflict = actions.length > 1;
@@ -97,8 +100,8 @@ export function LRParserView({ grammar }: LRParserViewProps): ReactElement {
                             isConflict
                               ? 'bg-amber-950/40 text-amber-300 font-bold'
                               : actions.length > 0
-                              ? 'text-gray-200'
-                              : 'text-gray-600'
+                                ? 'text-gray-200'
+                                : 'text-gray-600'
                           }`}
                         >
                           {actions.length > 0
@@ -107,8 +110,8 @@ export function LRParserView({ grammar }: LRParserViewProps): ReactElement {
                                   a.type === 'shift'
                                     ? `s${String(a.targetStateId ?? 0)}`
                                     : a.type === 'reduce'
-                                    ? `r${String(a.ruleIndex ?? 0)}`
-                                    : 'acc'
+                                      ? `r${String(a.ruleIndex ?? 0)}`
+                                      : 'acc',
                                 )
                                 .join('/')
                             : '—'}
@@ -157,21 +160,27 @@ export function LRParserView({ grammar }: LRParserViewProps): ReactElement {
 
           <div className="flex items-center gap-2">
             <button
-              onClick={() => { setStepIndex((idx) => Math.max(0, idx - 1)); }}
+              onClick={() => {
+                setStepIndex((idx) => Math.max(0, idx - 1));
+              }}
               disabled={stepIndex <= 0}
               className="px-3 py-1.5 rounded bg-gray-800 text-xs text-gray-300 hover:bg-gray-700 disabled:opacity-40 cursor-pointer"
             >
               Step Back
             </button>
             <button
-              onClick={() => { setStepIndex((idx) => Math.min(simResult.steps.length - 1, idx + 1)); }}
+              onClick={() => {
+                setStepIndex((idx) => Math.min(simResult.steps.length - 1, idx + 1));
+              }}
               disabled={stepIndex >= simResult.steps.length - 1}
               className="px-3 py-1.5 rounded bg-indigo-600 text-xs font-medium text-white hover:bg-indigo-500 disabled:opacity-40 cursor-pointer"
             >
               Step Forward
             </button>
             <button
-              onClick={() => { setStepIndex(0); }}
+              onClick={() => {
+                setStepIndex(0);
+              }}
               className="px-3 py-1.5 rounded bg-gray-800 text-xs text-gray-400 hover:bg-gray-700 cursor-pointer"
             >
               Reset
@@ -183,9 +192,7 @@ export function LRParserView({ grammar }: LRParserViewProps): ReactElement {
         <div className="grid grid-cols-4 gap-2 p-3 bg-gray-950 rounded-lg border border-gray-800 font-mono text-xs">
           <div>
             <span className="text-gray-500">States: </span>
-            <span className="font-bold text-indigo-400">
-              [{currentStep.stateStack.join(', ')}]
-            </span>
+            <span className="font-bold text-indigo-400">[{currentStep.stateStack.join(', ')}]</span>
           </div>
           <div>
             <span className="text-gray-500">Symbols: </span>

@@ -107,4 +107,3 @@ export interface NFAData {
    */
   transitions: NFATransition[];
 }
-

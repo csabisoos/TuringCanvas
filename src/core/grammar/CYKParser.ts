@@ -14,7 +14,7 @@ export interface CYKBackPointer {
 
 export interface CYKCell {
   startIdx: number; // 0-based character start index in input
-  length: number;   // substring length (1..n)
+  length: number; // substring length (1..n)
   variables: Set<string>;
   backPointers: CYKBackPointer[];
 }
@@ -34,7 +34,7 @@ export function runCYK(grammar: GrammarData, input: string): CYKResult {
 
   if (n === 0) {
     const derivesEmpty = productions.some(
-      (p) => p.lhs === startVariable && p.rhs.length === 1 && p.rhs[0] === 'ε'
+      (p) => p.lhs === startVariable && p.rhs.length === 1 && p.rhs[0] === 'ε',
     );
     return {
       accepted: derivesEmpty,

@@ -7,7 +7,12 @@
  * (current_state, input_symbol) -> next_state
  */
 
-import type { MooreData, MooreTransition, TransducerSimulationResult, TransducerStep } from '../../types/transducers';
+import type {
+  MooreData,
+  MooreTransition,
+  TransducerSimulationResult,
+  TransducerStep,
+} from '../../types/transducers';
 
 export class MooreMachine {
   private data: MooreData;
@@ -24,7 +29,9 @@ export class MooreMachine {
 
     for (const [id, state] of data.states) {
       if (!data.outputAlphabet.has(state.outputSymbol)) {
-        throw new Error(`State ${id} output symbol '${state.outputSymbol}' not in output alphabet.`);
+        throw new Error(
+          `State ${id} output symbol '${state.outputSymbol}' not in output alphabet.`,
+        );
       }
     }
 
@@ -47,7 +54,7 @@ export class MooreMachine {
 
   public getTransition(fromStateId: string, inputSymbol: string): MooreTransition | undefined {
     return this.data.transitions.find(
-      (t) => t.fromStateId === fromStateId && t.inputSymbol === inputSymbol
+      (t) => t.fromStateId === fromStateId && t.inputSymbol === inputSymbol,
     );
   }
 
@@ -80,7 +87,9 @@ export class MooreMachine {
 
       const transition = this.getTransition(currentStateId, symbol);
       if (!transition) {
-        throw new Error(`No transition defined for state '${currentStateId}' on input '${symbol}'.`);
+        throw new Error(
+          `No transition defined for state '${currentStateId}' on input '${symbol}'.`,
+        );
       }
 
       currentStateId = transition.toStateId;

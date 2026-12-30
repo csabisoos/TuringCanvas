@@ -33,7 +33,8 @@ export function BatchTestModal(): ReactElement | null {
 
   const testedCases = testCases.filter((tc) => tc.actual !== undefined);
   const passedCount = testedCases.filter((tc) => tc.passed).length;
-  const passRate = testedCases.length > 0 ? Math.round((passedCount / testedCases.length) * 100) : 0;
+  const passRate =
+    testedCases.length > 0 ? Math.round((passedCount / testedCases.length) * 100) : 0;
 
   function handleAddRow(): void {
     addTestCase(newInput, newExpected === 'any' ? undefined : newExpected);
@@ -48,7 +49,8 @@ export function BatchTestModal(): ReactElement | null {
       const parts = line.split(',');
       const input = (parts[0] ?? '').trim();
       const expectedRaw = (parts[1] ?? '').trim().toLowerCase();
-      const expected = expectedRaw === 'accept' ? 'accept' : expectedRaw === 'reject' ? 'reject' : undefined;
+      const expected =
+        expectedRaw === 'accept' ? 'accept' : expectedRaw === 'reject' ? 'reject' : undefined;
       addTestCase(input, expected);
     }
     setImportText('');
@@ -57,7 +59,10 @@ export function BatchTestModal(): ReactElement | null {
 
   function handleExport(): void {
     const csvContent = testCases
-      .map((tc) => `${tc.input},${tc.expected ?? ''},${tc.actual ?? ''},${tc.passed ? 'pass' : 'fail'}`)
+      .map(
+        (tc) =>
+          `${tc.input},${tc.expected ?? ''},${tc.actual ?? ''},${tc.passed ? 'pass' : 'fail'}`,
+      )
       .join('\n');
     const blob = new Blob([`Input,Expected,Actual,Status\n${csvContent}`], { type: 'text/csv' });
     const url = URL.createObjectURL(blob);
@@ -96,7 +101,9 @@ export function BatchTestModal(): ReactElement | null {
           </div>
           <button
             type="button"
-            onClick={() => { setOpen(false); }}
+            onClick={() => {
+              setOpen(false);
+            }}
             aria-label="Close batch test modal"
             className="text-gray-400 hover:text-white rounded-md p-1 transition-colors hover:bg-gray-800"
           >
@@ -117,7 +124,9 @@ export function BatchTestModal(): ReactElement | null {
             </button>
             <button
               type="button"
-              onClick={() => { setShowImport(!showImport); }}
+              onClick={() => {
+                setShowImport(!showImport);
+              }}
               className="px-3 py-1.5 rounded-md bg-gray-800 text-gray-300 font-medium hover:bg-gray-700 hover:text-white transition-colors cursor-pointer"
             >
               {showImport ? 'Hide Import' : 'Import List'}
@@ -145,11 +154,14 @@ export function BatchTestModal(): ReactElement | null {
         {showImport && (
           <div className="p-4 bg-gray-950 border-b border-gray-800 flex flex-col gap-2">
             <p className="text-xs text-gray-400">
-              Enter one test string per line, optionally followed by comma and expected outcome (e.g. <code className="text-indigo-300 font-mono">aabb,accept</code>):
+              Enter one test string per line, optionally followed by comma and expected outcome
+              (e.g. <code className="text-indigo-300 font-mono">aabb,accept</code>):
             </p>
             <textarea
               value={importText}
-              onChange={(e) => { setImportText(e.target.value); }}
+              onChange={(e) => {
+                setImportText(e.target.value);
+              }}
               placeholder="a,accept&#10;b,reject&#10;aa&#10;ab,reject"
               rows={4}
               className="w-full bg-gray-900 border border-gray-700 rounded-md p-2 font-mono text-xs text-gray-200 focus:outline-none focus:ring-1 focus:ring-indigo-500"
@@ -188,7 +200,9 @@ export function BatchTestModal(): ReactElement | null {
                     <input
                       type="text"
                       value={tc.input}
-                      onChange={(e) => { updateTestCase(tc.id, { input: e.target.value }); }}
+                      onChange={(e) => {
+                        updateTestCase(tc.id, { input: e.target.value });
+                      }}
                       placeholder="ε"
                       className="bg-transparent border-b border-transparent hover:border-gray-700 focus:border-indigo-500 px-1 py-0.5 text-indigo-200 font-semibold focus:outline-none w-full"
                     />
@@ -222,8 +236,8 @@ export function BatchTestModal(): ReactElement | null {
                     {tc.actual === undefined && <span className="text-gray-600">—</span>}
                   </td>
                   <td className="py-2.5">
-                    {tc.actual !== undefined && (
-                      tc.passed ? (
+                    {tc.actual !== undefined &&
+                      (tc.passed ? (
                         <span className="inline-flex items-center gap-1 text-emerald-400 font-bold text-xs">
                           ✓ Pass
                         </span>
@@ -231,14 +245,15 @@ export function BatchTestModal(): ReactElement | null {
                         <span className="inline-flex items-center gap-1 text-red-400 font-bold text-xs">
                           ✗ Fail
                         </span>
-                      )
-                    )}
+                      ))}
                     {tc.actual === undefined && <span className="text-gray-600">—</span>}
                   </td>
                   <td className="py-2.5 text-right">
                     <button
                       type="button"
-                      onClick={() => { removeTestCase(tc.id); }}
+                      onClick={() => {
+                        removeTestCase(tc.id);
+                      }}
                       aria-label="Remove test case"
                       className="text-gray-500 hover:text-red-400 transition-colors p-1"
                     >
@@ -255,8 +270,12 @@ export function BatchTestModal(): ReactElement | null {
                   <input
                     type="text"
                     value={newInput}
-                    onChange={(e) => { setNewInput(e.target.value); }}
-                    onKeyDown={(e) => { if (e.key === 'Enter') handleAddRow(); }}
+                    onChange={(e) => {
+                      setNewInput(e.target.value);
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') handleAddRow();
+                    }}
                     placeholder="New test input (e.g. 010)"
                     className="bg-gray-800/80 border border-gray-700/80 rounded px-2 py-1 text-gray-200 text-xs w-full focus:outline-none focus:ring-1 focus:ring-indigo-500"
                   />
@@ -264,7 +283,9 @@ export function BatchTestModal(): ReactElement | null {
                 <td className="py-2">
                   <select
                     value={newExpected}
-                    onChange={(e) => { setNewExpected(e.target.value as 'accept' | 'reject' | 'any'); }}
+                    onChange={(e) => {
+                      setNewExpected(e.target.value as 'accept' | 'reject' | 'any');
+                    }}
                     className="bg-gray-800 border border-gray-700 rounded px-2 py-1 text-gray-200 text-xs focus:outline-none focus:ring-1 focus:ring-indigo-500"
                   >
                     <option value="any">Any</option>
@@ -294,7 +315,9 @@ export function BatchTestModal(): ReactElement | null {
           </div>
           <button
             type="button"
-            onClick={() => { setOpen(false); }}
+            onClick={() => {
+              setOpen(false);
+            }}
             className="px-4 py-2 rounded-md bg-gray-800 text-gray-300 font-medium text-xs hover:bg-gray-700 hover:text-white transition-colors cursor-pointer"
           >
             Close

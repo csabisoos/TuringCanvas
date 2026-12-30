@@ -47,9 +47,7 @@ describe('Grammar Transformations Pipeline', () => {
       const simplified = removeUnitProductions(g.getData());
 
       // S should directly derive a | b | c
-      const sRhs = simplified.productions
-        .filter((p) => p.lhs === 'S')
-        .map((p) => p.rhs.join(''));
+      const sRhs = simplified.productions.filter((p) => p.lhs === 'S').map((p) => p.rhs.join(''));
 
       expect(sRhs).toContain('a');
       expect(sRhs).toContain('b');

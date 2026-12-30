@@ -13,7 +13,7 @@ interface SVGOptions {
 export function generateAutomataSVG(
   nodes: AutomataNode[],
   edges: AutomataEdge[],
-  options?: SVGOptions
+  options?: SVGOptions,
 ): string {
   const isDark = options?.isDark ?? true;
   const padding = options?.padding ?? 60;
@@ -96,9 +96,7 @@ export function generateAutomataSVG(
       const y2 = tgt.position.y - (dy / dist) * R;
 
       // Check if reciprocal edge exists to curve slightly
-      const hasReciprocal = edges.some(
-        (e) => e.source === edge.target && e.target === edge.source
-      );
+      const hasReciprocal = edges.some((e) => e.source === edge.target && e.target === edge.source);
 
       const mx = (x1 + x2) / 2;
       const my = (y1 + y2) / 2;
@@ -175,7 +173,7 @@ export function exportSVGFile(svgString: string, filename = 'automaton.svg'): vo
 export async function exportPNGFile(
   svgString: string,
   filename = 'automaton.png',
-  scale = 2
+  scale = 2,
 ): Promise<void> {
   return new Promise((resolve, reject) => {
     const img = new Image();

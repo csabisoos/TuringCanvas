@@ -17,10 +17,10 @@ import type { State } from '../types/automata';
 // Shared state fixtures
 // ─────────────────────────────────────────────────────────────────────────────
 
-const q0: State = { id: 'q0', name: 'q0', isInitial: true,  isAccepting: false };
+const q0: State = { id: 'q0', name: 'q0', isInitial: true, isAccepting: false };
 const q1: State = { id: 'q1', name: 'q1', isInitial: false, isAccepting: false };
 const q2: State = { id: 'q2', name: 'q2', isInitial: false, isAccepting: false };
-const q3: State = { id: 'q3', name: 'q3', isInitial: false, isAccepting: true  };
+const q3: State = { id: 'q3', name: 'q3', isInitial: false, isAccepting: true };
 
 const ab = new Set(['a', 'b']);
 
@@ -125,26 +125,28 @@ describe('NFA — addTransition (invalid)', () => {
   });
 
   it('throws when the symbol is not in the alphabet (and is not EPSILON)', () => {
-    expect(() => { nfa.addTransition('q0', 'q1', 'x'); }).toThrow(
-      /symbol .* not in alphabet/i,
-    );
+    expect(() => {
+      nfa.addTransition('q0', 'q1', 'x');
+    }).toThrow(/symbol .* not in alphabet/i);
   });
 
   it('throws when the fromState does not exist', () => {
-    expect(() => { nfa.addTransition('q99', 'q1', 'a'); }).toThrow(
-      /state .* does not exist/i,
-    );
+    expect(() => {
+      nfa.addTransition('q99', 'q1', 'a');
+    }).toThrow(/state .* does not exist/i);
   });
 
   it('throws when the toState does not exist', () => {
-    expect(() => { nfa.addTransition('q0', 'q99', 'a'); }).toThrow(
-      /state .* does not exist/i,
-    );
+    expect(() => {
+      nfa.addTransition('q0', 'q99', 'a');
+    }).toThrow(/state .* does not exist/i);
   });
 
   it('does NOT throw for duplicate (fromState, symbol) pairs — NFAs are non-deterministic', () => {
     nfa.addTransition('q0', 'q1', 'a');
-    expect(() => { nfa.addTransition('q0', 'q2', 'a'); }).not.toThrow();
+    expect(() => {
+      nfa.addTransition('q0', 'q2', 'a');
+    }).not.toThrow();
   });
 });
 
@@ -166,10 +168,10 @@ describe('NFA — addTransition (invalid)', () => {
 // ─────────────────────────────────────────────────────────────────────────────
 
 function buildEpsilonNFA(): NFA {
-  const s0: State = { id: 'q0', name: 'q0', isInitial: true,  isAccepting: false };
+  const s0: State = { id: 'q0', name: 'q0', isInitial: true, isAccepting: false };
   const s1: State = { id: 'q1', name: 'q1', isInitial: false, isAccepting: false };
   const s2: State = { id: 'q2', name: 'q2', isInitial: false, isAccepting: false };
-  const s3: State = { id: 'q3', name: 'q3', isInitial: false, isAccepting: true  };
+  const s3: State = { id: 'q3', name: 'q3', isInitial: false, isAccepting: true };
 
   const nfa = new NFA([s0, s1, s2, s3], new Set(['a']));
   nfa.addTransition('q0', 'q1', EPSILON);
@@ -228,9 +230,7 @@ describe('NFA — getEpsilonClosure', () => {
   });
 
   it('throws when a state id in the input set does not exist', () => {
-    expect(() => nfa.getEpsilonClosure(new Set(['q99']))).toThrow(
-      /state .* does not exist/i,
-    );
+    expect(() => nfa.getEpsilonClosure(new Set(['q99']))).toThrow(/state .* does not exist/i);
   });
 
   it('returns an empty set for an empty input set', () => {
@@ -257,9 +257,9 @@ describe('NFA — getEpsilonClosure', () => {
 
 /** NFA for strings over {a,b} ending in "ab" (no epsilon transitions). */
 function buildEndsInAbNFA(): NFA {
-  const s0: State = { id: 'q0', name: 'start',  isInitial: true,  isAccepting: false };
-  const s1: State = { id: 'q1', name: 'saw-a',  isInitial: false, isAccepting: false };
-  const s2: State = { id: 'q2', name: 'saw-ab', isInitial: false, isAccepting: true  };
+  const s0: State = { id: 'q0', name: 'start', isInitial: true, isAccepting: false };
+  const s1: State = { id: 'q1', name: 'saw-a', isInitial: false, isAccepting: false };
+  const s2: State = { id: 'q2', name: 'saw-ab', isInitial: false, isAccepting: true };
 
   const nfa = new NFA([s0, s1, s2], new Set(['a', 'b']));
   // Stay in q0 on any symbol (catch-all loop)
@@ -274,10 +274,10 @@ function buildEndsInAbNFA(): NFA {
 
 /** NFA-ε for strings over {0,1} ending in "01". Uses epsilon transition. */
 function buildEpsilonSimNFA(): NFA {
-  const s0: State = { id: 'q0', name: 'start',  isInitial: true,  isAccepting: false };
-  const s1: State = { id: 'q1', name: 'mid',    isInitial: false, isAccepting: false };
-  const s2: State = { id: 'q2', name: 'saw-0',  isInitial: false, isAccepting: false };
-  const s3: State = { id: 'q3', name: 'accept', isInitial: false, isAccepting: true  };
+  const s0: State = { id: 'q0', name: 'start', isInitial: true, isAccepting: false };
+  const s1: State = { id: 'q1', name: 'mid', isInitial: false, isAccepting: false };
+  const s2: State = { id: 'q2', name: 'saw-0', isInitial: false, isAccepting: false };
+  const s3: State = { id: 'q3', name: 'accept', isInitial: false, isAccepting: true };
 
   const nfa = new NFA([s0, s1, s2, s3], new Set(['0', '1']));
   // Looping path
@@ -409,7 +409,7 @@ describe('NFA — convertToDFA() ends-in-"ab"', () => {
   it('the resulting DFA has exactly one initial state', () => {
     const nfa = buildEndsInAbNFA();
     const dfa = nfa.convertToDFA();
-    const initials = [...dfa.data.states.values()].filter(s => s.isInitial);
+    const initials = [...dfa.data.states.values()].filter((s) => s.isInitial);
     expect(initials).toHaveLength(1);
   });
 });
@@ -435,4 +435,3 @@ describe('NFA — convertToDFA() ends-in-"01" (with epsilon transitions)', () =>
     }
   });
 });
-

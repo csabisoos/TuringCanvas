@@ -70,7 +70,9 @@ export function AnnotationNode({ id, data }: NodeProps): ReactElement {
             <button
               key={c}
               type="button"
-              onClick={() => { handleColorChange(c); }}
+              onClick={() => {
+                handleColorChange(c);
+              }}
               className={`w-3 h-3 rounded-full ${COLOR_STYLES[c].dot} hover:scale-125 transition-transform cursor-pointer ${
                 colorKey === c ? 'ring-2 ring-white/60' : 'opacity-60'
               }`}
@@ -81,7 +83,9 @@ export function AnnotationNode({ id, data }: NodeProps): ReactElement {
 
         <button
           type="button"
-          onClick={() => { deleteAnnotation(id); }}
+          onClick={() => {
+            deleteAnnotation(id);
+          }}
           className="text-white/40 hover:text-white text-xs px-1 cursor-pointer"
           title="Delete Note"
         >
@@ -94,14 +98,18 @@ export function AnnotationNode({ id, data }: NodeProps): ReactElement {
         <textarea
           autoFocus
           value={text}
-          onChange={(e) => { setText(e.target.value); }}
+          onChange={(e) => {
+            setText(e.target.value);
+          }}
           onBlur={handleBlur}
           className={`w-full bg-transparent resize-none focus:outline-none font-sans text-xs leading-relaxed ${style.text}`}
           rows={3}
         />
       ) : (
         <div
-          onClick={() => { setIsEditing(true); }}
+          onClick={() => {
+            setIsEditing(true);
+          }}
           className={`font-sans text-xs leading-relaxed min-h-8 cursor-text select-text whitespace-pre-wrap ${style.text}`}
         >
           {text || <span className="opacity-40 italic">Click to write note...</span>}

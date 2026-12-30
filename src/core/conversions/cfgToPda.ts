@@ -26,17 +26,9 @@ export function cfgToTopDownPDA(grammar: GrammarData): PDA {
     initialStackSymbol,
   ]);
 
-  const inputAlphabet = new Set<string>(
-    grammar.terminals.size > 0 ? grammar.terminals : ['a']
-  );
+  const inputAlphabet = new Set<string>(grammar.terminals.size > 0 ? grammar.terminals : ['a']);
 
-  const pda = new PDA(
-    states,
-    inputAlphabet,
-    stackAlphabet,
-    initialStackSymbol,
-    'finalState'
-  );
+  const pda = new PDA(states, inputAlphabet, stackAlphabet, initialStackSymbol, 'finalState');
 
   // 1. Initial transition: push start symbol onto stack above Z
   pda.addTransition('q0', 'q1', '', initialStackSymbol, [

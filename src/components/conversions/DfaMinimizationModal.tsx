@@ -42,9 +42,7 @@ export const DfaMinimizationModal: React.FC = (): React.ReactElement | null => {
     setOpen(false);
   };
 
-  const reachableNodes = nodes.filter(
-    (n) => !minimization?.unreachableStates.includes(n.id),
-  );
+  const reachableNodes = nodes.filter((n) => !minimization?.unreachableStates.includes(n.id));
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-in fade-in duration-200">
@@ -75,9 +73,7 @@ export const DfaMinimizationModal: React.FC = (): React.ReactElement | null => {
           {error ? (
             <div className="bg-rose-950/40 border border-rose-800/80 rounded-xl p-6 text-center space-y-4">
               <div className="text-3xl">⚠️</div>
-              <h3 className="text-lg font-semibold text-rose-300">
-                Cannot Minimize Current Graph
-              </h3>
+              <h3 className="text-lg font-semibold text-rose-300">Cannot Minimize Current Graph</h3>
               <p className="text-sm text-slate-300 max-w-md mx-auto">{error}</p>
               {error.includes('NFA') && (
                 <button
@@ -148,9 +144,9 @@ export const DfaMinimizationModal: React.FC = (): React.ReactElement | null => {
               {activeTab === 'matrix' && (
                 <div className="space-y-4">
                   <p className="text-xs text-slate-400">
-                    Triangular table filling: Cell (p, q) is marked ✕ if states
-                    p and q produce distinct acceptance behaviors for some input
-                    string. Equivalent states are marked ≡.
+                    Triangular table filling: Cell (p, q) is marked ✕ if states p and q produce
+                    distinct acceptance behaviors for some input string. Equivalent states are
+                    marked ≡.
                   </p>
                   <div className="overflow-x-auto">
                     <table className="border-collapse text-xs">
@@ -177,31 +173,23 @@ export const DfaMinimizationModal: React.FC = (): React.ReactElement | null => {
                               <td className="p-2 border border-slate-800 bg-slate-800/80 font-mono text-slate-300 font-semibold">
                                 {rowNode.label}
                               </td>
-                              {reachableNodes
-                                .slice(0, rowOriginalIdx)
-                                .map((colNode) => {
-                                  const pairKey = DFAMinimizer.makePairKey(
-                                    rowNode.id,
-                                    colNode.id,
-                                  );
-                                  const isDist =
-                                    minimization.distinguishablePairs.has(
-                                      pairKey,
-                                    );
-                                  return (
-                                    <td
-                                      key={colNode.id}
-                                      className={`p-2 border border-slate-800 text-center font-mono font-bold ${
-                                        isDist
-                                          ? 'text-rose-400 bg-rose-950/20'
-                                          : 'text-emerald-400 bg-emerald-950/30'
-                                      }`}
-                                      title={`${rowNode.label} & ${colNode.label}: ${isDist ? 'Distinguishable' : 'Equivalent'}`}
-                                    >
-                                      {isDist ? '✕' : '≡'}
-                                    </td>
-                                  );
-                                })}
+                              {reachableNodes.slice(0, rowOriginalIdx).map((colNode) => {
+                                const pairKey = DFAMinimizer.makePairKey(rowNode.id, colNode.id);
+                                const isDist = minimization.distinguishablePairs.has(pairKey);
+                                return (
+                                  <td
+                                    key={colNode.id}
+                                    className={`p-2 border border-slate-800 text-center font-mono font-bold ${
+                                      isDist
+                                        ? 'text-rose-400 bg-rose-950/20'
+                                        : 'text-emerald-400 bg-emerald-950/30'
+                                    }`}
+                                    title={`${rowNode.label} & ${colNode.label}: ${isDist ? 'Distinguishable' : 'Equivalent'}`}
+                                  >
+                                    {isDist ? '✕' : '≡'}
+                                  </td>
+                                );
+                              })}
                             </tr>
                           );
                         })}
@@ -215,8 +203,8 @@ export const DfaMinimizationModal: React.FC = (): React.ReactElement | null => {
               {activeTab === 'partitions' && (
                 <div className="space-y-4">
                   <p className="text-xs text-slate-400">
-                    Iterative partition refinement from initial split {`{F}`} and{' '}
-                    {`{Q \\ F}`} to final equivalence classes:
+                    Iterative partition refinement from initial split {`{F}`} and {`{Q \\ F}`} to
+                    final equivalence classes:
                   </p>
                   <div className="space-y-3">
                     {minimization.partitionSteps.map((step, sIdx) => (
@@ -253,9 +241,7 @@ export const DfaMinimizationModal: React.FC = (): React.ReactElement | null => {
                     <div className="p-3 bg-amber-950/20 border border-amber-800/40 rounded-lg text-xs text-amber-300">
                       <strong>Removed Unreachable States:</strong>{' '}
                       {minimization.unreachableStates
-                        .map(
-                          (id) => nodes.find((n) => n.id === id)?.label ?? id,
-                        )
+                        .map((id) => nodes.find((n) => n.id === id)?.label ?? id)
                         .join(', ')}
                     </div>
                   )}

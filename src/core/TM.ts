@@ -6,13 +6,7 @@
  * Pure TypeScript: zero UI, zero React, zero DOM.
  */
 import type { State } from '../types/automata';
-import type {
-  TMData,
-  TMHeadDirection,
-  TMResult,
-  TMStep,
-  TMTransition,
-} from '../types/tm';
+import type { TMData, TMHeadDirection, TMResult, TMStep, TMTransition } from '../types/tm';
 import { TM_BLANK } from '../types/tm';
 
 export class TM {
@@ -240,8 +234,7 @@ export function parseTMTransitionLabel(label: string): {
   const rightParts = right.split(',');
   const write = rightParts[0]?.trim() ?? '';
   const rawDir = rightParts[1]?.trim().toUpperCase() ?? 'R';
-  const dir: TMHeadDirection =
-    rawDir === 'L' || rawDir === 'R' || rawDir === 'S' ? rawDir : 'R';
+  const dir: TMHeadDirection = rawDir === 'L' || rawDir === 'R' || rawDir === 'S' ? rawDir : 'R';
 
   return { read, write, dir };
 }
@@ -249,11 +242,7 @@ export function parseTMTransitionLabel(label: string): {
 /**
  * Formats TM transition components into "read; write, dir".
  */
-export function formatTMTransition(
-  read: string,
-  write: string,
-  dir: TMHeadDirection,
-): string {
+export function formatTMTransition(read: string, write: string, dir: TMHeadDirection): string {
   return `${read}; ${write}, ${dir}`;
 }
 

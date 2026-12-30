@@ -41,8 +41,7 @@ export const DFAMinimizer = {
       for (const s of e.symbols) {
         if (s === 'ε' || s === '') {
           return {
-            error:
-              'Automaton contains epsilon (ε) transitions. Convert NFA to DFA first.',
+            error: 'Automaton contains epsilon (ε) transitions. Convert NFA to DFA first.',
           };
         }
         alphabet.add(s);
@@ -112,10 +111,7 @@ export const DFAMinimizer = {
 
     const nodes = applyCircularLayout(rawNodes);
 
-    const edgeMap = new Map<
-      string,
-      { source: string; target: string; symbols: Set<string> }
-    >();
+    const edgeMap = new Map<string, { source: string; target: string; symbols: Set<string> }>();
     for (const t of minimalDfa.data.transitions) {
       const pairKey = `${t.fromStateId}->${t.toStateId}`;
       let entry = edgeMap.get(pairKey);
@@ -204,9 +200,7 @@ export const DFAMinimizer = {
   /**
    * Computes the full Distinguishable Pairs table for all reachable states.
    */
-  getDistinguishableTable(
-    dfa: DFAData,
-  ): Map<string, Map<string, boolean>> {
+  getDistinguishableTable(dfa: DFAData): Map<string, Map<string, boolean>> {
     const { reachable } = this.getReachableStates(dfa);
     const reachableIds = reachable.map((s) => s.id);
 

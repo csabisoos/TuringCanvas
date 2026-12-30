@@ -33,11 +33,15 @@ describe('Transducer Conversions', () => {
 
       // Verify transitions have correct outputs (destination state output)
       // q0 -> q1 on '1' enters q1 which has output '1'
-      const t01 = mealyData.transitions.find((t) => t.fromStateId === 'q0' && t.inputSymbol === '1');
+      const t01 = mealyData.transitions.find(
+        (t) => t.fromStateId === 'q0' && t.inputSymbol === '1',
+      );
       expect(t01?.outputSymbol).toBe('1');
 
       // q1 -> q2 on '0' enters q2 which has output '2'
-      const t12 = mealyData.transitions.find((t) => t.fromStateId === 'q1' && t.inputSymbol === '0');
+      const t12 = mealyData.transitions.find(
+        (t) => t.fromStateId === 'q1' && t.inputSymbol === '0',
+      );
       expect(t12?.outputSymbol).toBe('2');
 
       // Test simulation on several inputs

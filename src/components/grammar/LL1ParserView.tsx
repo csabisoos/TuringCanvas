@@ -13,7 +13,7 @@ export function LL1ParserView({ grammar }: LL1ParserViewProps): ReactElement {
   const ll1Data = useMemo(() => buildLL1Table(grammar), [grammar]);
   const simResult = useMemo(
     () => simulateLL1(ll1Data.table, grammar, testString),
-    [ll1Data.table, grammar, testString]
+    [ll1Data.table, grammar, testString],
   );
 
   const variables = Array.from(grammar.variables);
@@ -108,8 +108,8 @@ export function LL1ParserView({ grammar }: LL1ParserViewProps): ReactElement {
                             isConflict
                               ? 'bg-amber-950/40 text-amber-300 font-bold'
                               : rules.length > 0
-                              ? 'text-gray-200'
-                              : 'text-gray-600'
+                                ? 'text-gray-200'
+                                : 'text-gray-600'
                           }`}
                         >
                           {rules.length > 0
@@ -149,21 +149,27 @@ export function LL1ParserView({ grammar }: LL1ParserViewProps): ReactElement {
 
           <div className="flex items-center gap-2">
             <button
-              onClick={() => { setStepIndex((idx) => Math.max(0, idx - 1)); }}
+              onClick={() => {
+                setStepIndex((idx) => Math.max(0, idx - 1));
+              }}
               disabled={stepIndex <= 0}
               className="px-3 py-1.5 rounded bg-gray-800 text-xs text-gray-300 hover:bg-gray-700 disabled:opacity-40 cursor-pointer"
             >
               Step Back
             </button>
             <button
-              onClick={() => { setStepIndex((idx) => Math.min(simResult.steps.length - 1, idx + 1)); }}
+              onClick={() => {
+                setStepIndex((idx) => Math.min(simResult.steps.length - 1, idx + 1));
+              }}
               disabled={stepIndex >= simResult.steps.length - 1}
               className="px-3 py-1.5 rounded bg-indigo-600 text-xs font-medium text-white hover:bg-indigo-500 disabled:opacity-40 cursor-pointer"
             >
               Step Forward
             </button>
             <button
-              onClick={() => { setStepIndex(0); }}
+              onClick={() => {
+                setStepIndex(0);
+              }}
               className="px-3 py-1.5 rounded bg-gray-800 text-xs text-gray-400 hover:bg-gray-700 cursor-pointer"
             >
               Reset

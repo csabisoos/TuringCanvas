@@ -69,8 +69,20 @@ describe('useAutomataStore', () => {
     });
 
     it('should add an edge between two existing nodes', () => {
-      getState().addNode({ id: 'q0', position: { x: 0, y: 0 }, label: 'q0', isInitial: true, isAccepting: false });
-      getState().addNode({ id: 'q1', position: { x: 200, y: 0 }, label: 'q1', isInitial: false, isAccepting: true });
+      getState().addNode({
+        id: 'q0',
+        position: { x: 0, y: 0 },
+        label: 'q0',
+        isInitial: true,
+        isAccepting: false,
+      });
+      getState().addNode({
+        id: 'q1',
+        position: { x: 200, y: 0 },
+        label: 'q1',
+        isInitial: false,
+        isAccepting: true,
+      });
 
       getState().addEdge({ id: 'e0', source: 'q0', target: 'q1', symbols: ['a', 'b'] });
 
@@ -85,7 +97,13 @@ describe('useAutomataStore', () => {
     });
 
     it('should support self-loop edges', () => {
-      getState().addNode({ id: 'q0', position: { x: 0, y: 0 }, label: 'q0', isInitial: true, isAccepting: false });
+      getState().addNode({
+        id: 'q0',
+        position: { x: 0, y: 0 },
+        label: 'q0',
+        isInitial: true,
+        isAccepting: false,
+      });
 
       getState().addEdge({ id: 'e0', source: 'q0', target: 'q0', symbols: ['ε'] });
 
@@ -94,8 +112,20 @@ describe('useAutomataStore', () => {
     });
 
     it('should accumulate multiple edges', () => {
-      getState().addNode({ id: 'q0', position: { x: 0, y: 0 }, label: 'q0', isInitial: true, isAccepting: false });
-      getState().addNode({ id: 'q1', position: { x: 200, y: 0 }, label: 'q1', isInitial: false, isAccepting: true });
+      getState().addNode({
+        id: 'q0',
+        position: { x: 0, y: 0 },
+        label: 'q0',
+        isInitial: true,
+        isAccepting: false,
+      });
+      getState().addNode({
+        id: 'q1',
+        position: { x: 200, y: 0 },
+        label: 'q1',
+        isInitial: false,
+        isAccepting: true,
+      });
 
       getState().addEdge({ id: 'e0', source: 'q0', target: 'q1', symbols: ['a'] });
       getState().addEdge({ id: 'e1', source: 'q1', target: 'q0', symbols: ['b'] });
@@ -108,8 +138,20 @@ describe('useAutomataStore', () => {
 
   describe('addTransition', () => {
     beforeEach(() => {
-      getState().addNode({ id: 'q0', position: { x: 0, y: 0 }, label: 'q0', isInitial: true, isAccepting: false });
-      getState().addNode({ id: 'q1', position: { x: 200, y: 0 }, label: 'q1', isInitial: false, isAccepting: true });
+      getState().addNode({
+        id: 'q0',
+        position: { x: 0, y: 0 },
+        label: 'q0',
+        isInitial: true,
+        isAccepting: false,
+      });
+      getState().addNode({
+        id: 'q1',
+        position: { x: 200, y: 0 },
+        label: 'q1',
+        isInitial: false,
+        isAccepting: true,
+      });
     });
 
     it('should create an edge with source and target set correctly', () => {
@@ -147,10 +189,15 @@ describe('useAutomataStore', () => {
     });
   });
 
-
   describe('clearStore', () => {
     it('should remove all nodes and edges', () => {
-      getState().addNode({ id: 'q0', position: { x: 0, y: 0 }, label: 'q0', isInitial: true, isAccepting: false });
+      getState().addNode({
+        id: 'q0',
+        position: { x: 0, y: 0 },
+        label: 'q0',
+        isInitial: true,
+        isAccepting: false,
+      });
       getState().addEdge({ id: 'e0', source: 'q0', target: 'q0', symbols: ['a'] });
 
       getState().clearStore();
@@ -179,7 +226,13 @@ describe('useAutomataStore', () => {
     });
 
     it('should serialize nodes correctly', () => {
-      getState().addNode({ id: 'q0', position: { x: 10, y: 20 }, label: 'q0', isInitial: true, isAccepting: false });
+      getState().addNode({
+        id: 'q0',
+        position: { x: 10, y: 20 },
+        label: 'q0',
+        isInitial: true,
+        isAccepting: false,
+      });
 
       const parsed = JSON.parse(getState().serialize()) as { nodes: unknown[]; edges: unknown[] };
 
@@ -194,18 +247,41 @@ describe('useAutomataStore', () => {
     });
 
     it('should serialize edges correctly', () => {
-      getState().addNode({ id: 'q0', position: { x: 0, y: 0 }, label: 'q0', isInitial: true, isAccepting: false });
-      getState().addNode({ id: 'q1', position: { x: 200, y: 0 }, label: 'q1', isInitial: false, isAccepting: true });
+      getState().addNode({
+        id: 'q0',
+        position: { x: 0, y: 0 },
+        label: 'q0',
+        isInitial: true,
+        isAccepting: false,
+      });
+      getState().addNode({
+        id: 'q1',
+        position: { x: 200, y: 0 },
+        label: 'q1',
+        isInitial: false,
+        isAccepting: true,
+      });
       getState().addEdge({ id: 'e0', source: 'q0', target: 'q1', symbols: ['a', 'b'] });
 
       const parsed = JSON.parse(getState().serialize()) as { nodes: unknown[]; edges: unknown[] };
 
       expect(parsed.edges).toHaveLength(1);
-      expect(parsed.edges[0]).toEqual({ id: 'e0', source: 'q0', target: 'q1', symbols: ['a', 'b'] });
+      expect(parsed.edges[0]).toEqual({
+        id: 'e0',
+        source: 'q0',
+        target: 'q1',
+        symbols: ['a', 'b'],
+      });
     });
 
     it('should produce a round-trippable string (serialize → deserialize → serialize)', () => {
-      getState().addNode({ id: 'q0', position: { x: 5, y: 5 }, label: 'Start', isInitial: true, isAccepting: false });
+      getState().addNode({
+        id: 'q0',
+        position: { x: 5, y: 5 },
+        label: 'Start',
+        isInitial: true,
+        isAccepting: false,
+      });
       getState().addEdge({ id: 'e0', source: 'q0', target: 'q0', symbols: ['ε'] });
 
       const firstPass = getState().serialize();
@@ -221,10 +297,18 @@ describe('useAutomataStore', () => {
   describe('deserialize', () => {
     it('should overwrite the store with nodes and edges from valid JSON', () => {
       // Seed some existing data to confirm it is replaced, not merged.
-      getState().addNode({ id: 'stale', position: { x: 0, y: 0 }, label: 'stale', isInitial: false, isAccepting: false });
+      getState().addNode({
+        id: 'stale',
+        position: { x: 0, y: 0 },
+        label: 'stale',
+        isInitial: false,
+        isAccepting: false,
+      });
 
       const payload = JSON.stringify({
-        nodes: [{ id: 'q0', position: { x: 1, y: 2 }, label: 'q0', isInitial: true, isAccepting: false }],
+        nodes: [
+          { id: 'q0', position: { x: 1, y: 2 }, label: 'q0', isInitial: true, isAccepting: false },
+        ],
         edges: [{ id: 'e0', source: 'q0', target: 'q0', symbols: ['0'] }],
       });
 
@@ -238,7 +322,13 @@ describe('useAutomataStore', () => {
     });
 
     it('should restore an empty graph from an empty-state payload', () => {
-      getState().addNode({ id: 'q0', position: { x: 0, y: 0 }, label: 'q0', isInitial: true, isAccepting: false });
+      getState().addNode({
+        id: 'q0',
+        position: { x: 0, y: 0 },
+        label: 'q0',
+        isInitial: true,
+        isAccepting: false,
+      });
 
       getState().deserialize(JSON.stringify({ nodes: [], edges: [] }));
 
@@ -249,9 +339,17 @@ describe('useAutomataStore', () => {
     // ── Error handling ────────────────────────────────────────────────────
 
     it('should throw on invalid JSON and leave the store unmodified', () => {
-      getState().addNode({ id: 'q0', position: { x: 0, y: 0 }, label: 'q0', isInitial: true, isAccepting: false });
+      getState().addNode({
+        id: 'q0',
+        position: { x: 0, y: 0 },
+        label: 'q0',
+        isInitial: true,
+        isAccepting: false,
+      });
 
-      expect(() => { getState().deserialize('not json {'); }).toThrow();
+      expect(() => {
+        getState().deserialize('not json {');
+      }).toThrow();
 
       // Store must remain intact.
       expect(getState().nodes).toHaveLength(1);
@@ -259,23 +357,29 @@ describe('useAutomataStore', () => {
     });
 
     it('should throw when the payload is missing the "nodes" key', () => {
-      expect(() => { getState().deserialize(JSON.stringify({ edges: [] })); }).toThrow();
+      expect(() => {
+        getState().deserialize(JSON.stringify({ edges: [] }));
+      }).toThrow();
       expect(getState().nodes).toEqual([]);
     });
 
     it('should throw when the payload is missing the "edges" key', () => {
-      expect(() => { getState().deserialize(JSON.stringify({ nodes: [] })); }).toThrow();
+      expect(() => {
+        getState().deserialize(JSON.stringify({ nodes: [] }));
+      }).toThrow();
       expect(getState().nodes).toEqual([]);
     });
 
     it('should throw when "nodes" is not an array', () => {
-      expect(() => { getState().deserialize(JSON.stringify({ nodes: 'bad', edges: [] })); },
-      ).toThrow();
+      expect(() => {
+        getState().deserialize(JSON.stringify({ nodes: 'bad', edges: [] }));
+      }).toThrow();
     });
 
     it('should throw when "edges" is not an array', () => {
-      expect(() => { getState().deserialize(JSON.stringify({ nodes: [], edges: 42 })); },
-      ).toThrow();
+      expect(() => {
+        getState().deserialize(JSON.stringify({ nodes: [], edges: 42 }));
+      }).toThrow();
     });
   });
 
@@ -283,8 +387,20 @@ describe('useAutomataStore', () => {
 
   describe('importJFF and exportJFF', () => {
     it('exports the store state to JFF XML and re-imports it', () => {
-      getState().addNode({ id: '0', position: { x: 50, y: 50 }, label: 'q0', isInitial: true, isAccepting: false });
-      getState().addNode({ id: '1', position: { x: 150, y: 50 }, label: 'q1', isInitial: false, isAccepting: true });
+      getState().addNode({
+        id: '0',
+        position: { x: 50, y: 50 },
+        label: 'q0',
+        isInitial: true,
+        isAccepting: false,
+      });
+      getState().addNode({
+        id: '1',
+        position: { x: 150, y: 50 },
+        label: 'q1',
+        isInitial: false,
+        isAccepting: true,
+      });
       getState().addEdge({ id: 'e0', source: '0', target: '1', symbols: ['a'] });
 
       const xml = getState().exportJFF();
@@ -374,8 +490,20 @@ describe('useAutomataStore', () => {
 
   describe('deleteSelected (store-driven)', () => {
     beforeEach(() => {
-      getState().addNode({ id: 'q0', position: { x: 0, y: 0 }, label: 'q0', isInitial: true, isAccepting: false });
-      getState().addNode({ id: 'q1', position: { x: 200, y: 0 }, label: 'q1', isInitial: false, isAccepting: true });
+      getState().addNode({
+        id: 'q0',
+        position: { x: 0, y: 0 },
+        label: 'q0',
+        isInitial: true,
+        isAccepting: false,
+      });
+      getState().addNode({
+        id: 'q1',
+        position: { x: 200, y: 0 },
+        label: 'q1',
+        isInitial: false,
+        isAccepting: true,
+      });
       getState().addEdge({ id: 'e0', source: 'q0', target: 'q1', symbols: ['a'] });
     });
 

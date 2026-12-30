@@ -92,21 +92,24 @@ export function CYKTableView({ grammar }: CYKTableViewProps): ReactElement {
                     const isTop = l === n && cell.startIdx === 0;
                     const containsStart = cell.variables.has(cnfGrammar.startVariable);
                     const isSelected =
-                      selectedCell?.startIdx === cell.startIdx && selectedCell.length === cell.length;
+                      selectedCell?.startIdx === cell.startIdx &&
+                      selectedCell.length === cell.length;
                     const varList = Array.from(cell.variables);
 
                     return (
                       <button
                         key={cell.startIdx}
-                        onClick={() => { setSelectedCell(cell); }}
+                        onClick={() => {
+                          setSelectedCell(cell);
+                        }}
                         className={`w-16 min-h-[42px] p-1 rounded font-mono text-xs flex flex-wrap items-center justify-center gap-1 border transition-all cursor-pointer ${
                           isSelected
                             ? 'ring-2 ring-indigo-400 border-indigo-400 bg-indigo-950/50'
                             : isTop && containsStart
-                            ? 'bg-emerald-950/60 border-emerald-600 text-emerald-200'
-                            : cell.variables.size > 0
-                            ? 'bg-gray-800/80 border-gray-700 text-gray-200 hover:border-gray-500'
-                            : 'bg-gray-900/40 border-gray-800/60 text-gray-600 hover:border-gray-700'
+                              ? 'bg-emerald-950/60 border-emerald-600 text-emerald-200'
+                              : cell.variables.size > 0
+                                ? 'bg-gray-800/80 border-gray-700 text-gray-200 hover:border-gray-500'
+                                : 'bg-gray-900/40 border-gray-800/60 text-gray-600 hover:border-gray-700'
                         }`}
                         title={`Substring: "${testString.slice(cell.startIdx, cell.startIdx + cell.length)}"`}
                       >
@@ -156,8 +159,8 @@ export function CYKTableView({ grammar }: CYKTableViewProps): ReactElement {
               {selectedCell.backPointers.map((bp, idx) => (
                 <div key={idx} className="font-mono text-[11px] text-gray-300">
                   • <span className="text-emerald-400 font-bold">{bp.variable}</span> →{' '}
-                  <span className="text-indigo-300">{bp.leftVar}</span> [split at {String(bp.split)}] +{' '}
-                  <span className="text-indigo-300">{bp.rightVar}</span>
+                  <span className="text-indigo-300">{bp.leftVar}</span> [split at {String(bp.split)}
+                  ] + <span className="text-indigo-300">{bp.rightVar}</span>
                 </div>
               ))}
             </div>

@@ -85,12 +85,8 @@ describe('automataEquivalence (Task 2.5)', () => {
   });
 
   it('detects difference when one accepts empty string and the other rejects it', () => {
-    const states1: State[] = [
-      { id: 'q0', name: 'q0', isInitial: true, isAccepting: true },
-    ];
-    const states2: State[] = [
-      { id: 'p0', name: 'p0', isInitial: true, isAccepting: false },
-    ];
+    const states1: State[] = [{ id: 'q0', name: 'q0', isInitial: true, isAccepting: true }];
+    const states2: State[] = [{ id: 'p0', name: 'p0', isInitial: true, isAccepting: false }];
     const alphabet = new Set(['a']);
     const dfa1 = new DFA(states1, alphabet);
     dfa1.addTransition('q0', 'q0', 'a');

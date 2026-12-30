@@ -17,7 +17,9 @@ export function parseJFF(xmlString: string): { nodes: AutomataNode[]; edges: Aut
   const typeEl = structure.querySelector('type');
   const machineType = typeEl?.textContent?.trim().toLowerCase();
   if (!machineType || machineType !== 'fa') {
-    throw new Error(`Unsupported JFF structure type: "${machineType ?? 'unknown'}". Expected "fa".`);
+    throw new Error(
+      `Unsupported JFF structure type: "${machineType ?? 'unknown'}". Expected "fa".`,
+    );
   }
 
   const automaton = structure.querySelector('automaton');
@@ -50,7 +52,10 @@ export function parseJFF(xmlString: string): { nodes: AutomataNode[]; edges: Aut
   });
 
   // Collect transitions and consolidate symbols by (from, to) pair
-  const transitionPairs = new Map<string, { source: string; target: string; symbols: Set<string> }>();
+  const transitionPairs = new Map<
+    string,
+    { source: string; target: string; symbols: Set<string> }
+  >();
   const transitionElements = automaton.querySelectorAll('transition');
 
   transitionElements.forEach((el) => {

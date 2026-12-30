@@ -5,7 +5,11 @@ import { DFAMinimizer } from '../../core/DFAMinimizer';
 import { parseJFF } from '../../core/io/JFFParser';
 import { parseRegex } from '../../core/regex/RegexParser';
 import { ThompsonCompiler } from '../../core/regex/ThompsonCompiler';
-import { powersetToVisualGraph, initPowersetStep, completePowerset } from '../../core/powersetStepEngine';
+import {
+  powersetToVisualGraph,
+  initPowersetStep,
+  completePowerset,
+} from '../../core/powersetStepEngine';
 import type { DFAData } from '../../types/automata';
 import type { AutomataNode, AutomataEdge } from '../../types/ui';
 
@@ -19,13 +23,14 @@ export const CompareAutomataModal: React.FC = (): React.ReactElement | null => {
 
   const [inputMode, setInputMode] = useState<'regex' | 'file'>('regex');
   const [m2Regex, setM2Regex] = useState<string>('(0+1)*00');
-  const [m2Graph, setM2Graph] = useState<{ nodes: AutomataNode[]; edges: AutomataEdge[]; name: string } | null>(null);
+  const [m2Graph, setM2Graph] = useState<{
+    nodes: AutomataNode[];
+    edges: AutomataEdge[];
+    name: string;
+  } | null>(null);
 
   // Helper to ensure an automaton is converted to a complete/clean DFAData
-  const toDFAData = (
-    graphNodes: AutomataNode[],
-    graphEdges: AutomataEdge[],
-  ): DFAData | null => {
+  const toDFAData = (graphNodes: AutomataNode[], graphEdges: AutomataEdge[]): DFAData | null => {
     // Attempt direct DFA parse
     const direct = DFAMinimizer.buildDFADataFromCanvas(graphNodes, graphEdges);
     if (direct.dfaData && !direct.error) {
@@ -69,8 +74,7 @@ export const CompareAutomataModal: React.FC = (): React.ReactElement | null => {
     if (!dfa1) {
       return {
         result: null,
-        error:
-          'Canvas automaton (M1) is incomplete or invalid. Ensure it has an initial state.',
+        error: 'Canvas automaton (M1) is incomplete or invalid. Ensure it has an initial state.',
       };
     }
 
@@ -88,8 +92,7 @@ export const CompareAutomataModal: React.FC = (): React.ReactElement | null => {
     if (!dfa2) {
       return {
         result: null,
-        error:
-          'Secondary automaton (M2) could not be converted to DFA.',
+        error: 'Secondary automaton (M2) could not be converted to DFA.',
       };
     }
 
@@ -97,8 +100,7 @@ export const CompareAutomataModal: React.FC = (): React.ReactElement | null => {
       const res = checkEquivalence(dfa1, dfa2);
       return { result: res, error: null };
     } catch (err: unknown) {
-      const msg =
-        err instanceof Error ? err.message : 'Equivalence check failed.';
+      const msg = err instanceof Error ? err.message : 'Equivalence check failed.';
       return { result: null, error: msg };
     }
   }, [isOpen, nodes, edges, resolvedM2Graph, inputMode]);
@@ -141,12 +143,10 @@ export const CompareAutomataModal: React.FC = (): React.ReactElement | null => {
         <div className="flex items-center justify-between px-6 py-4 border-b border-slate-800 bg-slate-900/90">
           <div>
             <h2 className="text-xl font-bold flex items-center gap-2">
-              <span className="text-indigo-400">⚖️</span> Automata Equivalence
-              Checker
+              <span className="text-indigo-400">⚖️</span> Automata Equivalence Checker
             </h2>
             <p className="text-xs text-slate-400 mt-0.5">
-              Verify whether M1 and M2 accept the exact same language L(M1) =
-              L(M2)
+              Verify whether M1 and M2 accept the exact same language L(M1) = L(M2)
             </p>
           </div>
           <button
@@ -220,8 +220,7 @@ export const CompareAutomataModal: React.FC = (): React.ReactElement | null => {
                 />
                 {m2Graph && (
                   <p className="text-xs text-emerald-400">
-                    Loaded: {m2Graph.name} ({m2Graph.nodes.length.toString()}{' '}
-                    states)
+                    Loaded: {m2Graph.name} ({m2Graph.nodes.length.toString()} states)
                   </p>
                 )}
               </div>
@@ -242,8 +241,7 @@ export const CompareAutomataModal: React.FC = (): React.ReactElement | null => {
                     The Automata Are Equivalent!
                   </h3>
                   <p className="text-sm text-slate-300">
-                    L(M1) = L(M2). Both machines accept the exact same formal
-                    language.
+                    L(M1) = L(M2). Both machines accept the exact same formal language.
                   </p>
                 </div>
               ) : (
@@ -251,9 +249,7 @@ export const CompareAutomataModal: React.FC = (): React.ReactElement | null => {
                   <div className="flex items-center gap-3">
                     <div className="text-3xl text-rose-400">✕</div>
                     <div>
-                      <h3 className="text-lg font-bold text-rose-300">
-                        Not Equivalent!
-                      </h3>
+                      <h3 className="text-lg font-bold text-rose-300">Not Equivalent!</h3>
                       <p className="text-xs text-slate-300">
                         A counterexample proves that the languages differ.
                       </p>
@@ -270,17 +266,13 @@ export const CompareAutomataModal: React.FC = (): React.ReactElement | null => {
                         ? 'ε (empty string)'
                         : comparison.result.counterexample}
                     </div>
-                    <p className="text-xs text-slate-300">
-                      {comparison.result.description}
-                    </p>
+                    <p className="text-xs text-slate-300">{comparison.result.description}</p>
                   </div>
 
                   {comparison.result.counterexample !== null && (
                     <button
                       onClick={(): void => {
-                        handleLoadCounterexample(
-                          comparison.result?.counterexample ?? '',
-                        );
+                        handleLoadCounterexample(comparison.result?.counterexample ?? '');
                       }}
                       className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-xs font-medium transition flex items-center gap-2 shadow-md shadow-indigo-900/30"
                     >

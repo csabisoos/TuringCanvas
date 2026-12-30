@@ -2,14 +2,7 @@ import type { ReactElement, ReactNode } from 'react';
 import { useAutomataStore } from '../../store/useAutomataStore';
 import type { ContentView } from '../../store/useAutomataStore';
 
-type NavSection =
-  | 'dashboard'
-  | 'file'
-  | 'edit'
-  | 'machines'
-  | 'tools'
-  | 'settings'
-  | 'help';
+type NavSection = 'dashboard' | 'file' | 'edit' | 'machines' | 'tools' | 'settings' | 'help';
 
 interface NavItem {
   id: NavSection;
@@ -188,7 +181,11 @@ export function AppSidebar(): ReactNode {
       aria-label="Main navigation"
     >
       {/* Expanded / Collapsed toggle */}
-      <div className="flex items-center gap-2 p-2 border-b border-gray-800 cursor-pointer hover:bg-gray-800" onClick={toggleSidebar} aria-label="Toggle sidebar">
+      <div
+        className="flex items-center gap-2 p-2 border-b border-gray-800 cursor-pointer hover:bg-gray-800"
+        onClick={toggleSidebar}
+        aria-label="Toggle sidebar"
+      >
         {sidebarCollapsed ? (
           <svg
             width="20"
@@ -248,7 +245,9 @@ export function AppSidebar(): ReactNode {
           <button
             key={item.id}
             type="button"
-            onClick={() => { setContentView(item.id as ContentView); }}
+            onClick={() => {
+              setContentView(item.id as ContentView);
+            }}
             className={`
               flex items-center gap-2 rounded-md px-3 py-1.5 text-sm font-medium transition-colors duration-150
               ${isActive(item.id) ? 'bg-indigo-600 text-white' : 'text-gray-400 hover:text-gray-200 hover:bg-gray-800'}

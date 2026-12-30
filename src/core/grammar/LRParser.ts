@@ -65,10 +65,7 @@ function itemKey(item: LR0Item): string {
 }
 
 function itemsKey(items: LR0Item[]): string {
-  return items
-    .map(itemKey)
-    .sort()
-    .join('|');
+  return items.map(itemKey).sort().join('|');
 }
 
 /**
@@ -77,7 +74,7 @@ function itemsKey(items: LR0Item[]): string {
 function closure(
   initialItems: LR0Item[],
   rules: { lhs: string; rhs: string[] }[],
-  variables: Set<string>
+  variables: Set<string>,
 ): LR0Item[] {
   const itemMap = new Map<string, LR0Item>();
   for (const item of initialItems) {
@@ -124,7 +121,7 @@ function gotoFunction(
   items: LR0Item[],
   symbol: string,
   rules: { lhs: string; rhs: string[] }[],
-  variables: Set<string>
+  variables: Set<string>,
 ): LR0Item[] {
   const movedItems: LR0Item[] = [];
 
@@ -168,7 +165,7 @@ export function buildLR0ItemSets(g: GrammarData): {
   const initClosure = closure(
     [{ ruleIndex: 0, lhs: startPrime, rhs: [g.startVariable], dot: 0 }],
     augmentedRules,
-    variables
+    variables,
   );
 
   const states: LRState[] = [{ id: 0, items: initClosure }];
@@ -286,11 +283,9 @@ export function simulateSLR1(
   slr: SLR1TableResult,
   _g: GrammarData,
   input: string,
-  maxSteps = 200
+  maxSteps = 200,
 ): SLR1SimulationResult {
-  const tokens = input.includes(' ')
-    ? input.split(/\s+/).filter(Boolean)
-    : input.split('');
+  const tokens = input.includes(' ') ? input.split(/\s+/).filter(Boolean) : input.split('');
   tokens.push('$');
 
   const stateStack: number[] = [0];

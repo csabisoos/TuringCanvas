@@ -170,10 +170,7 @@ export class ThompsonCompiler {
     }));
 
     // Group transitions by source -> target
-    const edgeMap = new Map<
-      string,
-      { source: string; target: string; symbols: Set<string> }
-    >();
+    const edgeMap = new Map<string, { source: string; target: string; symbols: Set<string> }>();
     for (const t of fragment.transitions) {
       const key = `${t.source}->${t.target}`;
       let entry = edgeMap.get(key);

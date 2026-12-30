@@ -25,7 +25,9 @@ function TreeCard({ node, onSelectNode }: TreeCardProps): ReactElement {
     <div className="flex flex-col items-center">
       {/* Node Card */}
       <div
-        onClick={() => { onSelectNode(node.stateId); }}
+        onClick={() => {
+          onSelectNode(node.stateId);
+        }}
         className={`flex items-center gap-2 px-3 py-1.5 rounded-lg border shadow-sm cursor-pointer hover:brightness-125 transition-all text-xs ${statusBg}`}
       >
         {node.consumedSymbol !== undefined && (
@@ -122,13 +124,17 @@ export function ComputationTreeDrawer(): ReactElement | null {
               <input
                 type="text"
                 value={inputStr}
-                onChange={(e) => { setInputStr(e.target.value); }}
+                onChange={(e) => {
+                  setInputStr(e.target.value);
+                }}
                 placeholder="Enter string (e.g. ab)"
                 className="bg-transparent text-indigo-300 font-mono focus:outline-none w-28"
               />
             </div>
             <button
-              onClick={() => { setTreeModalOpen(false); }}
+              onClick={() => {
+                setTreeModalOpen(false);
+              }}
               className="text-gray-400 hover:text-white px-2 py-1 text-sm cursor-pointer"
             >
               ✕

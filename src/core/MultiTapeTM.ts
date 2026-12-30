@@ -140,9 +140,7 @@ export class MultiTapeTM {
     let halted = false;
 
     while (stepCount <= maxSteps) {
-      const reads: string[] = heads.map(
-        (h, idx) => tapes[idx]?.get(h) ?? this.data.blankSymbol,
-      );
+      const reads: string[] = heads.map((h, idx) => tapes[idx]?.get(h) ?? this.data.blankSymbol);
       const isAccepting = this.data.states.get(currentState)?.isAccepting ?? false;
 
       // Find matching transition
@@ -157,9 +155,7 @@ export class MultiTapeTM {
         }
       }
 
-      const visibleTapes = tapes.map((t, idx) =>
-        this.makeVisibleTape(t, heads[idx] ?? 0),
-      );
+      const visibleTapes = tapes.map((t, idx) => this.makeVisibleTape(t, heads[idx] ?? 0));
 
       if (!matching) {
         halted = true;

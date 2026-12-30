@@ -18,8 +18,8 @@ import type { AutomataNode, AutomataEdge } from '../types/ui';
 /** A simple DFA that accepts strings over {a, b} that end in 'a'. */
 function makeEndsInA(): { nodes: AutomataNode[]; edges: AutomataEdge[] } {
   const nodes: AutomataNode[] = [
-    { id: 'q0', position: { x: 0, y: 0 }, label: 'q0', isInitial: true,  isAccepting: false },
-    { id: 'q1', position: { x: 1, y: 0 }, label: 'q1', isInitial: false, isAccepting: true  },
+    { id: 'q0', position: { x: 0, y: 0 }, label: 'q0', isInitial: true, isAccepting: false },
+    { id: 'q1', position: { x: 1, y: 0 }, label: 'q1', isInitial: false, isAccepting: true },
   ];
   const edges: AutomataEdge[] = [
     { id: 'e0', source: 'q0', target: 'q1', symbols: ['a'] },
@@ -33,9 +33,9 @@ function makeEndsInA(): { nodes: AutomataNode[]; edges: AutomataEdge[] } {
 /** A two-state NFA that accepts 'a' or 'aa' (nondeterministic split). */
 function makeNFAaOrAA(): { nodes: AutomataNode[]; edges: AutomataEdge[] } {
   const nodes: AutomataNode[] = [
-    { id: 'q0', position: { x: 0, y: 0 }, label: 'q0', isInitial: true,  isAccepting: false },
+    { id: 'q0', position: { x: 0, y: 0 }, label: 'q0', isInitial: true, isAccepting: false },
     { id: 'q1', position: { x: 1, y: 0 }, label: 'q1', isInitial: false, isAccepting: false },
-    { id: 'q2', position: { x: 2, y: 0 }, label: 'q2', isInitial: false, isAccepting: true  },
+    { id: 'q2', position: { x: 2, y: 0 }, label: 'q2', isInitial: false, isAccepting: true },
   ];
   const edges: AutomataEdge[] = [
     // q0 --a--> q2   (accept on single 'a')
@@ -51,9 +51,9 @@ function makeNFAaOrAA(): { nodes: AutomataNode[]; edges: AutomataEdge[] } {
 /** Minimal graph for ε-transition tests. */
 function makeEpsilonGraph(): { nodes: AutomataNode[]; edges: AutomataEdge[] } {
   const nodes: AutomataNode[] = [
-    { id: 'q0', position: { x: 0, y: 0 }, label: 'q0', isInitial: true,  isAccepting: false },
+    { id: 'q0', position: { x: 0, y: 0 }, label: 'q0', isInitial: true, isAccepting: false },
     { id: 'q1', position: { x: 1, y: 0 }, label: 'q1', isInitial: false, isAccepting: false },
-    { id: 'q2', position: { x: 2, y: 0 }, label: 'q2', isInitial: false, isAccepting: true  },
+    { id: 'q2', position: { x: 2, y: 0 }, label: 'q2', isInitial: false, isAccepting: true },
   ];
   const edges: AutomataEdge[] = [
     { id: 'e0', source: 'q0', target: 'q1', symbols: ['ε'] }, // epsilon
@@ -273,7 +273,13 @@ describe('useAutomataStore — simulation actions', () => {
 
     it('sets simulationError when graph has no initial state', () => {
       getState().clearStore();
-      getState().addNode({ id: 'q0', position: { x: 0, y: 0 }, label: 'q0', isInitial: false, isAccepting: false });
+      getState().addNode({
+        id: 'q0',
+        position: { x: 0, y: 0 },
+        label: 'q0',
+        isInitial: false,
+        isAccepting: false,
+      });
       getState().startSimulation('a');
       expect(getState().simulationError).toBeTruthy();
       expect(getState().currentStepIndex).toBe(-1);
@@ -422,7 +428,13 @@ describe('useAutomataStore — simulation actions', () => {
       getState().startSimulation('a');
       getState().resetSimulation();
 
-      const { activeNodeIds, simulationSteps, currentStepIndex, simulationAccepted, simulationError } = getState();
+      const {
+        activeNodeIds,
+        simulationSteps,
+        currentStepIndex,
+        simulationAccepted,
+        simulationError,
+      } = getState();
       expect(activeNodeIds.size).toBe(0);
       expect(simulationSteps).toHaveLength(0);
       expect(currentStepIndex).toBe(-1);

@@ -21,36 +21,37 @@ Unlike traditional desktop tools, TuringCanvas runs entirely in the browser, wor
 
 ## ✨ Core Features
 
-| Category | Features |
-|----------|----------|
-| **📱 Offline-First PWA** | Installable, works without network, cached via Service Worker (`vite-plugin-pwa`) |
-| **🏗️ Clean Architecture** | Strict separation: pure mathematical core (`src/core`) ↔ UI/Canvas layer (`src/components/canvas`) |
-| **🔄 Dual Editing Modes** | **Edit Mode** (construct graphs) / **Simulate Mode** (step-through execution) |
-| **🎯 Interactive Graph UI** | Drag-to-place states, handle-based edge creation, inline label editing, double-circle accepting states, initial-state arrows |
-| **⚙️ Mathematical Rigor** | Core engine enforces DFA/NFA invariants (unique initial state, determinism, ε-closure, subset construction) |
-| **🔬 Test-Driven Development** | 100+ Vitest unit tests covering core logic, store actions, and simulation adapter |
-| **💾 Persistence** | JSON serialization/deserialization for saving/loading automata |
+| Category                       | Features                                                                                                                     |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
+| **📱 Offline-First PWA**       | Installable, works without network, cached via Service Worker (`vite-plugin-pwa`)                                            |
+| **🏗️ Clean Architecture**      | Strict separation: pure mathematical core (`src/core`) ↔ UI/Canvas layer (`src/components/canvas`)                           |
+| **🔄 Dual Editing Modes**      | **Edit Mode** (construct graphs) / **Simulate Mode** (step-through execution)                                                |
+| **🎯 Interactive Graph UI**    | Drag-to-place states, handle-based edge creation, inline label editing, double-circle accepting states, initial-state arrows |
+| **⚙️ Mathematical Rigor**      | Core engine enforces DFA/NFA invariants (unique initial state, determinism, ε-closure, subset construction)                  |
+| **🔬 Test-Driven Development** | 100+ Vitest unit tests covering core logic, store actions, and simulation adapter                                            |
+| **💾 Persistence**             | JSON serialization/deserialization for saving/loading automata                                                               |
 
 ---
 
 ## 🛠 Tech Stack
 
-| Layer | Technologies |
-|-------|--------------|
-| **Framework** | React 19, TypeScript 5.7 |
-| **Build Tool** | Vite 8 |
-| **Styling** | Tailwind CSS 4 |
-| **State Management** | Zustand 5 |
-| **Graph Visualization** | @xyflow/react (React Flow v12) |
-| **Testing** | Vitest, @testing-library/react, jsdom |
-| **PWA** | vite-plugin-pwa (Workbox) |
-| **Linting/Format** | ESLint 10, Prettier 3, TypeScript ESLint |
+| Layer                   | Technologies                             |
+| ----------------------- | ---------------------------------------- |
+| **Framework**           | React 19, TypeScript 5.7                 |
+| **Build Tool**          | Vite 8                                   |
+| **Styling**             | Tailwind CSS 4                           |
+| **State Management**    | Zustand 5                                |
+| **Graph Visualization** | @xyflow/react (React Flow v12)           |
+| **Testing**             | Vitest, @testing-library/react, jsdom    |
+| **PWA**                 | vite-plugin-pwa (Workbox)                |
+| **Linting/Format**      | ESLint 10, Prettier 3, TypeScript ESLint |
 
 ---
 
 ## 🚀 Quick Start
 
 ### Prerequisites
+
 - Node.js ≥ 20
 - npm ≥ 10
 
@@ -109,10 +110,10 @@ npm run format
 
 ## 📚 Documentation
 
-| Document | Audience | Description |
-|----------|----------|-------------|
-| [**User Guide**](docs/USER_GUIDE.md) | End-users (students, educators) | Complete manual for the interface, edit/simulate modes, and graph operations |
-| [**Architecture Guide**](docs/ARCHITECTURE.md) | Developers, contributors | Technical deep-dive: separation of concerns, Zustand adapter pattern, TDD workflow |
+| Document                                       | Audience                        | Description                                                                        |
+| ---------------------------------------------- | ------------------------------- | ---------------------------------------------------------------------------------- |
+| [**User Guide**](docs/USER_GUIDE.md)           | End-users (students, educators) | Complete manual for the interface, edit/simulate modes, and graph operations       |
+| [**Architecture Guide**](docs/ARCHITECTURE.md) | Developers, contributors        | Technical deep-dive: separation of concerns, Zustand adapter pattern, TDD workflow |
 
 ---
 
@@ -150,4 +151,4 @@ Distributed under the **MIT License**. See `LICENSE` for more information.
 
 - **Repository**: [github.com/csabisoos/TuringCanvas](https://github.com/csabisoos/TuringCanvas)
 - **Issues**: [github.com/csabisoos/TuringCanvas/issues](https://github.com/csabisoos/TuringCanvas/issues)
-- **Live Demo**: *(Deployed via GitHub Pages — see Actions workflow)*
+- **Live Demo**: _(Deployed via GitHub Pages — see Actions workflow)_

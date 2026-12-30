@@ -15,11 +15,7 @@ import type {
  * Performs parallel rewriting of the axiom string according to production rules.
  * Limits expansion to avoid memory exhaustion (max 300,000 chars).
  */
-export function rewriteLSystem(
-  axiom: string,
-  rules: LSystemRule[],
-  iterations: number
-): string {
+export function rewriteLSystem(axiom: string, rules: LSystemRule[], iterations: number): string {
   const ruleMap = new Map<string, string>();
   for (const rule of rules) {
     ruleMap.set(rule.predecessor, rule.successor);
@@ -51,7 +47,7 @@ export function generateTurtleSegments(
   instructions: string,
   angleDeg: number,
   stepLength = 10,
-  drawSymbols: string[] = ['F', 'G']
+  drawSymbols: string[] = ['F', 'G'],
 ): LineSegment[] {
   const angleRad = (angleDeg * Math.PI) / 180;
   const drawSet = new Set(drawSymbols);

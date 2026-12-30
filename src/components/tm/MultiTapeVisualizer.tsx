@@ -52,10 +52,7 @@ export const MultiTapeVisualizer: React.FC<MultiTapeVisualizerProps> = ({
                   {visible.map((cell) => {
                     const isHead = cell.index === headPos;
                     return (
-                      <div
-                        key={cell.index}
-                        className="flex flex-col items-center"
-                      >
+                      <div key={cell.index} className="flex flex-col items-center">
                         <div
                           className={`w-7 h-8 rounded border font-mono font-bold text-xs flex items-center justify-center select-none ${
                             isHead

@@ -92,9 +92,7 @@ export const RegexEditorView: React.FC = (): React.ReactElement => {
               ⚡
             </div>
             <div>
-              <h1 className="text-2xl font-bold tracking-tight">
-                Regular Expression → NFA
-              </h1>
+              <h1 className="text-2xl font-bold tracking-tight">Regular Expression → NFA</h1>
               <p className="text-sm text-gray-400">
                 Thompson&apos;s Construction Compiler with inductive composition
               </p>
@@ -136,9 +134,7 @@ export const RegexEditorView: React.FC = (): React.ReactElement => {
 
           {/* Presets */}
           <div className="space-y-2 pt-2">
-            <div className="text-xs text-gray-400 font-medium">
-              Quick Presets:
-            </div>
+            <div className="text-xs text-gray-400 font-medium">Quick Presets:</div>
             <div className="flex flex-wrap gap-2">
               {PRESETS.map((p) => (
                 <button
@@ -149,10 +145,7 @@ export const RegexEditorView: React.FC = (): React.ReactElement => {
                   className="px-3 py-1.5 bg-gray-800 hover:bg-gray-700 border border-gray-700 rounded-lg text-xs font-mono text-gray-200 transition"
                   title={p.desc}
                 >
-                  <span className="font-semibold text-purple-300">
-                    {p.label}:
-                  </span>{' '}
-                  {p.regex}
+                  <span className="font-semibold text-purple-300">{p.label}:</span> {p.regex}
                 </button>
               ))}
             </div>

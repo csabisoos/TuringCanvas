@@ -9,12 +9,7 @@ interface LSystemCanvasProps {
 }
 
 // Color palette resolver based on theme and branchDepth
-function getStrokeStyle(
-  theme: ColorTheme,
-  seg: LineSegment,
-  index: number,
-  total: number
-): string {
+function getStrokeStyle(theme: ColorTheme, seg: LineSegment, index: number, total: number): string {
   if (theme === 'monochrome') {
     return '#e2e8f0'; // slate-200
   }
@@ -156,8 +151,12 @@ export function LSystemCanvas({
           y: e.clientY - dragStartRef.current.y,
         });
       }}
-      onMouseUp={() => { setIsDragging(false); }}
-      onMouseLeave={() => { setIsDragging(false); }}
+      onMouseUp={() => {
+        setIsDragging(false);
+      }}
+      onMouseLeave={() => {
+        setIsDragging(false);
+      }}
       onWheel={(e) => {
         e.preventDefault();
         const factor = e.deltaY < 0 ? 1.15 : 0.85;
@@ -169,7 +168,9 @@ export function LSystemCanvas({
       {/* Floating Canvas Controls Overlay */}
       <div className="absolute bottom-4 right-4 flex items-center gap-2 bg-gray-900/80 backdrop-blur-md px-3 py-1.5 rounded-lg border border-gray-800 text-xs shadow-lg">
         <button
-          onClick={() => { setZoom((z) => Math.min(50, z * 1.25)); }}
+          onClick={() => {
+            setZoom((z) => Math.min(50, z * 1.25));
+          }}
           className="p-1 hover:text-white text-gray-400 font-bold transition-colors cursor-pointer"
           title="Zoom In"
         >
@@ -179,7 +180,9 @@ export function LSystemCanvas({
           {Math.round(zoom * 100)}%
         </span>
         <button
-          onClick={() => { setZoom((z) => Math.max(0.1, z / 1.25)); }}
+          onClick={() => {
+            setZoom((z) => Math.max(0.1, z / 1.25));
+          }}
           className="p-1 hover:text-white text-gray-400 font-bold transition-colors cursor-pointer"
           title="Zoom Out"
         >

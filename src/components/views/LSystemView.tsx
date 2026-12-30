@@ -17,7 +17,7 @@ export function LSystemView(): ReactElement {
 
   const defaultPreset: LSystemPreset = useMemo(
     () => L_SYSTEM_PRESETS.find((p) => p.id === selectedPresetId) ?? L_SYSTEM_PRESETS[0],
-    [selectedPresetId]
+    [selectedPresetId],
   );
 
   // Working state
@@ -26,7 +26,7 @@ export function LSystemView(): ReactElement {
   const [angle, setAngle] = useState<number>(defaultPreset.angle);
   const [iterations, setIterations] = useState<number>(defaultPreset.defaultIterations);
   const [drawSymbolsStr, setDrawSymbolsStr] = useState<string>(
-    defaultPreset.drawSymbols.join(', ')
+    defaultPreset.drawSymbols.join(', '),
   );
 
   // Styling options
@@ -49,14 +49,12 @@ export function LSystemView(): ReactElement {
   // Rule management
   const handleRulePredecessorChange = (index: number, val: string): void => {
     setRules((prev) =>
-      prev.map((r, i) => (i === index ? { ...r, predecessor: val.slice(0, 1) } : r))
+      prev.map((r, i) => (i === index ? { ...r, predecessor: val.slice(0, 1) } : r)),
     );
   };
 
   const handleRuleSuccessorChange = (index: number, val: string): void => {
-    setRules((prev) =>
-      prev.map((r, i) => (i === index ? { ...r, successor: val } : r))
-    );
+    setRules((prev) => prev.map((r, i) => (i === index ? { ...r, successor: val } : r)));
   };
 
   const handleAddRule = (): void => {
@@ -93,7 +91,9 @@ export function LSystemView(): ReactElement {
       <div className="px-6 py-3 border-b border-gray-800 bg-gray-900/60 flex items-center justify-between shrink-0">
         <div className="flex items-center gap-3">
           <button
-            onClick={() => { returnToDashboard(); }}
+            onClick={() => {
+              returnToDashboard();
+            }}
             className="px-2.5 py-1 text-xs rounded-md bg-gray-800 hover:bg-gray-700 text-gray-300 transition-colors cursor-pointer"
           >
             ← Back to Dashboard
@@ -115,12 +115,16 @@ export function LSystemView(): ReactElement {
         <div className="flex items-center gap-4 text-xs font-mono bg-gray-950 px-3 py-1.5 rounded-lg border border-gray-800">
           <div className="flex flex-col">
             <span className="text-gray-500 uppercase text-[10px]">String Length</span>
-            <span className="font-semibold text-indigo-300">{expandedString.length.toLocaleString()}</span>
+            <span className="font-semibold text-indigo-300">
+              {expandedString.length.toLocaleString()}
+            </span>
           </div>
           <div className="w-px h-6 bg-gray-800" />
           <div className="flex flex-col">
             <span className="text-gray-500 uppercase text-[10px]">Segments</span>
-            <span className="font-semibold text-emerald-300">{segments.length.toLocaleString()}</span>
+            <span className="font-semibold text-emerald-300">
+              {segments.length.toLocaleString()}
+            </span>
           </div>
           <div className="w-px h-6 bg-gray-800" />
           <div className="flex flex-col">
@@ -143,7 +147,9 @@ export function LSystemView(): ReactElement {
               {L_SYSTEM_PRESETS.map((preset) => (
                 <button
                   key={preset.id}
-                  onClick={() => { handleSelectPreset(preset); }}
+                  onClick={() => {
+                    handleSelectPreset(preset);
+                  }}
                   className={`px-2.5 py-1.5 rounded-md text-xs font-medium text-left truncate transition-colors cursor-pointer ${
                     selectedPresetId === preset.id
                       ? 'bg-indigo-600 text-white shadow-sm'
@@ -167,7 +173,9 @@ export function LSystemView(): ReactElement {
                 id="lsystem-axiom"
                 type="text"
                 value={axiom}
-                onChange={(e) => { setAxiom(e.target.value); }}
+                onChange={(e) => {
+                  setAxiom(e.target.value);
+                }}
                 className="px-2.5 py-1.5 bg-gray-950 border border-gray-800 rounded font-mono text-xs text-white focus:outline-none focus:border-indigo-500"
               />
             </div>
@@ -190,19 +198,25 @@ export function LSystemView(): ReactElement {
                       type="text"
                       value={rule.predecessor}
                       maxLength={1}
-                      onChange={(e) => { handleRulePredecessorChange(idx, e.target.value); }}
+                      onChange={(e) => {
+                        handleRulePredecessorChange(idx, e.target.value);
+                      }}
                       className="w-8 px-1.5 py-1 text-center bg-gray-950 border border-gray-800 rounded font-mono text-xs text-amber-400 focus:outline-none focus:border-indigo-500"
                     />
                     <span className="text-xs text-gray-500">→</span>
                     <input
                       type="text"
                       value={rule.successor}
-                      onChange={(e) => { handleRuleSuccessorChange(idx, e.target.value); }}
+                      onChange={(e) => {
+                        handleRuleSuccessorChange(idx, e.target.value);
+                      }}
                       className="flex-1 px-2 py-1 bg-gray-950 border border-gray-800 rounded font-mono text-xs text-white focus:outline-none focus:border-indigo-500"
                     />
                     {rules.length > 1 && (
                       <button
-                        onClick={() => { handleRemoveRule(idx); }}
+                        onClick={() => {
+                          handleRemoveRule(idx);
+                        }}
                         className="p-1 text-gray-500 hover:text-red-400 text-xs transition-colors cursor-pointer"
                         title="Remove Rule"
                       >
@@ -226,7 +240,9 @@ export function LSystemView(): ReactElement {
               min={0}
               max={selectedPresetId === 'dragon' ? 14 : 7}
               value={iterations}
-              onChange={(e) => { setIterations(Number(e.target.value)); }}
+              onChange={(e) => {
+                setIterations(Number(e.target.value));
+              }}
               className="w-full accent-indigo-500 cursor-pointer"
             />
             {iterations >= 6 && selectedPresetId !== 'dragon' && (
@@ -248,14 +264,18 @@ export function LSystemView(): ReactElement {
               max={180}
               step={1}
               value={angle}
-              onChange={(e) => { setAngle(Number(e.target.value)); }}
+              onChange={(e) => {
+                setAngle(Number(e.target.value));
+              }}
               className="w-full accent-indigo-500 cursor-pointer"
             />
             <div className="flex gap-1">
               {[25, 60, 90, 120].map((deg) => (
                 <button
                   key={deg}
-                  onClick={() => { setAngle(deg); }}
+                  onClick={() => {
+                    setAngle(deg);
+                  }}
                   className={`flex-1 py-1 rounded text-[11px] font-mono transition-colors cursor-pointer ${
                     angle === deg
                       ? 'bg-indigo-600 text-white'
@@ -282,7 +302,9 @@ export function LSystemView(): ReactElement {
               ).map((t) => (
                 <button
                   key={t.id}
-                  onClick={() => { setTheme(t.id); }}
+                  onClick={() => {
+                    setTheme(t.id);
+                  }}
                   className={`px-2.5 py-1.5 rounded text-xs font-medium text-left transition-colors cursor-pointer ${
                     theme === t.id
                       ? 'bg-indigo-600 text-white font-bold'
@@ -304,7 +326,9 @@ export function LSystemView(): ReactElement {
               max={5}
               step={0.5}
               value={lineWidth}
-              onChange={(e) => { setLineWidth(Number(e.target.value)); }}
+              onChange={(e) => {
+                setLineWidth(Number(e.target.value));
+              }}
               className="w-full accent-indigo-500 cursor-pointer"
             />
           </div>
@@ -313,24 +337,31 @@ export function LSystemView(): ReactElement {
           <div className="p-3 bg-gray-950/60 rounded-xl border border-gray-800 text-[11px] text-gray-400 flex flex-col gap-1">
             <span className="font-bold text-gray-300">Turtle Reference:</span>
             <div className="grid grid-cols-2 gap-x-2 gap-y-0.5 font-mono text-[10px]">
-              <span><b className="text-indigo-400">F, G</b> : draw forward</span>
-              <span><b className="text-indigo-400">f</b> : pen up</span>
-              <span><b className="text-indigo-400">+</b> : turn right θ</span>
-              <span><b className="text-indigo-400">-</b> : turn left θ</span>
-              <span><b className="text-indigo-400">[</b> : push state</span>
-              <span><b className="text-indigo-400">]</b> : pop state</span>
+              <span>
+                <b className="text-indigo-400">F, G</b> : draw forward
+              </span>
+              <span>
+                <b className="text-indigo-400">f</b> : pen up
+              </span>
+              <span>
+                <b className="text-indigo-400">+</b> : turn right θ
+              </span>
+              <span>
+                <b className="text-indigo-400">-</b> : turn left θ
+              </span>
+              <span>
+                <b className="text-indigo-400">[</b> : push state
+              </span>
+              <span>
+                <b className="text-indigo-400">]</b> : pop state
+              </span>
             </div>
           </div>
         </div>
 
         {/* Canvas Area */}
         <div className="flex-1 flex flex-col h-full bg-gray-950 overflow-hidden">
-          <LSystemCanvas
-            segments={segments}
-            bbox={bbox}
-            theme={theme}
-            lineWidth={lineWidth}
-          />
+          <LSystemCanvas segments={segments} bbox={bbox} theme={theme} lineWidth={lineWidth} />
         </div>
       </div>
     </div>

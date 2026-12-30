@@ -6,7 +6,12 @@
  * (current_state, input_symbol) -> (next_state, output_symbol)
  */
 
-import type { MealyData, MealyTransition, TransducerSimulationResult, TransducerStep } from '../../types/transducers';
+import type {
+  MealyData,
+  MealyTransition,
+  TransducerSimulationResult,
+  TransducerStep,
+} from '../../types/transducers';
 
 export class MealyMachine {
   private data: MealyData;
@@ -43,7 +48,7 @@ export class MealyMachine {
 
   public getTransition(fromStateId: string, inputSymbol: string): MealyTransition | undefined {
     return this.data.transitions.find(
-      (t) => t.fromStateId === fromStateId && t.inputSymbol === inputSymbol
+      (t) => t.fromStateId === fromStateId && t.inputSymbol === inputSymbol,
     );
   }
 
@@ -61,7 +66,9 @@ export class MealyMachine {
 
       const transition = this.getTransition(currentStateId, symbol);
       if (!transition) {
-        throw new Error(`No transition defined for state '${currentStateId}' on input '${symbol}'.`);
+        throw new Error(
+          `No transition defined for state '${currentStateId}' on input '${symbol}'.`,
+        );
       }
 
       currentStateId = transition.toStateId;

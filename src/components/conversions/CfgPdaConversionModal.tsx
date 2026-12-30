@@ -31,7 +31,13 @@ const SAMPLE_PDA: PDAData = {
   initialStackSymbol: 'Z',
   acceptanceCriteria: 'finalState',
   transitions: [
-    { fromStateId: 'q0', toStateId: 'q0', inputSymbol: 'a', popSymbol: 'Z', pushSymbols: ['A', 'Z'] },
+    {
+      fromStateId: 'q0',
+      toStateId: 'q0',
+      inputSymbol: 'a',
+      popSymbol: 'Z',
+      pushSymbols: ['A', 'Z'],
+    },
     { fromStateId: 'q0', toStateId: 'q1', inputSymbol: 'b', popSymbol: 'A', pushSymbols: [] },
   ],
 };
@@ -87,7 +93,9 @@ export function CfgPdaConversionModal({
         {/* Tab switcher */}
         <div className="flex border-b border-gray-800 bg-gray-950/40 px-6 gap-4 text-xs font-semibold">
           <button
-            onClick={() => { setActiveTab('cfg-to-pda'); }}
+            onClick={() => {
+              setActiveTab('cfg-to-pda');
+            }}
             className={`py-3 border-b-2 cursor-pointer transition-colors ${
               activeTab === 'cfg-to-pda'
                 ? 'border-indigo-500 text-indigo-400'
@@ -97,7 +105,9 @@ export function CfgPdaConversionModal({
             CFG → Top-Down PDA (LL Parser)
           </button>
           <button
-            onClick={() => { setActiveTab('pda-to-cfg'); }}
+            onClick={() => {
+              setActiveTab('pda-to-cfg');
+            }}
             className={`py-3 border-b-2 cursor-pointer transition-colors ${
               activeTab === 'pda-to-cfg'
                 ? 'border-indigo-500 text-indigo-400'
@@ -118,7 +128,10 @@ export function CfgPdaConversionModal({
                 </span>
                 <div className="flex flex-wrap gap-2 font-mono text-xs text-indigo-300">
                   {grammar.productions.map((p) => (
-                    <span key={p.id} className="px-2 py-1 bg-gray-900 rounded border border-gray-800">
+                    <span
+                      key={p.id}
+                      className="px-2 py-1 bg-gray-900 rounded border border-gray-800"
+                    >
                       {p.lhs} → {p.rhs.join(' ')}
                     </span>
                   ))}

@@ -18,9 +18,7 @@ describe('PDA Core (Task 3.1)', () => {
   });
 
   it('throws when states have no initial state', () => {
-    const invalidStates: State[] = [
-      { id: 'q0', name: 'q0', isInitial: false, isAccepting: false },
-    ];
+    const invalidStates: State[] = [{ id: 'q0', name: 'q0', isInitial: false, isAccepting: false }];
     expect(() => new PDA(invalidStates, inputAlphabet, stackAlphabet, 'Z')).toThrow();
   });
 
@@ -43,9 +41,17 @@ describe('PDA Core (Task 3.1)', () => {
 
   it('throws when transition refers to unknown state or symbol', () => {
     const pda = new PDA(states, inputAlphabet, stackAlphabet, 'Z');
-    expect(() => { pda.addTransition('qUnknown', 'q0', 'a', 'Z', ['Z']); }).toThrow();
-    expect(() => { pda.addTransition('q0', 'q0', 'x', 'Z', ['Z']); }).toThrow();
-    expect(() => { pda.addTransition('q0', 'q0', 'a', 'X', ['Z']); }).toThrow();
-    expect(() => { pda.addTransition('q0', 'q0', 'a', 'Z', ['X']); }).toThrow();
+    expect(() => {
+      pda.addTransition('qUnknown', 'q0', 'a', 'Z', ['Z']);
+    }).toThrow();
+    expect(() => {
+      pda.addTransition('q0', 'q0', 'x', 'Z', ['Z']);
+    }).toThrow();
+    expect(() => {
+      pda.addTransition('q0', 'q0', 'a', 'X', ['Z']);
+    }).toThrow();
+    expect(() => {
+      pda.addTransition('q0', 'q0', 'a', 'Z', ['X']);
+    }).toThrow();
   });
 });

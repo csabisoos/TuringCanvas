@@ -106,7 +106,17 @@ export function Topbar(): ReactElement {
           title="Undo (Ctrl+Z)"
           className="p-1.5 rounded-md text-gray-400 hover:text-white hover:bg-gray-800 disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer"
         >
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <svg
+            width="15"
+            height="15"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
             <path d="M3 7v6h6" />
             <path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13" />
           </svg>
@@ -119,7 +129,17 @@ export function Topbar(): ReactElement {
           title="Redo (Ctrl+Y)"
           className="p-1.5 rounded-md text-gray-400 hover:text-white hover:bg-gray-800 disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer"
         >
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <svg
+            width="15"
+            height="15"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
             <path d="M21 7v6h-6" />
             <path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3l3 2.7" />
           </svg>
@@ -130,7 +150,9 @@ export function Topbar(): ReactElement {
       <div className="flex items-center gap-1.5 ml-3 border-l border-gray-800 pl-3">
         <button
           type="button"
-          onClick={() => { void openFile(); }}
+          onClick={() => {
+            void openFile();
+          }}
           className="px-2 py-1 text-xs rounded text-gray-300 hover:text-white hover:bg-gray-800 transition-colors cursor-pointer"
           title="Open File (.json, .jff)"
         >
@@ -138,7 +160,9 @@ export function Topbar(): ReactElement {
         </button>
         <button
           type="button"
-          onClick={() => { void saveFile(); }}
+          onClick={() => {
+            void saveFile();
+          }}
           className="px-2 py-1 text-xs rounded text-gray-300 hover:text-white hover:bg-gray-800 transition-colors cursor-pointer"
           title="Save File (.json)"
         >
@@ -147,7 +171,9 @@ export function Topbar(): ReactElement {
         <div className="w-px h-4 bg-gray-800 mx-0.5" />
         <button
           type="button"
-          onClick={() => { exportImage('png'); }}
+          onClick={() => {
+            exportImage('png');
+          }}
           className="px-2 py-1 text-xs rounded text-indigo-400 hover:text-indigo-300 hover:bg-gray-800 transition-colors cursor-pointer"
           title="Export high-res PNG"
         >
@@ -155,7 +181,9 @@ export function Topbar(): ReactElement {
         </button>
         <button
           type="button"
-          onClick={() => { exportImage('svg'); }}
+          onClick={() => {
+            exportImage('svg');
+          }}
           className="px-2 py-1 text-xs rounded text-indigo-400 hover:text-indigo-300 hover:bg-gray-800 transition-colors cursor-pointer"
           title="Export vector SVG"
         >

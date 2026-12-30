@@ -1,4 +1,4 @@
-@import "tailwindcss";
+@import 'tailwindcss';
 
 /* ── React Flow Controls – dark theme overrides ─────────────────────────────
    The default stylesheet ships light-mode colours. Override every visual
@@ -15,7 +15,7 @@
 .react-flow__controls-button {
   background-color: #1e293b !important; /* slate-800 */
   border-bottom: 1px solid #334155 !important; /* slate-700 */
-  fill: #e2e8f0 !important;   /* slate-200 – icon colour */
+  fill: #e2e8f0 !important; /* slate-200 – icon colour */
   color: #e2e8f0 !important;
   width: 2rem !important;
   height: 2rem !important;

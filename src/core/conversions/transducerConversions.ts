@@ -4,7 +4,13 @@
  */
 
 import type { State } from '../../types/automata';
-import type { MealyData, MealyTransition, MooreData, MooreState, MooreTransition } from '../../types/transducers';
+import type {
+  MealyData,
+  MealyTransition,
+  MooreData,
+  MooreState,
+  MooreTransition,
+} from '../../types/transducers';
 
 /**
  * Converts a Moore Machine to a Mealy Machine.

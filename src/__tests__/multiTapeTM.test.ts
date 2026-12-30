@@ -1,5 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { MultiTapeTM, parseMultiTapeTransitionLabel, formatMultiTapeTransition } from '../core/MultiTapeTM';
+import {
+  MultiTapeTM,
+  parseMultiTapeTransitionLabel,
+  formatMultiTapeTransition,
+} from '../core/MultiTapeTM';
 import type { State } from '../types/automata';
 
 describe('MultiTapeTM (Task 4.3)', () => {

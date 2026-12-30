@@ -12,16 +12,16 @@ import type { ReactElement } from 'react';
 // ─────────────────────────────────────────────────────────────────────────────
 
 export type MachineType =
-  | 'fa'           // Finite Automaton (DFA/NFA)
-  | 'pda'          // Pushdown Automaton
-  | 'tm'           // Turing Machine
-  | 'mtm'          // Multi-tape Turing Machine
-  | 'mealy'        // Mealy Machine
-  | 'moore'        // Moore Machine
-  | 'grammar'      // Grammar (CFG)
-  | 'l-system'     // L-System
-  | 'regex'        // Regular Expression
-  | 'cfg-pumping'  // Context-Free Pumping Lemma
+  | 'fa' // Finite Automaton (DFA/NFA)
+  | 'pda' // Pushdown Automaton
+  | 'tm' // Turing Machine
+  | 'mtm' // Multi-tape Turing Machine
+  | 'mealy' // Mealy Machine
+  | 'moore' // Moore Machine
+  | 'grammar' // Grammar (CFG)
+  | 'l-system' // L-System
+  | 'regex' // Regular Expression
+  | 'cfg-pumping' // Context-Free Pumping Lemma
   | 'reg-pumping'; // Regular Pumping Lemma
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -166,7 +166,9 @@ function MealyMachineIcon(): ReactElement {
       <path d="M13 12H11M11 12l2-2M11 12l2 2" />
       <path d="M3 12h4M5 10l2 2-2 2" />
       <circle cx="16" cy="12" r="7" />
-      <text x="13" y="13.5" fontSize="6" fill="currentColor" textAnchor="middle">i/o</text>
+      <text x="13" y="13.5" fontSize="6" fill="currentColor" textAnchor="middle">
+        i/o
+      </text>
     </svg>
   );
 }
@@ -189,7 +191,9 @@ function MooreMachineIcon(): ReactElement {
       <path d="M13 12H11M11 12l2-2M11 12l2 2" />
       <path d="M3 12h4M5 10l2 2-2 2" />
       <circle cx="16" cy="12" r="7" />
-      <text x="16" y="6" fontSize="6" fill="currentColor" textAnchor="middle">λ</text>
+      <text x="16" y="6" fontSize="6" fill="currentColor" textAnchor="middle">
+        λ
+      </text>
     </svg>
   );
 }

@@ -1,6 +1,7 @@
 # AGENTS.md — TuringCanvas Repository Reference
 
 ## Project Overview
+
 **TuringCanvas** — PWA alternative to JFLAP for DFA/NFA visualization & simulation. React 19 + TypeScript 5.7 + Vite 8 + Tailwind 4 + Zustand 5 + React Flow 12 + Vitest.
 
 **Architecture:** Strict clean architecture — pure mathematical core (`src/core/`) knows nothing about React/UI. UI layer (`src/components/`) delegates computation to Zustand store (`src/store/`) via adapter (`simulationAdapter.ts`).
@@ -9,19 +10,19 @@
 
 ## Essential Commands
 
-| Task | Command |
-|------|---------|
-| Dev server | `npm run dev` |
-| Type-check + build | `npm run build` |
-| Preview build | `npm run preview` |
-| Run tests (CI) | `npm run test` |
-| Watch tests | `npm run test:watch` |
-| Coverage | `npm run test:coverage` |
-| Lint | `npm run lint` |
-| Lint + fix | `npm run lint:fix` |
-| Format check | `npm run format:check` |
-| Format write | `npm run format` |
-| Type-check only | `npm run type-check` |
+| Task               | Command                 |
+| ------------------ | ----------------------- |
+| Dev server         | `npm run dev`           |
+| Type-check + build | `npm run build`         |
+| Preview build      | `npm run preview`       |
+| Run tests (CI)     | `npm run test`          |
+| Watch tests        | `npm run test:watch`    |
+| Coverage           | `npm run test:coverage` |
+| Lint               | `npm run lint`          |
+| Lint + fix         | `npm run lint:fix`      |
+| Format check       | `npm run format:check`  |
+| Format write       | `npm run format`        |
+| Type-check only    | `npm run type-check`    |
 
 **CI order:** `lint` → `type-check` → `test` (run all before PR)
 
@@ -70,12 +71,12 @@ src/components/
 
 ## Testing (TDD Mandatory)
 
-| Suite | Scope | Tests |
-|-------|-------|-------|
-| `dfa.test.ts` | DFA invariants, transitions, simulate | 26 |
-| `nfa.test.ts` | NFA, ε-closure, simulate, powerset | 47 |
-| `simulation.test.ts` | Adapter integration | 15 |
-| `store.test.ts` | Zustand actions, serialize/deserialize | 20 |
+| Suite                | Scope                                  | Tests |
+| -------------------- | -------------------------------------- | ----- |
+| `dfa.test.ts`        | DFA invariants, transitions, simulate  | 26    |
+| `nfa.test.ts`        | NFA, ε-closure, simulate, powerset     | 47    |
+| `simulation.test.ts` | Adapter integration                    | 15    |
+| `store.test.ts`      | Zustand actions, serialize/deserialize | 20    |
 
 **Workflow:** Write test first (Red) → implement minimal code (Green) → refactor. No `@ts-ignore`, no `any`.
 
@@ -114,16 +115,19 @@ src/components/
 ## Agent Instructions (Mandatory Rules)
 
 ### 1. Architectural Rules (Clean Architecture)
+
 - **Separation of Concerns:** The mathematical logic of automata (`src/core/`) MUST NOT contain any UI logic, React components, or DOM dependencies. It must be pure TypeScript.
 - **State Management:** UI and core logic communicate strictly through Zustand (`src/store/`).
 - **Styling:** Use Tailwind CSS exclusively. No external CSS files unless absolutely necessary.
 
 ### 2. Development Workflow (TDD)
+
 - **Test-First Approach:** Before implementing any logic in `src/core/` or `src/store/`, you MUST write the Vitest unit tests first.
 - **Red-Green-Refactor:** Ensure tests fail initially, then write the minimal code to pass them, then refactor.
 - **No Silenced Errors:** Do not use `@ts-ignore` or `any`. Enforce strict typing.
 
 ### 3. Execution Rules
+
 - **Check the Plan:** Always consult `PLAN.md` to understand the current phase.
 - **Stay in Scope:** Never jump ahead to future phases. Only execute the specific task requested by the user.
 - **Update the Plan:** When a task is fully complete and tests are passing, update `PLAN.md` by checking off the relevant `[ ]` to `[x]`.

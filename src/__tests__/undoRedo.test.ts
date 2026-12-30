@@ -16,7 +16,13 @@ describe('Undo / Redo History Stack', () => {
   });
 
   it('records history when adding a node and undos correctly', () => {
-    getState().addNode({ id: 'q0', position: { x: 0, y: 0 }, label: 'q0', isInitial: true, isAccepting: false });
+    getState().addNode({
+      id: 'q0',
+      position: { x: 0, y: 0 },
+      label: 'q0',
+      isInitial: true,
+      isAccepting: false,
+    });
     expect(getState().nodes).toHaveLength(1);
     expect(getState().canUndo()).toBe(true);
     expect(getState().canRedo()).toBe(false);
@@ -35,9 +41,21 @@ describe('Undo / Redo History Stack', () => {
 
   it('supports sequential undos and redos across multiple graph edits', () => {
     // 1. Add q0
-    getState().addNode({ id: 'q0', position: { x: 0, y: 0 }, label: 'q0', isInitial: true, isAccepting: false });
+    getState().addNode({
+      id: 'q0',
+      position: { x: 0, y: 0 },
+      label: 'q0',
+      isInitial: true,
+      isAccepting: false,
+    });
     // 2. Add q1
-    getState().addNode({ id: 'q1', position: { x: 100, y: 0 }, label: 'q1', isInitial: false, isAccepting: true });
+    getState().addNode({
+      id: 'q1',
+      position: { x: 100, y: 0 },
+      label: 'q1',
+      isInitial: false,
+      isAccepting: true,
+    });
     // 3. Add edge e0
     getState().addEdge({ id: 'e0', source: 'q0', target: 'q1', symbols: ['a'] });
 
@@ -69,13 +87,31 @@ describe('Undo / Redo History Stack', () => {
   });
 
   it('clears future stack when a new mutation occurs after undo', () => {
-    getState().addNode({ id: 'q0', position: { x: 0, y: 0 }, label: 'q0', isInitial: true, isAccepting: false });
-    getState().addNode({ id: 'q1', position: { x: 100, y: 0 }, label: 'q1', isInitial: false, isAccepting: false });
+    getState().addNode({
+      id: 'q0',
+      position: { x: 0, y: 0 },
+      label: 'q0',
+      isInitial: true,
+      isAccepting: false,
+    });
+    getState().addNode({
+      id: 'q1',
+      position: { x: 100, y: 0 },
+      label: 'q1',
+      isInitial: false,
+      isAccepting: false,
+    });
     getState().undo(); // nodes = [q0], future has [q0, q1]
     expect(getState().canRedo()).toBe(true);
 
     // New action
-    getState().addNode({ id: 'q2', position: { x: 200, y: 0 }, label: 'q2', isInitial: false, isAccepting: true });
+    getState().addNode({
+      id: 'q2',
+      position: { x: 200, y: 0 },
+      label: 'q2',
+      isInitial: false,
+      isAccepting: true,
+    });
     expect(getState().canRedo()).toBe(false);
     expect(getState().future).toHaveLength(0);
     expect(getState().nodes.map((n) => n.id)).toEqual(['q0', 'q2']);

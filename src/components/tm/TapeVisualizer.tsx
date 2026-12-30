@@ -61,9 +61,7 @@ export const TapeVisualizer: React.FC = (): React.ReactElement => {
                 {/* Head Pointer / Index label */}
                 <div className="h-4 flex items-center justify-center mt-1">
                   {isHead ? (
-                    <span className="text-purple-400 text-xs font-bold animate-bounce">
-                      ▲
-                    </span>
+                    <span className="text-purple-400 text-xs font-bold animate-bounce">▲</span>
                   ) : (
                     <span className="text-[10px] font-mono text-slate-600">
                       {cell.index.toString()}

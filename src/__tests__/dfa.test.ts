@@ -48,7 +48,12 @@ describe('DFA — initialization', () => {
   });
 
   it('throws when more than one initial state is provided', () => {
-    const secondInitial: State = { id: 'q1', name: 'Also start', isInitial: true, isAccepting: false };
+    const secondInitial: State = {
+      id: 'q1',
+      name: 'Also start',
+      isInitial: true,
+      isAccepting: false,
+    };
     expect(() => new DFA([q0, secondInitial], binaryAlphabet)).toThrow();
   });
 
@@ -99,29 +104,29 @@ describe('DFA — addTransition (invalid)', () => {
   });
 
   it('throws when the symbol is not in the alphabet', () => {
-    expect(() => { dfa.addTransition('q0', 'q1', 'x'); }).toThrow(
-      /symbol .* not in alphabet/i,
-    );
+    expect(() => {
+      dfa.addTransition('q0', 'q1', 'x');
+    }).toThrow(/symbol .* not in alphabet/i);
   });
 
   it('throws when the fromState does not exist', () => {
-    expect(() => { dfa.addTransition('q99', 'q1', '0'); }).toThrow(
-      /state .* does not exist/i,
-    );
+    expect(() => {
+      dfa.addTransition('q99', 'q1', '0');
+    }).toThrow(/state .* does not exist/i);
   });
 
   it('throws when the toState does not exist', () => {
-    expect(() => { dfa.addTransition('q0', 'q99', '0'); }).toThrow(
-      /state .* does not exist/i,
-    );
+    expect(() => {
+      dfa.addTransition('q0', 'q99', '0');
+    }).toThrow(/state .* does not exist/i);
   });
 
   it('throws when a duplicate transition (same fromState + symbol) already exists', () => {
     dfa.addTransition('q0', 'q1', '0');
     // In a DFA, δ must be a function — no two transitions share (from, symbol).
-    expect(() => { dfa.addTransition('q0', 'q2', '0'); }).toThrow(
-      /transition .* already defined/i,
-    );
+    expect(() => {
+      dfa.addTransition('q0', 'q2', '0');
+    }).toThrow(/transition .* already defined/i);
   });
 });
 
@@ -138,9 +143,9 @@ describe('DFA — addTransition (invalid)', () => {
 
 /** Returns a fully-wired DFA that accepts exactly the strings ending in "01". */
 function buildEndsIn01DFA(): DFA {
-  const start: State   = { id: 'q0', name: 'Start',    isInitial: true,  isAccepting: false };
-  const saw0: State    = { id: 'q1', name: 'Saw 0',    isInitial: false, isAccepting: false };
-  const accept: State  = { id: 'q2', name: 'Ends "01"',isInitial: false, isAccepting: true  };
+  const start: State = { id: 'q0', name: 'Start', isInitial: true, isAccepting: false };
+  const saw0: State = { id: 'q1', name: 'Saw 0', isInitial: false, isAccepting: false };
+  const accept: State = { id: 'q2', name: 'Ends "01"', isInitial: false, isAccepting: true };
 
   const dfa = new DFA([start, saw0, accept], new Set(['0', '1']));
 
@@ -232,12 +237,11 @@ describe('DFA — simulate() invalid input', () => {
 describe('DFA — simulate() missing transition (incomplete DFA)', () => {
   it('throws when the DFA has no transition for the current (state, symbol) pair', () => {
     // Build a deliberately incomplete DFA — q0 has no "1" transition.
-    const s0: State = { id: 'q0', name: 'Start', isInitial: true,  isAccepting: false };
-    const s1: State = { id: 'q1', name: 'End',   isInitial: false, isAccepting: true  };
+    const s0: State = { id: 'q0', name: 'Start', isInitial: true, isAccepting: false };
+    const s1: State = { id: 'q1', name: 'End', isInitial: false, isAccepting: true };
     const incomplete = new DFA([s0, s1], new Set(['0', '1']));
     incomplete.addTransition('q0', 'q1', '0');
     // No transition from q0 on '1' — simulate must throw.
     expect(() => incomplete.simulate('1')).toThrow(/no transition/i);
   });
 });
-

@@ -24,8 +24,22 @@ describe('Transducer Canvas Adapters', () => {
 
   it('builds MooreMachine from canvas nodes with mooreOutput and edges', () => {
     const nodes: AutomataNode[] = [
-      { id: 'q0', label: 'q0', position: { x: 0, y: 0 }, isInitial: true, isAccepting: false, mooreOutput: 'A' },
-      { id: 'q1', label: 'q1', position: { x: 100, y: 0 }, isInitial: false, isAccepting: false, mooreOutput: 'B' },
+      {
+        id: 'q0',
+        label: 'q0',
+        position: { x: 0, y: 0 },
+        isInitial: true,
+        isAccepting: false,
+        mooreOutput: 'A',
+      },
+      {
+        id: 'q1',
+        label: 'q1',
+        position: { x: 100, y: 0 },
+        isInitial: false,
+        isAccepting: false,
+        mooreOutput: 'B',
+      },
     ];
     const edges: AutomataEdge[] = [
       { id: 'e1', source: 'q0', target: 'q1', symbols: ['0'] },

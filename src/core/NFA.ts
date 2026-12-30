@@ -41,9 +41,7 @@ export class NFA {
     const stateMap = new Map<string, State>();
     for (const state of states) {
       if (stateMap.has(state.id)) {
-        throw new Error(
-          `NFA invariant violated: duplicate state id "${state.id}".`,
-        );
+        throw new Error(`NFA invariant violated: duplicate state id "${state.id}".`);
       }
       stateMap.set(state.id, state);
     }
@@ -86,16 +84,12 @@ export class NFA {
 
     // --- Guard: fromState must exist ---
     if (!this.data.states.has(from)) {
-      throw new Error(
-        `NFA error: state "${from}" does not exist in this automaton.`,
-      );
+      throw new Error(`NFA error: state "${from}" does not exist in this automaton.`);
     }
 
     // --- Guard: toState must exist ---
     if (!this.data.states.has(to)) {
-      throw new Error(
-        `NFA error: state "${to}" does not exist in this automaton.`,
-      );
+      throw new Error(`NFA error: state "${to}" does not exist in this automaton.`);
     }
 
     // No uniqueness check — NFAs are nondeterministic by design.
@@ -121,9 +115,7 @@ export class NFA {
     // Validate all input state ids up front.
     for (const id of states) {
       if (!this.data.states.has(id)) {
-        throw new Error(
-          `NFA getEpsilonClosure error: state "${id}" does not exist.`,
-        );
+        throw new Error(`NFA getEpsilonClosure error: state "${id}" does not exist.`);
       }
     }
 
@@ -145,8 +137,8 @@ export class NFA {
     }
 
     // Iterative BFS worklist.
-    const closure = new Set<string>(states);  // visited / result set
-    const worklist: string[] = [...states];   // queue of states to expand
+    const closure = new Set<string>(states); // visited / result set
+    const worklist: string[] = [...states]; // queue of states to expand
 
     while (worklist.length > 0) {
       // worklist.length > 0 guarantees pop() is defined.
@@ -246,12 +238,11 @@ export class NFA {
    */
   convertToDFA(): DFA {
     // Helper: canonical string key for a set of NFA state ids.
-    const setKey = (s: Set<string>): string =>
-      [...s].sort().join('|') || '∅';
+    const setKey = (s: Set<string>): string => [...s].sort().join('|') || '∅';
 
     // Helper: is any state in the subset an NFA accepting state?
     const isAcceptingSubset = (subset: Set<string>): boolean =>
-      [...subset].some(id => this.data.states.get(id)?.isAccepting ?? false);
+      [...subset].some((id) => this.data.states.get(id)?.isAccepting ?? false);
 
     // ---- Powerset construction (BFS over subsets) ----
 
@@ -260,8 +251,8 @@ export class NFA {
     if (initialNFAState === undefined) {
       throw new Error('NFA convertToDFA: no initial state found (should be impossible).');
     }
-    const startSubset  = this.getEpsilonClosure(new Set([initialNFAState.id]));
-    const startKey     = setKey(startSubset);
+    const startSubset = this.getEpsilonClosure(new Set([initialNFAState.id]));
+    const startKey = setKey(startSubset);
 
     // Maps DFA state key → the NFA subset it represents.
     const subsetMap = new Map<string, Set<string>>();
@@ -273,11 +264,11 @@ export class NFA {
     const worklist: string[] = [startKey];
 
     while (worklist.length > 0) {
-      const currentKey    = worklist.pop();
+      const currentKey = worklist.pop();
       if (currentKey === undefined) break;
       const currentSubset = subsetMap.get(currentKey);
       if (currentSubset === undefined) continue;
-      const row           = new Map<string, string>();
+      const row = new Map<string, string>();
       transTable.set(currentKey, row);
 
       for (const symbol of this.data.alphabet) {
@@ -285,7 +276,7 @@ export class NFA {
         const moved = this.move(currentSubset, symbol);
         // 2. ε-closure of the result.
         const nextSubset = this.getEpsilonClosure(moved);
-        const nextKey    = setKey(nextSubset);
+        const nextKey = setKey(nextSubset);
 
         row.set(symbol, nextKey);
 
@@ -301,9 +292,9 @@ export class NFA {
 
     // Create State objects for each DFA macro-state.
     const dfaStates: State[] = [...subsetMap.keys()].map((key) => ({
-      id:          key,
-      name:        key,
-      isInitial:   key === startKey,
+      id: key,
+      name: key,
+      isInitial: key === startKey,
       isAccepting: isAcceptingSubset(subsetMap.get(key) ?? new Set<string>()),
     }));
 

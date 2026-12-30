@@ -191,7 +191,7 @@ export function removeUselessProductions(g: GrammarData): GrammarData {
       if (generating.has(p.lhs)) continue;
 
       const allGenOrTerm = p.rhs.every(
-        (sym) => sym === 'ε' || terminals.has(sym) || generating.has(sym)
+        (sym) => sym === 'ε' || terminals.has(sym) || generating.has(sym),
       );
       if (allGenOrTerm) {
         generating.add(p.lhs);
@@ -204,7 +204,7 @@ export function removeUselessProductions(g: GrammarData): GrammarData {
   const genProductions = productions.filter(
     (p) =>
       generating.has(p.lhs) &&
-      p.rhs.every((sym) => sym === 'ε' || terminals.has(sym) || generating.has(sym))
+      p.rhs.every((sym) => sym === 'ε' || terminals.has(sym) || generating.has(sym)),
   );
 
   // Phase 2: Find reachable variables from startVariable
@@ -235,7 +235,7 @@ export function removeUselessProductions(g: GrammarData): GrammarData {
   const finalProductions = genProductions.filter(
     (p) =>
       reachableVars.has(p.lhs) &&
-      p.rhs.every((sym) => sym === 'ε' || reachableTerms.has(sym) || reachableVars.has(sym))
+      p.rhs.every((sym) => sym === 'ε' || reachableTerms.has(sym) || reachableVars.has(sym)),
   );
 
   return {

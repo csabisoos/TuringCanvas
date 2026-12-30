@@ -126,9 +126,7 @@ export function NfaToDfaModal(): ReactElement | null {
         </div>
 
         {initError ? (
-          <div className="p-6 text-center text-red-400 text-sm">
-            ⚠ {initError}
-          </div>
+          <div className="p-6 text-center text-red-400 text-sm">⚠ {initError}</div>
         ) : stepState ? (
           <>
             {/* Toolbar */}
@@ -162,9 +160,11 @@ export function NfaToDfaModal(): ReactElement | null {
               </div>
 
               <div className="text-gray-400 font-mono text-[11px]">
-                Alphabet: <span className="text-indigo-300 font-bold">{`{${stepState.alphabet.join(', ')}}`}</span> |
-                Subsets: <span className="text-gray-200">{stepState.discoveredSubsets.size}</span> |
-                Remaining: <span className="text-amber-400">{stepState.unexpandedSubsets.length}</span>
+                Alphabet:{' '}
+                <span className="text-indigo-300 font-bold">{`{${stepState.alphabet.join(', ')}}`}</span>{' '}
+                | Subsets: <span className="text-gray-200">{stepState.discoveredSubsets.size}</span>{' '}
+                | Remaining:{' '}
+                <span className="text-amber-400">{stepState.unexpandedSubsets.length}</span>
               </div>
             </div>
 
@@ -194,7 +194,10 @@ export function NfaToDfaModal(): ReactElement | null {
                     const rowTransitions = transitionMatrix.get(key);
 
                     return (
-                      <tr key={key} className={`hover:bg-gray-800/30 ${!isExpanded ? 'bg-indigo-950/20' : ''}`}>
+                      <tr
+                        key={key}
+                        className={`hover:bg-gray-800/30 ${!isExpanded ? 'bg-indigo-950/20' : ''}`}
+                      >
                         <td className="py-2.5 font-bold text-gray-200">
                           {formatSubsetDisplay(key)}
                         </td>
@@ -231,7 +234,9 @@ export function NfaToDfaModal(): ReactElement | null {
                           {isExpanded ? (
                             <span className="text-emerald-400 font-medium">✓ Done</span>
                           ) : (
-                            <span className="text-amber-400 animate-pulse font-medium">Pending</span>
+                            <span className="text-amber-400 animate-pulse font-medium">
+                              Pending
+                            </span>
                           )}
                         </td>
                       </tr>

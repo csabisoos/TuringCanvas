@@ -24,7 +24,10 @@ interface ConversionError {
 
 type ConversionResult = ConversionSuccess | ConversionError;
 
-export function TransducerConversionModal({ isOpen, onClose }: TransducerConversionModalProps): ReactElement | null {
+export function TransducerConversionModal({
+  isOpen,
+  onClose,
+}: TransducerConversionModalProps): ReactElement | null {
   const machineType = useAutomataStore((s) => s.machineType);
   const nodes = useAutomataStore((s) => s.nodes);
   const edges = useAutomataStore((s) => s.edges);
@@ -188,7 +191,8 @@ export function TransducerConversionModal({ isOpen, onClose }: TransducerConvers
         ) : isSuccess ? (
           <div className="flex flex-col gap-3 text-sm">
             <p className="text-gray-300">
-              Convert the current transducer graph to an equivalent machine with preserved input/output behavior.
+              Convert the current transducer graph to an equivalent machine with preserved
+              input/output behavior.
             </p>
 
             <div className="bg-gray-950 p-3 rounded-lg border border-gray-800 flex flex-col gap-2">
@@ -204,7 +208,8 @@ export function TransducerConversionModal({ isOpen, onClose }: TransducerConvers
 
             {conversion.direction === 'Mealy → Moore' && (
               <p className="text-xs text-gray-400 italic">
-                Note: States reached with multiple distinct outputs are split according to the standard state-splitting theorem.
+                Note: States reached with multiple distinct outputs are split according to the
+                standard state-splitting theorem.
               </p>
             )}
           </div>

@@ -72,7 +72,8 @@ export function FastRunModal(): ReactElement | null {
             </span>
           </div>
           <div className="text-gray-500">
-            Total Steps: <span className="text-gray-300 font-semibold">{fastRunResult.totalSteps}</span>
+            Total Steps:{' '}
+            <span className="text-gray-300 font-semibold">{fastRunResult.totalSteps}</span>
           </div>
         </div>
 

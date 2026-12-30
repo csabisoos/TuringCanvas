@@ -113,7 +113,7 @@ export function validatePartition(
   w: string,
   m: number,
   xLen: number,
-  yLen: number
+  yLen: number,
 ): { valid: boolean; error?: string; partition?: RegularPartition } {
   if (xLen + yLen > m) {
     return {
@@ -161,7 +161,7 @@ export function evaluatePump(
   lang: RegularLanguageDef,
   partition: RegularPartition,
   i: number,
-  _m: number
+  _m: number,
 ): { inLanguage: boolean; pumped: string; explanation: string } {
   const pumped = pumpString(partition, i);
   const inLanguage = lang.isInLanguage(pumped);
@@ -169,7 +169,7 @@ export function evaluatePump(
   let explanation: string;
   if (!inLanguage) {
     explanation = `Contradiction! With i = ${String(i)}, the pumped string w' = "${pumped}" has length ${String(
-      pumped.length
+      pumped.length,
     )} which does NOT belong to ${lang.name}. This proves by the Pumping Lemma that the language is not regular!`;
   } else {
     explanation = `With i = ${String(i)}, the pumped string w' = "${pumped}" still belongs to the language. Try another value of i (such as 0 or 2) to break the invariant.`;

@@ -35,7 +35,11 @@ function getOffsetPath(
   const ny = dx / length;
   const midX = (sourceX + targetX) / 2 + nx * offset;
   const midY = (sourceY + targetY) / 2 + ny * offset;
-  return [`M ${String(sourceX)},${String(sourceY)} Q ${String(midX)},${String(midY)} ${String(targetX)},${String(targetY)}`, midX, midY];
+  return [
+    `M ${String(sourceX)},${String(sourceY)} Q ${String(midX)},${String(midY)} ${String(targetX)},${String(targetY)}`,
+    midX,
+    midY,
+  ];
 }
 
 /**
@@ -48,12 +52,11 @@ function useParallelEdgeOffset(id: string, source: string, target: string): numb
   const edges = useAutomataStore((s) => s.edges);
   // Filter edges between this pair of nodes
   const pairEdges = edges.filter(
-    (e) => (e.source === source && e.target === target) || (e.source === target && e.target === source),
+    (e) =>
+      (e.source === source && e.target === target) || (e.source === target && e.target === source),
   );
   // Filter to only edges with the SAME semantic direction as this edge
-  const sameDirectionEdges = pairEdges.filter(
-    (e) => e.source === source && e.target === target,
-  );
+  const sameDirectionEdges = pairEdges.filter((e) => e.source === source && e.target === target);
   const index = sameDirectionEdges.findIndex((e) => e.id === id);
   const count = sameDirectionEdges.length;
   return (index - (count - 1) / 2) * PARALLEL_EDGE_OFFSET;
@@ -87,7 +90,9 @@ function EdgeInput({ initialValue, onCommit, onCancel }: EdgeInputProps): ReactE
       el.focus();
       el.select();
     });
-    return () => { cancelAnimationFrame(raf); };
+    return () => {
+      cancelAnimationFrame(raf);
+    };
   }, []);
 
   const handleCommit = useCallback(() => {
@@ -102,31 +107,44 @@ function EdgeInput({ initialValue, onCommit, onCancel }: EdgeInputProps): ReactE
     handleCommit();
   }, [handleCommit]);
 
-  const handleKeyDown = useCallback((e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      e.stopPropagation();
-      handleCommit();
-    }
-    if (e.key === 'Escape') {
-      e.preventDefault();
-      e.stopPropagation();
-      committedRef.current = true; // suppress blur→commit
-      onCancel();
-    }
-  }, [handleCommit, onCancel]);
+  const handleKeyDown = useCallback(
+    (e: React.KeyboardEvent<HTMLInputElement>) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        e.stopPropagation();
+        handleCommit();
+      }
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        committedRef.current = true; // suppress blur→commit
+        onCancel();
+      }
+    },
+    [handleCommit, onCancel],
+  );
 
   return (
     <input
       ref={inputRef}
       value={draft}
-      onChange={(e) => { setDraft(e.target.value); }}
+      onChange={(e) => {
+        setDraft(e.target.value);
+      }}
       onBlur={handleBlur}
       onKeyDown={handleKeyDown}
-      onMouseDown={(e) => { e.stopPropagation(); }}
-      onPointerDown={(e) => { e.stopPropagation(); }}
-      onTouchStart={(e) => { e.stopPropagation(); }}
-      onClick={(e) => { e.stopPropagation(); }}
+      onMouseDown={(e) => {
+        e.stopPropagation();
+      }}
+      onPointerDown={(e) => {
+        e.stopPropagation();
+      }}
+      onTouchStart={(e) => {
+        e.stopPropagation();
+      }}
+      onClick={(e) => {
+        e.stopPropagation();
+      }}
       className="min-w-24 max-w-48 text-center text-xs bg-indigo-950 border border-indigo-400 text-indigo-100 outline-none rounded px-2 py-0.5 focus:ring-1 focus:ring-indigo-400"
     />
   );
@@ -153,11 +171,10 @@ export function EditableEdge({
   // (thinking "source should be left, target should be right"). Our handles are:
   // source = Position.Right, target = Position.Left. Detect and correct this.
   // Check both: explicit position swap OR spatial swap (sourceX > targetX but handles suggest left-to-right)
-  const isSwappedByPosition =
-    sourcePosition === Position.Left && targetPosition === Position.Right;
+  const isSwappedByPosition = sourcePosition === Position.Left && targetPosition === Position.Right;
   const isSwappedBySpatial = sourceX > targetX && sourcePosition !== Position.Right;
   const isSwapped = isSwappedByPosition || isSwappedBySpatial;
-  
+
   const effSourceX = isSwapped ? targetX : sourceX;
   const effSourceY = isSwapped ? targetY : sourceY;
   const effTargetX = isSwapped ? sourceX : targetX;
@@ -165,38 +182,46 @@ export function EditableEdge({
   const effSourcePosition = isSwapped ? targetPosition : sourcePosition;
   const effTargetPosition = isSwapped ? sourcePosition : targetPosition;
 
-  const [edgePath, labelX, labelY] = offset !== 0
-    ? getOffsetPath(effSourceX, effSourceY, effTargetX, effTargetY, offset)
-    : getBezierPath({
-        sourceX: effSourceX,
-        sourceY: effSourceY,
-        sourcePosition: effSourcePosition,
-        targetX: effTargetX,
-        targetY: effTargetY,
-        targetPosition: effTargetPosition,
-      });
+  const [edgePath, labelX, labelY] =
+    offset !== 0
+      ? getOffsetPath(effSourceX, effSourceY, effTargetX, effTargetY, offset)
+      : getBezierPath({
+          sourceX: effSourceX,
+          sourceY: effSourceY,
+          sourcePosition: effSourcePosition,
+          targetX: effTargetX,
+          targetY: effTargetY,
+          targetPosition: effTargetPosition,
+        });
 
   // Read symbols directly from the store by edge id.
-  const storeSymbols = useAutomataStore(
-    (s) => s.edges.find((e) => e.id === id)?.symbols ?? ['ε'],
-  );
+  const storeSymbols = useAutomataStore((s) => s.edges.find((e) => e.id === id)?.symbols ?? ['ε']);
   const updateEdgeSymbols = useAutomataStore((s) => s.updateEdgeSymbols);
 
   const [isEditing, setIsEditing] = useState(false);
 
-  const handleCommit = useCallback((rawValue: string) => {
-    let symbols: string[];
-    if (rawValue.includes(';')) {
-      // PDA/TM transitions: separate multiple rules by newline or pipe
-      const lines = rawValue.split(/[\n|]/).map((s) => s.trim()).filter(Boolean);
-      symbols = lines.length > 0 ? lines : [rawValue.trim()];
-    } else {
-      symbols = rawValue.split(',').map((s) => s.trim()).filter(Boolean);
-    }
-    const finalSymbols = symbols.length > 0 ? symbols : ['ε'];
-    updateEdgeSymbols(id, finalSymbols);
-    setIsEditing(false);
-  }, [id, updateEdgeSymbols]);
+  const handleCommit = useCallback(
+    (rawValue: string) => {
+      let symbols: string[];
+      if (rawValue.includes(';')) {
+        // PDA/TM transitions: separate multiple rules by newline or pipe
+        const lines = rawValue
+          .split(/[\n|]/)
+          .map((s) => s.trim())
+          .filter(Boolean);
+        symbols = lines.length > 0 ? lines : [rawValue.trim()];
+      } else {
+        symbols = rawValue
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean);
+      }
+      const finalSymbols = symbols.length > 0 ? symbols : ['ε'];
+      updateEdgeSymbols(id, finalSymbols);
+      setIsEditing(false);
+    },
+    [id, updateEdgeSymbols],
+  );
 
   const handleCancel = useCallback(() => {
     setIsEditing(false);
@@ -226,9 +251,15 @@ export function EditableEdge({
           className="nodrag nopan"
           // Stop ALL pointer events from bubbling out of this wrapper so that
           // React Flow's pane handlers (selection box, pan) never interfere.
-          onMouseDown={(e) => { e.stopPropagation(); }}
-          onPointerDown={(e) => { e.stopPropagation(); }}
-          onTouchStart={(e) => { e.stopPropagation(); }}
+          onMouseDown={(e) => {
+            e.stopPropagation();
+          }}
+          onPointerDown={(e) => {
+            e.stopPropagation();
+          }}
+          onTouchStart={(e) => {
+            e.stopPropagation();
+          }}
         >
           {isEditing ? (
             <EdgeInput

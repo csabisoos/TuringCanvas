@@ -39,9 +39,7 @@ describe('GNFA State Elimination (Task 2.3)', () => {
       { id: 'q0', label: 'q0', position: { x: 0, y: 0 }, isInitial: true, isAccepting: false },
       { id: 'q1', label: 'q1', position: { x: 100, y: 0 }, isInitial: false, isAccepting: true },
     ];
-    const edges: AutomataEdge[] = [
-      { id: 'e1', source: 'q0', target: 'q1', symbols: ['a'] },
-    ];
+    const edges: AutomataEdge[] = [{ id: 'e1', source: 'q0', target: 'q1', symbols: ['a'] }];
 
     const gnfa = automatonToGNFA(nodes, edges);
     expect(gnfa.getRemainingIntermediateStates().sort()).toEqual(['q0', 'q1'].sort());
@@ -60,9 +58,7 @@ describe('GNFA State Elimination (Task 2.3)', () => {
     const nodes: AutomataNode[] = [
       { id: 'q0', label: 'q0', position: { x: 0, y: 0 }, isInitial: true, isAccepting: true },
     ];
-    const edges: AutomataEdge[] = [
-      { id: 'e1', source: 'q0', target: 'q0', symbols: ['a'] },
-    ];
+    const edges: AutomataEdge[] = [{ id: 'e1', source: 'q0', target: 'q0', symbols: ['a'] }];
 
     const gnfa = automatonToGNFA(nodes, edges);
     gnfa.eliminateState('q0');
@@ -91,9 +87,7 @@ describe('GNFA State Elimination (Task 2.3)', () => {
       { id: 'q0', label: 'q0', position: { x: 0, y: 0 }, isInitial: true, isAccepting: false },
       { id: 'q1', label: 'q1', position: { x: 100, y: 0 }, isInitial: false, isAccepting: true },
     ];
-    const edges: AutomataEdge[] = [
-      { id: 'e1', source: 'q0', target: 'q1', symbols: ['0'] },
-    ];
+    const edges: AutomataEdge[] = [{ id: 'e1', source: 'q0', target: 'q1', symbols: ['0'] }];
 
     const gnfa = automatonToGNFA(nodes, edges);
     gnfa.eliminateAll();

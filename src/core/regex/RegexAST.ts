@@ -38,10 +38,4 @@ export interface PlusNode {
 }
 
 export type RegexNode =
-  | LiteralNode
-  | EpsilonNode
-  | EmptySetNode
-  | UnionNode
-  | ConcatNode
-  | StarNode
-  | PlusNode;
+  LiteralNode | EpsilonNode | EmptySetNode | UnionNode | ConcatNode | StarNode | PlusNode;

@@ -4,7 +4,13 @@
  */
 
 import type { AutomataEdge, AutomataNode } from '../types/ui';
-import type { MealyData, MealyTransition, MooreData, MooreState, MooreTransition } from '../types/transducers';
+import type {
+  MealyData,
+  MealyTransition,
+  MooreData,
+  MooreState,
+  MooreTransition,
+} from '../types/transducers';
 import { MealyMachine } from '../core/transducers/MealyMachine';
 import { MooreMachine } from '../core/transducers/MooreMachine';
 
@@ -22,14 +28,20 @@ export interface BuildMooreResult {
  * Builds a MealyMachine from canvas nodes and edges.
  * Mealy edges have symbols formatted as "input / output" or "input/output".
  */
-export function buildMealyFromCanvas(nodes: AutomataNode[], edges: AutomataEdge[]): BuildMealyResult {
+export function buildMealyFromCanvas(
+  nodes: AutomataNode[],
+  edges: AutomataEdge[],
+): BuildMealyResult {
   const initialNodes = nodes.filter((n) => n.isInitial);
   if (initialNodes.length !== 1) {
     return { error: 'A Mealy Machine must have exactly one initial state.' };
   }
   const initialStateId = initialNodes[0].id;
 
-  const states = new Map<string, { id: string; name: string; isInitial: boolean; isAccepting: boolean }>();
+  const states = new Map<
+    string,
+    { id: string; name: string; isInitial: boolean; isAccepting: boolean }
+  >();
   for (const n of nodes) {
     states.set(n.id, {
       id: n.id,
@@ -87,7 +99,10 @@ export function buildMealyFromCanvas(nodes: AutomataNode[], edges: AutomataEdge[
  * Moore nodes have an output symbol (node.mooreOutput ?? '0').
  * Moore edges have regular input symbols.
  */
-export function buildMooreFromCanvas(nodes: AutomataNode[], edges: AutomataEdge[]): BuildMooreResult {
+export function buildMooreFromCanvas(
+  nodes: AutomataNode[],
+  edges: AutomataEdge[],
+): BuildMooreResult {
   const initialNodes = nodes.filter((n) => n.isInitial);
   if (initialNodes.length !== 1) {
     return { error: 'A Moore Machine must have exactly one initial state.' };

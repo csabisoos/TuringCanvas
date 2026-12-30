@@ -1,10 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { Grammar } from '../core/grammar/Grammar';
-import {
-  buildLR0ItemSets,
-  buildSLR1Table,
-  simulateSLR1,
-} from '../core/grammar/LRParser';
+import { buildLR0ItemSets, buildSLR1Table, simulateSLR1 } from '../core/grammar/LRParser';
 
 describe('SLR(1) / LR(0) Parsing Suite', () => {
   it('computes LR(0) canonical collection and item sets DFA', () => {

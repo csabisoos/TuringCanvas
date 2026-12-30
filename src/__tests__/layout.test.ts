@@ -25,7 +25,9 @@ describe('Graph Auto-Layout Algorithms', () => {
       expect(positioned).toHaveLength(3);
 
       // Verify no two nodes share the exact same position
-      const posKeys = new Set(positioned.map((n) => `${n.position.x.toFixed(1)},${n.position.y.toFixed(1)}`));
+      const posKeys = new Set(
+        positioned.map((n) => `${n.position.x.toFixed(1)},${n.position.y.toFixed(1)}`),
+      );
       expect(posKeys.size).toBe(3);
     });
 
@@ -57,14 +59,34 @@ describe('Graph Auto-Layout Algorithms', () => {
   describe('applyForceLayout', () => {
     it('disentangles overlapping nodes via spring forces', () => {
       const overlapping: AutomataNode[] = [
-        { id: 'q0', position: { x: 100, y: 100 }, label: 'q0', isInitial: true, isAccepting: false },
-        { id: 'q1', position: { x: 100, y: 100 }, label: 'q1', isInitial: false, isAccepting: false },
-        { id: 'q2', position: { x: 100, y: 100 }, label: 'q2', isInitial: false, isAccepting: true },
+        {
+          id: 'q0',
+          position: { x: 100, y: 100 },
+          label: 'q0',
+          isInitial: true,
+          isAccepting: false,
+        },
+        {
+          id: 'q1',
+          position: { x: 100, y: 100 },
+          label: 'q1',
+          isInitial: false,
+          isAccepting: false,
+        },
+        {
+          id: 'q2',
+          position: { x: 100, y: 100 },
+          label: 'q2',
+          isInitial: false,
+          isAccepting: true,
+        },
       ];
       const positioned = applyForceLayout(overlapping, sampleEdges, 30);
       expect(positioned).toHaveLength(3);
 
-      const posKeys = new Set(positioned.map((n) => `${n.position.x.toFixed(0)},${n.position.y.toFixed(0)}`));
+      const posKeys = new Set(
+        positioned.map((n) => `${n.position.x.toFixed(0)},${n.position.y.toFixed(0)}`),
+      );
       expect(posKeys.size).toBe(3);
     });
   });

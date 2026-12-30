@@ -54,7 +54,11 @@ export function validateAutomaton(
   }
 
   const missingTransitions: { fromStateId: string; symbol: string }[] = [];
-  const nonDeterministicTransitions: { fromStateId: string; symbol: string; targetStateIds: string[] }[] = [];
+  const nonDeterministicTransitions: {
+    fromStateId: string;
+    symbol: string;
+    targetStateIds: string[];
+  }[] = [];
 
   // Check determinism and completeness across all nodes and alphabet symbols
   if (alphabet.size > 0 && nodes.length > 0) {
@@ -93,9 +97,7 @@ export function validateAutomaton(
     }
   }
 
-  const unreachableStateIds = nodes
-    .filter((n) => !reachable.has(n.id))
-    .map((n) => n.id);
+  const unreachableStateIds = nodes.filter((n) => !reachable.has(n.id)).map((n) => n.id);
 
   const isDFA =
     hasInitialState &&

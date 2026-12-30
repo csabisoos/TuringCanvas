@@ -34,7 +34,11 @@ export function HelpView(): ReactNode {
   ];
 
   const aboutItems: AboutItem[] = [
-    { label: 'TuringCanvas', href: aboutInfo.repository, description: 'JFLAP-style automata simulator' },
+    {
+      label: 'TuringCanvas',
+      href: aboutInfo.repository,
+      description: 'JFLAP-style automata simulator',
+    },
     { label: 'Version', href: undefined, description: aboutInfo.version },
     { label: 'License', href: undefined, description: 'MIT' },
   ];
@@ -52,9 +56,7 @@ export function HelpView(): ReactNode {
             TC
           </div>
           <div>
-            <h1 className="text-2xl font-semibold tracking-tight text-white">
-              TuringCanvas
-            </h1>
+            <h1 className="text-2xl font-semibold tracking-tight text-white">TuringCanvas</h1>
             <p className="text-gray-400">v{aboutInfo.version}</p>
           </div>
         </div>
@@ -108,7 +110,9 @@ export function HelpView(): ReactNode {
       <div className="mt-8 text-center">
         <button
           type="button"
-          onClick={() => { returnToDashboard(false); }}
+          onClick={() => {
+            returnToDashboard(false);
+          }}
           className="px-6 py-2 rounded-md bg-indigo-600 text-white font-medium text-sm hover:bg-indigo-500 transition-colors"
         >
           Return to Dashboard

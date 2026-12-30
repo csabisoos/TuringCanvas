@@ -22,20 +22,20 @@ export function Sidebar(): ReactElement {
 // ── Edit panel ────────────────────────────────────────────────────────────────
 
 function EditPanel(): ReactElement {
-  const nodes      = useAutomataStore((s) => s.nodes);
-  const addNode    = useAutomataStore((s) => s.addNode);
+  const nodes = useAutomataStore((s) => s.nodes);
+  const addNode = useAutomataStore((s) => s.addNode);
   const clearStore = useAutomataStore((s) => s.clearStore);
-  const markInitial   = useAutomataStore((s) => s.markInitial);
+  const markInitial = useAutomataStore((s) => s.markInitial);
   const markAccepting = useAutomataStore((s) => s.markAccepting);
   const deleteSelected = useAutomataStore((s) => s.deleteSelected);
-  const addTransition  = useAutomataStore((s) => s.addTransition);
+  const addTransition = useAutomataStore((s) => s.addTransition);
   const applyAutoLayout = useAutomataStore((s) => s.applyAutoLayout);
   const setNfaToDfaModalOpen = useAutomataStore((s) => s.setNfaToDfaModalOpen);
   const setMinimizationModalOpen = useAutomataStore((s) => s.setMinimizationModalOpen);
   const setGnfaModalOpen = useAutomataStore((s) => s.setGnfaModalOpen);
   const setCompareModalOpen = useAutomataStore((s) => s.setCompareModalOpen);
   const setContentView = useAutomataStore((s) => s.setContentView);
-  const editorTool    = useAutomataStore((s) => s.editorTool);
+  const editorTool = useAutomataStore((s) => s.editorTool);
   const setEditorTool = useAutomataStore((s) => s.setEditorTool);
   const addAnnotation = useAutomataStore((s) => s.addAnnotation);
 
@@ -43,13 +43,13 @@ function EditPanel(): ReactElement {
   const selectedNodeIds = useAutomataStore((s) => s.selectedNodeIds);
   const selectedEdgeIds = useAutomataStore((s) => s.selectedEdgeIds);
 
-  const hasSelection      = selectedNodeIds.length > 0 || selectedEdgeIds.length > 0;
+  const hasSelection = selectedNodeIds.length > 0 || selectedEdgeIds.length > 0;
   const singleSelectedNodeId = selectedNodeIds.length === 1 ? selectedNodeIds[0] : null;
   /** True only when exactly 2 nodes are selected — enables the sidebar shortcut. */
-  const canAddTransition  = selectedNodeIds.length === 2;
+  const canAddTransition = selectedNodeIds.length === 2;
   const isConnectToolActive = editorTool === 'connect';
 
-  const machineType   = useAutomataStore((s) => s.machineType);
+  const machineType = useAutomataStore((s) => s.machineType);
   const [isTransducerModalOpen, setTransducerModalOpen] = useState(false);
   const isEmpty = nodes.length === 0;
 
@@ -74,7 +74,7 @@ function EditPanel(): ReactElement {
     addNode({
       id: crypto.randomUUID(),
       label: `q${String(count)}`,
-      isInitial: count === 0,   // first node auto-marked initial
+      isInitial: count === 0, // first node auto-marked initial
       isAccepting: false,
       position: { x: 80 + col * 160, y: 120 + row * 160 },
     });
@@ -85,14 +85,21 @@ function EditPanel(): ReactElement {
       <SectionLabel>Graph</SectionLabel>
 
       {/* Add State — always enabled in edit mode */}
-      <SidebarButton id="sidebar-add-state-btn" icon={<CircleIcon />} aria-label="Add State" onClick={handleAddState}>
+      <SidebarButton
+        id="sidebar-add-state-btn"
+        icon={<CircleIcon />}
+        aria-label="Add State"
+        onClick={handleAddState}
+      >
         Add State
       </SidebarButton>
       <SidebarButton
         id="sidebar-add-note-btn"
         icon={<NoteIcon />}
         aria-label="Add Sticky Note Annotation"
-        onClick={() => { addAnnotation({ x: 100, y: 100 }); }}
+        onClick={() => {
+          addAnnotation({ x: 100, y: 100 });
+        }}
       >
         Add Note
       </SidebarButton>
@@ -115,30 +122,47 @@ function EditPanel(): ReactElement {
         </p>
       ) : isConnectToolActive ? (
         <p className="text-[10px] text-emerald-400 px-1 leading-relaxed">
-          Connect mode active — drag from a state's handle to another state.
-          Click again to exit.
+          Connect mode active — drag from a state's handle to another state. Click again to exit.
         </p>
       ) : (
         <p className="text-[10px] text-gray-500 px-1 leading-relaxed">
-          Select <strong>exactly 2 states</strong>, or click{' '}
-          <strong>Add Transition</strong> to drag-connect on the canvas.
+          Select <strong>exactly 2 states</strong>, or click <strong>Add Transition</strong> to
+          drag-connect on the canvas.
         </p>
       )}
 
       <div className="my-1 border-t border-gray-800" />
 
       <SectionLabel>Selection</SectionLabel>
-      <SidebarButton id="sidebar-mark-initial-btn" icon={<StarIcon />} aria-label="Mark selected state as initial" onClick={() => { if (singleSelectedNodeId) markInitial(singleSelectedNodeId); }} disabled={!singleSelectedNodeId}>
+      <SidebarButton
+        id="sidebar-mark-initial-btn"
+        icon={<StarIcon />}
+        aria-label="Mark selected state as initial"
+        onClick={() => {
+          if (singleSelectedNodeId) markInitial(singleSelectedNodeId);
+        }}
+        disabled={!singleSelectedNodeId}
+      >
         Mark Initial
       </SidebarButton>
-      <SidebarButton id="sidebar-mark-accepting-btn" icon={<CheckCircleIcon />} aria-label="Mark selected state as accepting" onClick={() => { if (singleSelectedNodeId) markAccepting(singleSelectedNodeId); }} disabled={!singleSelectedNodeId}>
+      <SidebarButton
+        id="sidebar-mark-accepting-btn"
+        icon={<CheckCircleIcon />}
+        aria-label="Mark selected state as accepting"
+        onClick={() => {
+          if (singleSelectedNodeId) markAccepting(singleSelectedNodeId);
+        }}
+        disabled={!singleSelectedNodeId}
+      >
         Mark Accepting
       </SidebarButton>
       <SidebarButton
         id="sidebar-delete-selected-btn"
         icon={<TrashIcon />}
         aria-label="Delete selected elements"
-        onClick={() => { deleteSelected(selectedNodeIds, selectedEdgeIds); }}
+        onClick={() => {
+          deleteSelected(selectedNodeIds, selectedEdgeIds);
+        }}
         disabled={!hasSelection}
         danger
       >
@@ -151,7 +175,9 @@ function EditPanel(): ReactElement {
       <div className="grid grid-cols-3 gap-1">
         <button
           type="button"
-          onClick={() => { applyAutoLayout('circular'); }}
+          onClick={() => {
+            applyAutoLayout('circular');
+          }}
           disabled={nodes.length <= 1}
           className="px-2 py-1.5 rounded bg-gray-800 hover:bg-gray-700 disabled:opacity-30 disabled:cursor-not-allowed text-xs text-gray-200 transition-colors text-center cursor-pointer"
           title="Circular Layout"
@@ -160,7 +186,9 @@ function EditPanel(): ReactElement {
         </button>
         <button
           type="button"
-          onClick={() => { applyAutoLayout('hierarchical'); }}
+          onClick={() => {
+            applyAutoLayout('hierarchical');
+          }}
           disabled={nodes.length <= 1}
           className="px-2 py-1.5 rounded bg-gray-800 hover:bg-gray-700 disabled:opacity-30 disabled:cursor-not-allowed text-xs text-gray-200 transition-colors text-center cursor-pointer"
           title="Hierarchical Tree Layout"
@@ -169,7 +197,9 @@ function EditPanel(): ReactElement {
         </button>
         <button
           type="button"
-          onClick={() => { applyAutoLayout('force'); }}
+          onClick={() => {
+            applyAutoLayout('force');
+          }}
           disabled={nodes.length <= 1}
           className="px-2 py-1.5 rounded bg-gray-800 hover:bg-gray-700 disabled:opacity-30 disabled:cursor-not-allowed text-xs text-gray-200 transition-colors text-center cursor-pointer"
           title="Force-Directed Spring Layout"
@@ -185,7 +215,9 @@ function EditPanel(): ReactElement {
         id="sidebar-nfa-to-dfa-btn"
         icon={<ConvertIcon />}
         aria-label="Open NFA to DFA conversion wizard"
-        onClick={() => { setNfaToDfaModalOpen(true); }}
+        onClick={() => {
+          setNfaToDfaModalOpen(true);
+        }}
         disabled={isEmpty}
       >
         NFA → DFA Wizard
@@ -194,7 +226,9 @@ function EditPanel(): ReactElement {
         id="sidebar-minimize-dfa-btn"
         icon={<ConvertIcon />}
         aria-label="Open DFA Minimization wizard"
-        onClick={() => { setMinimizationModalOpen(true); }}
+        onClick={() => {
+          setMinimizationModalOpen(true);
+        }}
         disabled={isEmpty}
       >
         DFA Minimizer
@@ -203,7 +237,9 @@ function EditPanel(): ReactElement {
         id="sidebar-gnfa-regex-btn"
         icon={<ConvertIcon />}
         aria-label="Open GNFA State Elimination wizard"
-        onClick={() => { setGnfaModalOpen(true); }}
+        onClick={() => {
+          setGnfaModalOpen(true);
+        }}
         disabled={isEmpty}
       >
         State Elimination (RegEx)
@@ -212,7 +248,9 @@ function EditPanel(): ReactElement {
         id="sidebar-regex-to-nfa-btn"
         icon={<ConvertIcon />}
         aria-label="Open Regular Expression to NFA compiler"
-        onClick={() => { setContentView('regex'); }}
+        onClick={() => {
+          setContentView('regex');
+        }}
       >
         RegEx → NFA
       </SidebarButton>
@@ -220,7 +258,9 @@ function EditPanel(): ReactElement {
         id="sidebar-compare-automata-btn"
         icon={<ConvertIcon />}
         aria-label="Open Automata Equivalence & Comparison tool"
-        onClick={() => { setCompareModalOpen(true); }}
+        onClick={() => {
+          setCompareModalOpen(true);
+        }}
         disabled={isEmpty}
       >
         Equivalence Checker
@@ -230,7 +270,9 @@ function EditPanel(): ReactElement {
           id="sidebar-transducer-conv-btn"
           icon={<ConvertIcon />}
           aria-label="Open Transducer Conversion Modal"
-          onClick={() => { setTransducerModalOpen(true); }}
+          onClick={() => {
+            setTransducerModalOpen(true);
+          }}
           disabled={isEmpty}
         >
           {machineType === 'mealy' ? 'Mealy → Moore' : 'Moore → Mealy'}
@@ -240,13 +282,22 @@ function EditPanel(): ReactElement {
       <div className="my-1 border-t border-gray-800" />
 
       <SectionLabel>Canvas</SectionLabel>
-      <SidebarButton id="sidebar-clear-btn" icon={<TrashIcon />} aria-label="Clear all states and transitions" onClick={clearStore} disabled={isEmpty} danger>
+      <SidebarButton
+        id="sidebar-clear-btn"
+        icon={<TrashIcon />}
+        aria-label="Clear all states and transitions"
+        onClick={clearStore}
+        disabled={isEmpty}
+        danger
+      >
         Clear All
       </SidebarButton>
 
       <TransducerConversionModal
         isOpen={isTransducerModalOpen}
-        onClose={() => { setTransducerModalOpen(false); }}
+        onClose={() => {
+          setTransducerModalOpen(false);
+        }}
       />
     </div>
   );
@@ -257,17 +308,17 @@ function EditPanel(): ReactElement {
 function SimulatePanel(): ReactElement {
   const [testInput, setTestInput] = useState('');
 
-  const startSimulation  = useAutomataStore((s) => s.startSimulation);
+  const startSimulation = useAutomataStore((s) => s.startSimulation);
   const runFastSimulation = useAutomataStore((s) => s.runFastSimulation);
   const setBatchModalOpen = useAutomataStore((s) => s.setBatchModalOpen);
-  const setTreeModalOpen  = useAutomataStore((s) => s.setTreeModalOpen);
-  const stepForward      = useAutomataStore((s) => s.stepForward);
-  const stepBack         = useAutomataStore((s) => s.stepBack);
-  const jumpToStep       = useAutomataStore((s) => s.jumpToStep);
-  const resetSimulation  = useAutomataStore((s) => s.resetSimulation);
+  const setTreeModalOpen = useAutomataStore((s) => s.setTreeModalOpen);
+  const stepForward = useAutomataStore((s) => s.stepForward);
+  const stepBack = useAutomataStore((s) => s.stepBack);
+  const jumpToStep = useAutomataStore((s) => s.jumpToStep);
+  const resetSimulation = useAutomataStore((s) => s.resetSimulation);
   const currentStepIndex = useAutomataStore((s) => s.currentStepIndex);
-  const simulationSteps  = useAutomataStore((s) => s.simulationSteps);
-  const simulationError  = useAutomataStore((s) => s.simulationError);
+  const simulationSteps = useAutomataStore((s) => s.simulationSteps);
+  const simulationError = useAutomataStore((s) => s.simulationError);
   const simulationAccepted = useAutomataStore((s) => s.simulationAccepted);
   const machineType = useAutomataStore((s) => s.machineType);
   const pdaSteps = useAutomataStore((s) => s.pdaSteps);
@@ -327,8 +378,12 @@ function SimulatePanel(): ReactElement {
           id="simulate-input"
           type="text"
           value={testInput}
-          onChange={(e) => { setTestInput(e.target.value); }}
-          onKeyDown={(e) => { if (e.key === 'Enter') handleStart(); }}
+          onChange={(e) => {
+            setTestInput(e.target.value);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') handleStart();
+          }}
           disabled={isRunning || !hasNodes}
           placeholder="e.g. aabb"
           aria-label="Input string to simulate"
@@ -360,7 +415,9 @@ function SimulatePanel(): ReactElement {
           id="simulate-fast-run-btn"
           icon={<FastForwardIcon />}
           aria-label="Fast run trace"
-          onClick={() => { runFastSimulation(testInput); }}
+          onClick={() => {
+            runFastSimulation(testInput);
+          }}
           disabled={!hasNodes}
         >
           Fast Run
@@ -398,7 +455,9 @@ function SimulatePanel(): ReactElement {
             min={0}
             max={simulationSteps.length - 1}
             value={currentStepIndex}
-            onChange={(e) => { jumpToStep(Number(e.target.value)); }}
+            onChange={(e) => {
+              jumpToStep(Number(e.target.value));
+            }}
             className="w-full h-1.5 bg-gray-700 rounded-lg appearance-none cursor-pointer accent-indigo-500"
             aria-label="Simulation step scrubber"
           />
@@ -417,7 +476,9 @@ function SimulatePanel(): ReactElement {
         id="simulate-batch-btn"
         icon={<TableIcon />}
         aria-label="Open multiple run batch test table"
-        onClick={() => { setBatchModalOpen(true); }}
+        onClick={() => {
+          setBatchModalOpen(true);
+        }}
         disabled={!hasNodes}
       >
         Multiple Run (Batch)
@@ -426,7 +487,9 @@ function SimulatePanel(): ReactElement {
         id="simulate-tree-btn"
         icon={<TreeIcon />}
         aria-label="Open nondeterministic computation tree"
-        onClick={() => { setTreeModalOpen(true); }}
+        onClick={() => {
+          setTreeModalOpen(true);
+        }}
         disabled={!hasNodes}
       >
         Branching Tree
@@ -479,7 +542,6 @@ function SimulatePanel(): ReactElement {
     </div>
   );
 }
-
 
 // ── Shared sub-components ─────────────────────────────────────────────────────
 
@@ -539,18 +601,27 @@ function SidebarButton({
       aria-label={ariaLabel}
       className={`${base} ${variantCls}`}
     >
-      <span className="shrink-0 opacity-70" aria-hidden="true">{icon}</span>
+      <span className="shrink-0 opacity-70" aria-hidden="true">
+        {icon}
+      </span>
       {children}
     </button>
   );
 }
 
-
 // ── Icons ─────────────────────────────────────────────────────────────────────
 
 function CircleIcon(): ReactElement {
   return (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      aria-hidden="true"
+    >
       <circle cx="12" cy="12" r="10" />
     </svg>
   );
@@ -558,7 +629,17 @@ function CircleIcon(): ReactElement {
 
 function ArrowIcon(): ReactElement {
   return (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
       <line x1="5" y1="12" x2="19" y2="12" />
       <polyline points="12 5 19 12 12 19" />
     </svg>
@@ -567,7 +648,17 @@ function ArrowIcon(): ReactElement {
 
 function StarIcon(): ReactElement {
   return (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
       <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
     </svg>
   );
@@ -575,7 +666,17 @@ function StarIcon(): ReactElement {
 
 function CheckCircleIcon(): ReactElement {
   return (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
       <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
       <polyline points="22 4 12 14.01 9 11.01" />
     </svg>
@@ -584,7 +685,17 @@ function CheckCircleIcon(): ReactElement {
 
 function TrashIcon(): ReactElement {
   return (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
       <polyline points="3 6 5 6 21 6" />
       <path d="M19 6l-1 14H6L5 6" />
       <path d="M10 11v6M14 11v6" />
@@ -595,7 +706,17 @@ function TrashIcon(): ReactElement {
 
 function PlayIcon(): ReactElement {
   return (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
       <polygon points="5 3 19 12 5 21 5 3" />
     </svg>
   );
@@ -603,7 +724,17 @@ function PlayIcon(): ReactElement {
 
 function FastForwardIcon(): ReactElement {
   return (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
       <polygon points="13 19 22 12 13 5 13 19" />
       <polygon points="2 19 11 12 2 5 2 19" />
     </svg>
@@ -612,7 +743,17 @@ function FastForwardIcon(): ReactElement {
 
 function TableIcon(): ReactElement {
   return (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
       <rect x="3" y="3" width="18" height="18" rx="2" />
       <path d="M3 9h18M3 15h18M9 3v18" />
     </svg>
@@ -621,7 +762,17 @@ function TableIcon(): ReactElement {
 
 function ConvertIcon(): ReactElement {
   return (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
       <polyline points="16 3 21 3 21 8" />
       <line x1="4" y1="20" x2="21" y2="3" />
       <polyline points="21 16 21 21 16 21" />
@@ -633,7 +784,17 @@ function ConvertIcon(): ReactElement {
 
 function StepIcon(): ReactElement {
   return (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
       <polyline points="13 17 18 12 13 7" />
       <polyline points="6 17 11 12 6 7" />
     </svg>
@@ -642,7 +803,17 @@ function StepIcon(): ReactElement {
 
 function StepBackIcon(): ReactElement {
   return (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
       <polyline points="11 17 6 12 11 7" />
       <polyline points="18 17 13 12 18 7" />
     </svg>
@@ -651,7 +822,17 @@ function StepBackIcon(): ReactElement {
 
 function ResetIcon(): ReactElement {
   return (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
       <polyline points="1 4 1 10 7 10" />
       <path d="M3.51 15a9 9 0 1 0 .49-4.95" />
     </svg>
@@ -660,7 +841,17 @@ function ResetIcon(): ReactElement {
 
 function TreeIcon(): ReactElement {
   return (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
       <path d="M12 3v6" />
       <path d="M6 15l6-6 6 6" />
       <path d="M6 21v-6" />
@@ -674,7 +865,17 @@ function TreeIcon(): ReactElement {
 
 function NoteIcon(): ReactElement {
   return (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
       <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
       <polyline points="14 2 14 8 20 8" />
       <line x1="16" y1="13" x2="8" y2="13" />

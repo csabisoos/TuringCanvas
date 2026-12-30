@@ -39,7 +39,9 @@ export function ValidationBadge(): ReactElement | null {
     <div className="relative inline-block text-left">
       <button
         type="button"
-        onClick={() => { setIsOpen(!isOpen); }}
+        onClick={() => {
+          setIsOpen(!isOpen);
+        }}
         className={`px-2.5 py-1 rounded-full text-xs font-semibold border transition-all cursor-pointer flex items-center gap-1.5 shadow-xs ${badgeColor}`}
         aria-label="View automaton determinism and completeness validation"
       >
@@ -51,14 +53,18 @@ export function ValidationBadge(): ReactElement | null {
         <>
           <div
             className="fixed inset-0 z-40"
-            onClick={() => { setIsOpen(false); }}
+            onClick={() => {
+              setIsOpen(false);
+            }}
           />
           <div className="absolute right-0 mt-2 w-80 rounded-xl bg-gray-900 border border-gray-800 shadow-2xl p-4 z-50 text-xs text-gray-200">
             <div className="flex items-center justify-between pb-2 mb-3 border-b border-gray-800 font-semibold text-gray-100">
               <span>Automaton Diagnostic</span>
               <button
                 type="button"
-                onClick={() => { setIsOpen(false); }}
+                onClick={() => {
+                  setIsOpen(false);
+                }}
                 className="text-gray-400 hover:text-white"
               >
                 ✕
@@ -69,7 +75,9 @@ export function ValidationBadge(): ReactElement | null {
               <div>
                 <span className="text-gray-400 font-medium">Type: </span>
                 <span className="font-semibold text-indigo-300">
-                  {validation.isDFA ? 'Deterministic Finite Automaton (DFA)' : 'Nondeterministic Finite Automaton (NFA)'}
+                  {validation.isDFA
+                    ? 'Deterministic Finite Automaton (DFA)'
+                    : 'Nondeterministic Finite Automaton (NFA)'}
                 </span>
               </div>
 
@@ -81,10 +89,15 @@ export function ValidationBadge(): ReactElement | null {
 
               {validation.unreachableStateIds.length > 0 && (
                 <div>
-                  <span className="text-gray-400">Unreachable states ({validation.unreachableStateIds.length}): </span>
+                  <span className="text-gray-400">
+                    Unreachable states ({validation.unreachableStateIds.length}):{' '}
+                  </span>
                   <div className="flex flex-wrap gap-1 mt-1 font-mono">
                     {validation.unreachableStateIds.map((id) => (
-                      <span key={id} className="px-1.5 py-0.5 rounded bg-gray-800 text-gray-300 text-[11px]">
+                      <span
+                        key={id}
+                        className="px-1.5 py-0.5 rounded bg-gray-800 text-gray-300 text-[11px]"
+                      >
                         {nodeMap.get(id) ?? id}
                       </span>
                     ))}
