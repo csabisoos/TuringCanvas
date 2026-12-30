@@ -1,4 +1,5 @@
-import React, { useState, useMemo } from 'react';
+import type React from 'react';
+import { useState, useMemo } from 'react';
 import { useAutomataStore } from '../../store/useAutomataStore';
 import { parseRegex } from '../../core/regex/RegexParser';
 import { ThompsonCompiler } from '../../core/regex/ThompsonCompiler';

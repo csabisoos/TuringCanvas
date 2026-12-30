@@ -7,7 +7,6 @@ import { VitePWA } from 'vite-plugin-pwa';
 // When running inside GitHub Actions the GITHUB_ACTIONS env var is set to
 // the string "true". We use this to derive the correct base path so that
 // the app works both locally (base: '/') and on GitHub Pages (base: '/TuringCanvas/').
-// eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
 const isCI = process.env.GITHUB_ACTIONS === 'true';
 const base = isCI ? '/TuringCanvas/' : '/';
 

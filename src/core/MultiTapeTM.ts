@@ -132,7 +132,7 @@ export class MultiTapeTM {
       tapes[0]?.set(i, input[i] ?? this.data.blankSymbol);
     }
 
-    const heads: number[] = Array(k).fill(0) as number[];
+    const heads = Array(k).fill(0) as number[];
     let currentState = initial.id;
     const steps: MultiTapeTMStep[] = [];
     let stepCount = 0;

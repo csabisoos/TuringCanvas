@@ -10,6 +10,8 @@ build/
 
 # ─── Test & Coverage ─────────────────────────────────────────────────────────
 coverage/
+test-results/
+playwright-report/
 .nyc_output/
 
 # ─── TypeScript ───────────────────────────────────────────────────────────────

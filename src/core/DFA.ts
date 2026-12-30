@@ -6,7 +6,7 @@
  *
  * Public API: constructor · addTransition · simulate
  */
-import type { DFAData, State, Transition } from '../types/automata';
+import type { DFAData, State } from '../types/automata';
 
 export class DFA {
   /** The underlying raw data structure (publicly readable for testing & store). */
@@ -85,7 +85,7 @@ export class DFA {
 
     // --- Guard: DFA determinism — (from, symbol) must be unique ---
     const existing = this.data.transitions.find(
-      (t: Transition) => t.fromStateId === from && t.symbol === symbol,
+      (t) => t.fromStateId === from && t.symbol === symbol,
     );
     if (existing !== undefined) {
       throw new Error(

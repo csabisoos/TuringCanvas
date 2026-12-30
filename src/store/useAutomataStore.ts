@@ -311,8 +311,6 @@ interface AutomataActions {
   openEditor: (type: MachineType) => void;
   /** Returns to the dashboard; optionally clears the current workspace. */
   returnToDashboard: (clearWorkspace?: boolean) => void;
-  /** @deprecated Use returnToDashboard instead. Kept for backward compatibility. */
-  returnToMenu: (clearWorkspace?: boolean) => void;
 
   // ── Preferences actions ────────────────────────────────────────────────────
   /** Updates preferences partially (merged with existing). */
@@ -1137,11 +1135,6 @@ export const useAutomataStore = create<AutomataStore>()(
         } else {
           set({ contentView: 'dashboard', machineType: null });
         }
-      },
-
-      /** @deprecated Use returnToDashboard instead. Kept for backward compatibility. */
-      returnToMenu: (clearWorkspace = false): void => {
-        get().returnToDashboard(clearWorkspace);
       },
 
       // ── Navigation actions ─────────────────────────────────────────────────────

@@ -37,7 +37,7 @@ export function Dashboard(): ReactNode {
       </header>
 
       {/* Machine type cards grouped by category */}
-      <main className="w-full max-w-2xl space-y-4">
+      <div className="w-full max-w-2xl space-y-4">
         {CATEGORIES_ORDER.map((category) => {
           const types = getMachineTypesByCategory(category);
           if (types.length === 0) return null;
@@ -89,7 +89,7 @@ export function Dashboard(): ReactNode {
             </section>
           );
         })}
-      </main>
+      </div>
 
       {/* Recent Files and Quick Actions */}
       <footer className="mt-8 w-full max-w-2xl space-y-4 text-center">

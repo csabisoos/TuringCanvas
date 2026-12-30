@@ -1,4 +1,4 @@
-import React from 'react';
+import type React from 'react';
 import { useAutomataStore } from '../../store/useAutomataStore';
 
 export const StackVisualizer: React.FC = (): React.ReactElement => {

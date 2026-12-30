@@ -12,8 +12,7 @@ export function OutputStreamRibbon({
   currentStepIndex,
   machineType,
 }: OutputStreamRibbonProps): ReactElement {
-  const currentStep: TransducerStep | undefined =
-    steps.length > 0 ? (steps[currentStepIndex] ?? steps[0]) : undefined;
+  const currentStep = steps.length > 0 ? (steps[currentStepIndex] ?? steps[0]) : undefined;
 
   return (
     <div className="w-full bg-gray-900 border border-gray-800 rounded-lg p-3 shadow-md flex flex-col gap-2.5">

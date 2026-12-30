@@ -1,4 +1,5 @@
-import React, { useMemo, useState } from 'react';
+import type React from 'react';
+import { useMemo, useState } from 'react';
 import { useAutomataStore } from '../../store/useAutomataStore';
 import { DFAMinimizer, type MinimizationResult } from '../../core/DFAMinimizer';
 

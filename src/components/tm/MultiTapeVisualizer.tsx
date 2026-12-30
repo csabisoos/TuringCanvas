@@ -1,4 +1,4 @@
-import React from 'react';
+import type React from 'react';
 import type { MultiTapeTMStep } from '../../types/multiTapeTM';
 
 interface MultiTapeVisualizerProps {
@@ -7,7 +7,7 @@ interface MultiTapeVisualizerProps {
 
 export const MultiTapeVisualizer: React.FC<MultiTapeVisualizerProps> = ({
   currentStep,
-}: MultiTapeVisualizerProps): React.ReactElement => {
+}): React.ReactElement => {
   const tapeCount = currentStep?.visibleTapes.length ?? 2;
   const stateId = currentStep?.stateId ?? 'q0';
 
