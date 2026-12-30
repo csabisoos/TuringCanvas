@@ -547,4 +547,83 @@ describe('useAutomataStore', () => {
       expect(getState().selectedEdgeIds).toEqual([]);
     });
   });
+
+  // ─── canvas changes (React Flow events) ───────────────────────────────────
+
+  describe('canvas changes', () => {
+    const position = (x: number, y: number): { x: number; y: number } => ({ x, y });
+
+    beforeEach(() => {
+      getState().addNode({
+        id: 'a',
+        position: position(0, 0),
+        label: 'q0',
+        isInitial: true,
+        isAccepting: false,
+        mooreOutput: '1',
+      });
+      getState().addNode({
+        id: 'b',
+        position: position(200, 0),
+        label: 'q1',
+        isInitial: false,
+        isAccepting: false,
+      });
+      getState().addEdge({ id: 'loop', source: 'a', target: 'a', symbols: ['0'] });
+      getState().addEdge({ id: 'in', source: 'b', target: 'a', symbols: ['0'] });
+      getState().addEdge({ id: 'other', source: 'b', target: 'b', symbols: ['1'] });
+    });
+
+    it('select changes update the selection', () => {
+      getState().onNodesChange([{ type: 'select', id: 'a', selected: true }]);
+      expect(getState().selectedNodeIds).toEqual(['a']);
+      getState().onEdgesChange([{ type: 'select', id: 'in', selected: true }]);
+      expect(getState().selectedEdgeIds).toEqual(['in']);
+      getState().onNodesChange([
+        { type: 'select', id: 'a', selected: false },
+        { type: 'select', id: 'b', selected: true },
+      ]);
+      expect(getState().selectedNodeIds).toEqual(['b']);
+    });
+
+    it('moving a Moore state keeps its output', () => {
+      getState().onNodesChange([
+        { type: 'position', id: 'a', position: position(50, 60), dragging: true },
+      ]);
+      expect(getState().nodes[0]).toMatchObject({ position: { x: 50, y: 60 }, mooreOutput: '1' });
+    });
+
+    it('deleting a state deletes its transitions', () => {
+      getState().deleteSelected(['a'], []);
+      expect(getState().nodes.map((n) => n.id)).toEqual(['b']);
+      expect(getState().edges.map((e) => e.id)).toEqual(['other']);
+    });
+
+    it('a finished drag can be undone', () => {
+      const entries = getState().past.length;
+      for (const x of [10, 20, 30]) {
+        getState().onNodesChange([
+          { type: 'position', id: 'a', position: position(x, 0), dragging: true },
+        ]);
+      }
+      getState().onNodesChange([
+        { type: 'position', id: 'a', position: position(30, 0), dragging: false },
+      ]);
+      expect(getState().past).toHaveLength(entries + 1);
+      getState().undo();
+      expect(getState().nodes[0].position).toEqual({ x: 0, y: 0 });
+    });
+
+    it('notes move', () => {
+      getState().addAnnotation(position(5, 5), 'even number of a');
+      const id = getState().annotations[0].id;
+      getState().onNodesChange([
+        { type: 'position', id, position: position(70, 80), dragging: true },
+      ]);
+      expect(getState().annotations[0]).toMatchObject({
+        position: { x: 70, y: 80 },
+        text: 'even number of a',
+      });
+    });
+  });
 });

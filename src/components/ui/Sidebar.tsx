@@ -39,14 +39,15 @@ function EditPanel(): ReactElement {
   const setEditorTool = useAutomataStore((s) => s.setEditorTool);
   const addAnnotation = useAutomataStore((s) => s.addAnnotation);
 
-  // Selection is kept in sync with React Flow via useOnSelectionChange in AutomataCanvas.
   const selectedNodeIds = useAutomataStore((s) => s.selectedNodeIds);
   const selectedEdgeIds = useAutomataStore((s) => s.selectedEdgeIds);
 
   const hasSelection = selectedNodeIds.length > 0 || selectedEdgeIds.length > 0;
-  const singleSelectedNodeId = selectedNodeIds.length === 1 ? selectedNodeIds[0] : null;
+  // Notes can be selected too, but only states can be marked or connected.
+  const selectedStateIds = nodes.filter((n) => selectedNodeIds.includes(n.id)).map((n) => n.id);
+  const singleSelectedNodeId = selectedStateIds.length === 1 ? selectedStateIds[0] : null;
   /** True only when exactly 2 nodes are selected — enables the sidebar shortcut. */
-  const canAddTransition = selectedNodeIds.length === 2;
+  const canAddTransition = selectedStateIds.length === 2;
   const isConnectToolActive = editorTool === 'connect';
 
   const machineType = useAutomataStore((s) => s.machineType);
@@ -56,7 +57,9 @@ function EditPanel(): ReactElement {
   function handleAddTransition(): void {
     if (canAddTransition) {
       // Fast path: two nodes already selected — create a ε transition between them.
-      addTransition(selectedNodeIds[0], selectedNodeIds[1]);
+      // In the order they were selected, not in the order they were created.
+      const [from, to] = selectedNodeIds.filter((id) => selectedStateIds.includes(id));
+      addTransition(from, to);
       return;
     }
     // Otherwise, toggle the canvas's drag-to-connect tool. Connections can only

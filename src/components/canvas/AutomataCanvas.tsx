@@ -7,7 +7,6 @@ import {
   MiniMap,
   MarkerType,
   Panel,
-  useOnSelectionChange,
   ConnectionMode,
 } from '@xyflow/react';
 import type { Node, NodeProps, Edge, NodeTypes, Connection } from '@xyflow/react';
@@ -29,6 +28,9 @@ const nodeTypes: NodeTypes = {
   annotationNode: AnnotationNode as ComponentType<AnyNodeProps>,
 };
 
+/** Constant, because a new array on every render would re-register the key handler. */
+const DELETE_KEYS = ['Backspace', 'Delete'];
+
 const edgeTypes = {
   editableEdge: EditableEdge,
 };
@@ -48,10 +50,12 @@ function toFlowNode(
     isAccepting: boolean;
     mooreOutput?: string;
   },
-  activeNodeIds: Set<string>,
+  selected: boolean,
+  active: boolean,
 ): Node<StateNodeData> {
   return {
     id: node.id,
+    selected,
     type: 'stateNode',
     position: node.position,
     // RF v12 keeps nodes visibility:hidden until it knows their dimensions.
@@ -63,7 +67,7 @@ function toFlowNode(
       label: node.label,
       isInitial: node.isInitial,
       isAccepting: node.isAccepting,
-      isActive: activeNodeIds.has(node.id),
+      isActive: active,
       mooreOutput: node.mooreOutput,
     },
   };
@@ -73,9 +77,13 @@ function toFlowNode(
  * Maps an `AutomataEdge` from the Zustand store to a React Flow `Edge`.
  * Edge labels show the transition symbols joined by commas.
  */
-function toFlowEdge(edge: { id: string; source: string; target: string; symbols: string[] }): Edge {
+function toFlowEdge(
+  edge: { id: string; source: string; target: string; symbols: string[] },
+  selected: boolean,
+): Edge {
   return {
     id: edge.id,
+    selected,
     source: edge.source,
     target: edge.target,
     label: edge.symbols.join(', '),
@@ -100,21 +108,9 @@ export function AutomataCanvas(): ReactElement {
   const onConnect = useAutomataStore((s) => s.onConnect);
   const editorMode = useAutomataStore((s) => s.editorMode);
   const editorTool = useAutomataStore((s) => s.editorTool);
-  const setSelectedElements = useAutomataStore((s) => s.setSelectedElements);
-
-  // Mirror React Flow's internal selection into the Zustand store so that
-  // sidebar actions (Delete, Mark Initial, etc.) always act on live selection.
-  useOnSelectionChange({
-    onChange: useCallback(
-      ({ nodes, edges }: { nodes: { id: string }[]; edges: { id: string }[] }) => {
-        setSelectedElements(
-          nodes.map((n) => n.id),
-          edges.map((e) => e.id),
-        );
-      },
-      [setSelectedElements],
-    ),
-  });
+  const selectedNodeIds = useAutomataStore((s) => s.selectedNodeIds);
+  const selectedEdgeIds = useAutomataStore((s) => s.selectedEdgeIds);
+  const deleteSelected = useAutomataStore((s) => s.deleteSelected);
 
   const isSimulating = editorMode === 'simulate';
   // Dragging from a handle only starts a new transition while the "Add Transition"
@@ -135,20 +131,40 @@ export function AutomataCanvas(): ReactElement {
     [onConnect],
   );
 
+  // Delete through the store in one step. React Flow would report a state and its
+  // transitions separately, which would take several undos to bring back.
+  const handleBeforeDelete = useCallback(
+    ({ nodes, edges }: { nodes: Node[]; edges: Edge[] }): Promise<boolean> => {
+      deleteSelected(
+        nodes.map((n) => n.id),
+        edges.map((e) => e.id),
+      );
+      return Promise.resolve(false);
+    },
+    [deleteSelected],
+  );
+
   const flowNodes = useMemo(() => {
-    const stateNodes = storeNodes.map((n) => toFlowNode(n, activeNodeIds));
+    const selected = new Set(selectedNodeIds);
+    const stateNodes = storeNodes.map((n) =>
+      toFlowNode(n, selected.has(n.id), activeNodeIds.has(n.id)),
+    );
     const annotationNodes: Node[] = annotations.map((ann) => ({
       id: ann.id,
       type: 'annotationNode',
       position: ann.position,
+      selected: selected.has(ann.id),
       data: {
         text: ann.text,
         color: ann.color ?? 'yellow',
       },
     }));
     return [...stateNodes, ...annotationNodes];
-  }, [storeNodes, activeNodeIds, annotations]);
-  const flowEdges = useMemo(() => storeEdges.map(toFlowEdge), [storeEdges]);
+  }, [storeNodes, activeNodeIds, annotations, selectedNodeIds]);
+  const flowEdges = useMemo(() => {
+    const selected = new Set(selectedEdgeIds);
+    return storeEdges.map((e) => toFlowEdge(e, selected.has(e.id)));
+  }, [storeEdges, selectedEdgeIds]);
 
   return (
     <div className="w-full h-full">
@@ -160,6 +176,8 @@ export function AutomataCanvas(): ReactElement {
         onNodesChange={onNodesChange}
         onEdgesChange={onEdgesChange}
         onConnect={handleConnect}
+        onBeforeDelete={handleBeforeDelete}
+        deleteKeyCode={isSimulating ? null : DELETE_KEYS}
         // Disable all graph mutations in simulate mode
         nodesDraggable={!isSimulating}
         nodesConnectable={isConnectToolActive}

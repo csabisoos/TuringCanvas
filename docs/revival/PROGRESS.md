@@ -27,3 +27,16 @@ Working tree clean, branch `revival`. 299/299 unit tests pass; lint 0 errors, 20
 - Decision: undo and redo accept Ctrl or Cmd on every system instead of guessing the system from the user agent.
 - Decision: the test setup imports `@testing-library/jest-dom/vitest`, because the plain import has no types for Vitest.
 - Decision: a single browser action times out after 5 s (as `expect` does), so that a failing test reports in seconds.
+
+### Task 3: Select, mark, move and delete: done
+
+- Evidence: 5 new store tests and 4 browser tests (`e2e/editor.spec.ts`) failed first, all pass.
+- Decision: deleting with the keyboard goes through React Flow's `onBeforeDelete` into `deleteSelected`, not through `remove` changes. React Flow reports a state and its transitions as separate changes, so one deletion would have needed several undos.
+- Decision: notes are part of the selection, and the sidebar ignores them when it marks or connects states. Undo for notes comes with the document store (M3.5).
+- Found on the way: the label field selected its text one frame late, so a fast key press replaced the whole label. It now selects at once.
+
+### Task 4: Visible self-loops and opposite transitions: done
+
+- Evidence: `src/core/model/__tests__/edgeGeometry.test.ts` (17 tests) failed first (no module); the browser test "loops and opposite transitions are readable" passes. Before the change the loop's label could not even be clicked.
+- Decision: Tasks 3 and 4 share one commit, because the Task 3 test that deletes a state with a self-loop needs the visible loop of Task 4.
+- Limit: two different states on exactly the same spot are drawn like a self-loop.

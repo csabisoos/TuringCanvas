@@ -1,6 +1,5 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
-import { applyNodeChanges, applyEdgeChanges } from '@xyflow/react';
 import type { NodeChange, EdgeChange, Connection } from '@xyflow/react';
 import type { AutomataNode, AutomataEdge, CanvasAnnotation, AnnotationColor } from '../types/ui';
 import type { FastRunResult } from '../types/simulation';
@@ -97,10 +96,12 @@ interface AutomataState {
   machineType: MachineType | null;
 
   // ── Selection state ───────────────────────────────────────────────────────
-  /** IDs of nodes currently selected on the canvas. Kept in sync via useOnSelectionChange. */
+  /** Selected states and notes: the only source of selection, passed to React Flow. */
   selectedNodeIds: string[];
-  /** IDs of edges currently selected on the canvas. Kept in sync via useOnSelectionChange. */
+  /** Selected transitions. */
   selectedEdgeIds: string[];
+  /** True between the first and the last change of a drag, so one drag is one history entry. */
+  isDragging: boolean;
 
   // ── Simulation state ──────────────────────────────────────────────────────
   /** The set of node ids currently highlighted as "active" in the simulation. */
@@ -176,10 +177,7 @@ interface AutomataActions {
   markInitial: (id: string) => void;
   /** Toggles the accepting status of the node with `id`. */
   markAccepting: (id: string) => void;
-  /**
-   * Syncs canvas selection state into the store.
-   * Called by the `useOnSelectionChange` hook in AutomataCanvas.
-   */
+  /** Replaces the selection. */
   setSelectedElements: (nodeIds: string[], edgeIds: string[]) => void;
   /** Removes all currently selected nodes and edges from the store, then clears selection. */
   deleteSelected: (nodeIds: string[], edgeIds: string[]) => void;
@@ -205,15 +203,9 @@ interface AutomataActions {
    * The store is left **unmodified** when an error is thrown.
    */
   deserialize: (json: string) => void;
-  /**
-   * Handles React Flow node change events (drag, select, remove, etc.).
-   * Delegates to `applyNodeChanges` and writes the result back to the store.
-   */
+  /** Applies selection and position changes from React Flow. Deleting goes through `deleteSelected`. */
   onNodesChange: (changes: NodeChange[]) => void;
-  /**
-   * Handles React Flow edge change events (select, remove, etc.).
-   * Delegates to `applyEdgeChanges` and writes the result back to the store.
-   */
+  /** Applies selection changes from React Flow. */
   onEdgesChange: (changes: EdgeChange[]) => void;
   /**
    * Handles a new connection drawn between two handles.
@@ -367,6 +359,16 @@ function recordPast(
   return newPast;
 }
 
+/** Returns the same array when nothing changed, so subscribers do not render again. */
+function applySelection(selected: string[], changes: (NodeChange | EdgeChange)[]): string[] {
+  let next = selected;
+  for (const change of changes) {
+    if (change.type !== 'select' || next.includes(change.id) === change.selected) continue;
+    next = change.selected ? [...next, change.id] : next.filter((id) => id !== change.id);
+  }
+  return next;
+}
+
 const SIMULATION_RESET = {
   activeNodeIds: new Set<string>(),
   simulationSteps: [] as Set<string>[],
@@ -391,6 +393,7 @@ const INITIAL_STATE: AutomataState = {
   machineType: null,
   selectedNodeIds: [],
   selectedEdgeIds: [],
+  isDragging: false,
   preferences: DEFAULT_PREFERENCES,
   testCases: [],
   isBatchModalOpen: false,
@@ -517,7 +520,10 @@ export const useAutomataStore = create<AutomataStore>()(
           past: recordPast(state.past, state.nodes, state.edges),
           future: [],
           nodes: state.nodes.filter((n) => !nodeSet.has(n.id)),
-          edges: state.edges.filter((e) => !edgeSet.has(e.id)),
+          edges: state.edges.filter(
+            (e) => !edgeSet.has(e.id) && !nodeSet.has(e.source) && !nodeSet.has(e.target),
+          ),
+          annotations: state.annotations.filter((a) => !nodeSet.has(a.id)),
           selectedNodeIds: [],
           selectedEdgeIds: [],
         }));
@@ -600,77 +606,35 @@ export const useAutomataStore = create<AutomataStore>()(
       },
 
       onNodesChange: (changes): void => {
-        // React Flow reports its own internal bookkeeping (measured pixel size,
-        // selection) as NodeChange events too. Our domain model doesn't track
-        // either, so forwarding them into the store would replace every node
-        // object on every render — which defeats React Flow's reference-equality
-        // check in `adoptUserNodes` and wipes its cached handle bounds, breaking
-        // drag-to-connect in a self-sustaining remeasure loop. Only apply changes
-        // that actually affect domain state (position/add/remove/replace).
-        const relevantChanges = changes.filter(
-          (c) => c.type !== 'dimensions' && c.type !== 'select',
-        );
-        if (relevantChanges.length === 0) return;
+        const moves = new Map<string, { x: number; y: number }>();
+        let isDragging = false;
+        for (const change of changes) {
+          if (change.type !== 'position') continue;
+          if (change.position) moves.set(change.id, change.position);
+          if (change.dragging) isDragging = true;
+        }
 
         set((state) => {
-          // Build a minimal RF-compatible Node array so applyNodeChanges can work.
-          // We only need `id`, `position`, and `data` — RF adds the rest internally.
-          const rfNodes = state.nodes.map((n) => ({
-            id: n.id,
-            position: n.position,
-            data: {
-              label: n.label,
-              isInitial: n.isInitial,
-              isAccepting: n.isAccepting,
-            },
-            type: 'stateNode',
-          }));
-
-          const updated = applyNodeChanges(relevantChanges, rfNodes);
-
-          // Map back to AutomataNode, preserving domain fields.
-          const next: AutomataNode[] = updated.map((n) => ({
-            id: n.id,
-            position: { x: n.position.x, y: n.position.y },
-            label: (n.data as { label: string }).label,
-            isInitial: (n.data as { isInitial: boolean }).isInitial,
-            isAccepting: (n.data as { isAccepting: boolean }).isAccepting,
-          }));
-          return { nodes: next };
+          const selectedNodeIds = applySelection(state.selectedNodeIds, changes);
+          if (moves.size === 0) return { selectedNodeIds };
+          const movesState = state.nodes.some((n) => moves.has(n.id));
+          return {
+            selectedNodeIds,
+            isDragging,
+            ...(movesState && !state.isDragging
+              ? { past: recordPast(state.past, state.nodes, state.edges), future: [] }
+              : {}),
+            nodes: state.nodes.map((n) => ({ ...n, position: moves.get(n.id) ?? n.position })),
+            annotations: state.annotations.map((a) => ({
+              ...a,
+              position: moves.get(a.id) ?? a.position,
+            })),
+          };
         });
       },
 
       onEdgesChange: (changes): void => {
-        // Mirror the onNodesChange strategy: React Flow emits 'select' change events
-        // whenever an edge is clicked/focused (to update its visual selected state).
-        // Our domain model does NOT track selection, so applying these changes would
-        // call set() on every edge click — triggering a Zustand notification →
-        // AutomataCanvas re-render → new flowEdges objects → EditableEdge re-render.
-        // That re-render disrupts the <input> focus mid-edit (causing the perceived
-        // "one keystroke then lose focus" bug). Only process changes that affect
-        // real domain state: remove and replace.
-        const relevantChanges = changes.filter((c) => c.type !== 'select');
-        if (relevantChanges.length === 0) return;
-
-        set((state) => {
-          // AutomataEdge is structurally compatible with RF's Edge minimum shape.
-          const updated = applyEdgeChanges(
-            relevantChanges,
-            state.edges as Parameters<typeof applyEdgeChanges>[1],
-          );
-          // Map back: preserve the domain `symbols` field.
-          const edgeMap = new Map(state.edges.map((e) => [e.id, e]));
-          const next: AutomataEdge[] = updated.map((e) => {
-            const original = edgeMap.get(e.id);
-            return {
-              id: e.id,
-              source: e.source,
-              target: e.target,
-              symbols: original?.symbols ?? [],
-            };
-          });
-          return { edges: next };
-        });
+        set((state) => ({ selectedEdgeIds: applySelection(state.selectedEdgeIds, changes) }));
       },
 
       onConnect: (connection): void => {
