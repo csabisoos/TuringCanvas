@@ -10,6 +10,7 @@ import { RegexEditorView } from './components/views/RegexEditorView';
 import { GrammarEditorView } from './components/views/GrammarEditorView';
 import { PumpingGameView } from './components/views/PumpingGameView';
 import { LSystemView } from './components/views/LSystemView';
+import { ErrorBoundary } from './ui/ErrorBoundary';
 
 function App(): ReactElement {
   const contentView = useAutomataStore((s) => s.contentView);
@@ -29,18 +30,20 @@ function App(): ReactElement {
   const ViewComponent = viewComponents[contentView] ?? viewComponents.dashboard;
 
   return (
-    <div className="min-h-screen bg-gray-950 text-gray-100 flex flex-col overflow-hidden">
+    <div className="h-dvh bg-gray-950 text-gray-100 flex flex-col overflow-hidden">
       {/* ── Top bar ─────────────────────────────────────────────────────── */}
       <Topbar />
 
       {/* ── Body: sidebar + switchable content area ─────────────────────── */}
-      <div className="flex overflow-hidden">
-        {/* Persistent sidebar (always visible in editor mode) */}
+      <div className="flex flex-1 min-h-0">
+        {/* Persistent sidebar */}
         <AppSidebar />
 
-        <main className="flex-1 flex flex-col overflow-hidden">
+        <main className="flex-1 min-w-0 min-h-0 flex flex-col overflow-auto">
           {/* Switchable content area based on contentView */}
-          <ViewComponent />
+          <ErrorBoundary resetKey={contentView}>
+            <ViewComponent />
+          </ErrorBoundary>
         </main>
       </div>
     </div>

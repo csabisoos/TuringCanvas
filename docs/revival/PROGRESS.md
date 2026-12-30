@@ -19,3 +19,11 @@ Working tree clean, branch `revival`. 299/299 unit tests pass; lint 0 errors, 20
 - `npm audit` still lists 7 moderate findings, development only: `minimatch`, `glob`, `workbox-build` and `vite-plugin-pwa`. Their only fix is `--force` with an older `vite-plugin-pwa`, which the plan forbids.
 - Decision: the audit fix brought a newer `typescript-eslint` that reports 12 more errors (type-only imports, unneeded annotations, one deprecated and unused action). Fixed in the code, no rule was changed. `returnToMenu` had no caller and is gone.
 - Decision: the dashboard had a second `main` inside the app's `main`; it is now a `div`.
+
+### Task 2: One shell, an editor that opens: done
+
+- Evidence: 9 of 10 tests in `e2e/shell.spec.ts` failed on the old build (no canvas for any machine, navigation over the content, dead items), all 10 pass now. `ErrorBoundary` has 3 component tests. 302 unit tests pass.
+- Found by the browser test: in the bounded shell the centred start page ran under the header. The page now keeps its natural height.
+- Decision: undo and redo accept Ctrl or Cmd on every system instead of guessing the system from the user agent.
+- Decision: the test setup imports `@testing-library/jest-dom/vitest`, because the plain import has no types for Vitest.
+- Decision: a single browser action times out after 5 s (as `expect` does), so that a failing test reports in seconds.

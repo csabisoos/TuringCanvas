@@ -19,8 +19,7 @@ export function Topbar(): ReactElement {
         return;
       }
 
-      const isMac = navigator.userAgent.includes('Mac');
-      const isCmdOrCtrl = isMac ? e.metaKey : e.ctrlKey;
+      const isCmdOrCtrl = e.metaKey || e.ctrlKey;
 
       if (isCmdOrCtrl && e.key.toLowerCase() === 'z') {
         e.preventDefault();

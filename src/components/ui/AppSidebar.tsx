@@ -1,8 +1,7 @@
 import type { ReactElement, ReactNode } from 'react';
 import { useAutomataStore } from '../../store/useAutomataStore';
-import type { ContentView } from '../../store/useAutomataStore';
 
-type NavSection = 'dashboard' | 'file' | 'edit' | 'machines' | 'tools' | 'settings' | 'help';
+type NavSection = 'dashboard' | 'settings' | 'help';
 
 interface NavItem {
   id: NavSection;
@@ -31,94 +30,6 @@ const NAV_ITEMS: NavItem[] = [
       >
         <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
         <polyline points="9 22 9 12 15 12 15 22" />
-      </svg>
-    ),
-  },
-  // File section
-  {
-    id: 'file',
-    label: 'File',
-    icon: (
-      <svg
-        width="16"
-        height="16"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden="true"
-      >
-        <path d="M3 4h18" />
-        <path d="M3 8h18" />
-        <path d="M3 12h18" />
-        <path d="M3 16h18" />
-        <path d="M3 20h18" />
-      </svg>
-    ),
-  },
-  // Edit section
-  {
-    id: 'edit',
-    label: 'Edit',
-    icon: (
-      <svg
-        width="16"
-        height="16"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden="true"
-      >
-        <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z" />
-      </svg>
-    ),
-  },
-  // Machine Types section
-  {
-    id: 'machines',
-    label: 'Machine Types',
-    icon: (
-      <svg
-        width="16"
-        height="16"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden="true"
-      >
-        <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
-        <circle cx="8" cy="12" r="5" />
-        <circle cx="16" cy="12" r="5" />
-        <line x1="23" y1="9" x2="15" y2="15" />
-        <line x1="17" y1="9" x2="15" y2="15" />
-      </svg>
-    ),
-  },
-  // Tools section
-  {
-    id: 'tools',
-    label: 'Tools',
-    icon: (
-      <svg
-        width="16"
-        height="16"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden="true"
-      >
-        <path d="M3 3h2l5 14a2 2 0 0 0 2 1.5h5a2 2 0 0 0 2-1.5l5-14H5" />
       </svg>
     ),
   },
@@ -171,74 +82,14 @@ export function AppSidebar(): ReactNode {
   const contentView = useAutomataStore((s) => s.contentView);
   const setContentView = useAutomataStore((s) => s.setContentView);
   const sidebarCollapsed = useAutomataStore((s) => s.sidebarCollapsed);
-  const toggleSidebar = useAutomataStore((s) => s.toggleSidebar);
 
   const isActive = (section: NavSection) => contentView === section;
 
   return (
     <nav
-      className="fixed left-0 top-0 bottom-0 w-64 bg-gray-900 text-gray-300 border-r border-gray-800 shadow-2xl transform -translate-x-full sm:translate-x-0 transition-transform duration-300 ease-in-out z-50"
+      className={`${sidebarCollapsed ? 'w-16' : 'w-64'} flex-none bg-gray-900 text-gray-300 border-r border-gray-800`}
       aria-label="Main navigation"
     >
-      {/* Expanded / Collapsed toggle */}
-      <div
-        className="flex items-center gap-2 p-2 border-b border-gray-800 cursor-pointer hover:bg-gray-800"
-        onClick={toggleSidebar}
-        aria-label="Toggle sidebar"
-      >
-        {sidebarCollapsed ? (
-          <svg
-            width="20"
-            height="20"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <line x1="3" y1="6" x2="21" y2="6" />
-            <line x1="3" y1="12" x2="21" y2="12" />
-            <line x1="3" y1="18" x2="21" y2="18" />
-          </svg>
-        ) : (
-          <svg
-            width="20"
-            height="20"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
-            <polyline points="9 22 9 12 15 12 15 22" />
-          </svg>
-        )}
-      </div>
-
-      {/* Logo */}
-      <div className="flex items-center gap-2 px-3 pt-2 text-sm font-medium text-gray-400 sm:hidden">
-        <svg
-          width="20"
-          height="20"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <path d="M12 2L15 9l9 7-6 5-6-5 9-7z" />
-          <path d="M15 9l-9 7 6 5 6-5z" />
-        </svg>
-        <span className="hidden sm:inline">TuringCanvas</span>
-      </div>
-
       {/* Navigation Sections */}
       <div className="flex flex-col flex-1 space-y-1 px-1 pt-1">
         {NAV_ITEMS.map((item) => (
@@ -246,7 +97,7 @@ export function AppSidebar(): ReactNode {
             key={item.id}
             type="button"
             onClick={() => {
-              setContentView(item.id as ContentView);
+              setContentView(item.id);
             }}
             className={`
               flex items-center gap-2 rounded-md px-3 py-1.5 text-sm font-medium transition-colors duration-150
@@ -257,7 +108,7 @@ export function AppSidebar(): ReactNode {
             aria-label={item.label}
           >
             {item.icon}
-            <span className="hidden sm:inline">{item.label}</span>
+            {!sidebarCollapsed && <span>{item.label}</span>}
           </button>
         ))}
       </div>

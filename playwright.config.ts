@@ -11,6 +11,7 @@ export default defineConfig({
   use: {
     baseURL: `http://localhost:4173${base}`,
     serviceWorkers: 'block',
+    actionTimeout: 5_000,
     trace: 'retain-on-failure',
   },
   projects: [

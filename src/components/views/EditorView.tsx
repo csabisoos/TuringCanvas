@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
 import { useAutomataStore } from '../../store/useAutomataStore';
 
-import { Topbar } from '../ui/Topbar';
-import { AppSidebar } from '../ui/AppSidebar';
+import { ReactFlowProvider } from '@xyflow/react';
+import { Sidebar } from '../ui/Sidebar';
 import { AutomataCanvas } from '../canvas/AutomataCanvas';
 import { FastRunModal } from '../simulation/FastRunModal';
 import { BatchTestModal } from '../simulation/BatchTestModal';
@@ -18,17 +18,14 @@ export function EditorView(): ReactNode {
   const setEditorMode = useAutomataStore((s) => s.setEditorMode);
 
   return (
-    <div className="min-h-screen bg-gray-950 text-gray-100 flex flex-col overflow-hidden">
-      {/* ── Top bar ───────────────────────────────────────────────────────── */}
-      <Topbar />
+    <ReactFlowProvider>
+      <div className="flex flex-1 min-h-0">
+        <Sidebar />
 
-      {/* ── Body: sidebar + canvas ───────────────────────────────────────── */}
-      <div className="flex overflow-hidden">
-        {/* Persistent sidebar (always visible in editor mode) */}
-        <AppSidebar />
-
-        <main className="flex-1 flex flex-col overflow-hidden">
-          <AutomataCanvas />
+        <div className="flex-1 min-w-0 flex flex-col">
+          <div className="flex-1 min-h-0">
+            <AutomataCanvas />
+          </div>
           <FastRunModal />
           <BatchTestModal />
           <ComputationTreeDrawer />
@@ -46,13 +43,12 @@ export function EditorView(): ReactNode {
                 setEditorMode(editorMode === 'edit' ? 'simulate' : 'edit');
               }}
               className="px-4 py-1.5 rounded-md text-sm font-medium transition-colors duration-150"
-              aria-label="Switch to edit mode"
             >
               {editorMode === 'edit' ? 'Switch to Simulate' : 'Switch to Edit'}
             </button>
           </div>
-        </main>
+        </div>
       </div>
-    </div>
+    </ReactFlowProvider>
   );
 }

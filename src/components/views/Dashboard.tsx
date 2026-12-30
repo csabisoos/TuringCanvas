@@ -20,7 +20,7 @@ export function Dashboard(): ReactNode {
   const [recentFiles] = useState<RecentFile[]>(() => getRecentFiles());
 
   return (
-    <div className="min-h-screen bg-gray-950 text-gray-100 flex flex-col items-center justify-center px-4 py-12">
+    <div className="min-h-full flex-none bg-gray-950 text-gray-100 flex flex-col items-center justify-center px-4 py-12">
       {/* Header */}
       <header className="mb-12 text-center">
         <div className="flex items-center justify-center gap-3 mb-4">
@@ -33,7 +33,7 @@ export function Dashboard(): ReactNode {
           </div>
           <span className="text-2xl font-semibold tracking-tight text-white">TuringCanvas</span>
         </div>
-        <p className="text-gray-400 text-lg max-w-md mx-auto">Choose a machine type to begin</p>
+        <h1 className="text-gray-400 text-lg max-w-md mx-auto">Choose a machine type to begin</h1>
       </header>
 
       {/* Machine type cards grouped by category */}

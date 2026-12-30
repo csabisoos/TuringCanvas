@@ -44,7 +44,7 @@ export function HelpView(): ReactNode {
   ];
 
   return (
-    <div className="p-6 bg-gray-900 min-h-screen">
+    <div className="p-6 bg-gray-900 min-h-full flex-none">
       {/* Header / About section */}
       <div className="mb-8 border-b border-gray-800 pb-4">
         <div className="flex items-center gap-3">
@@ -56,7 +56,7 @@ export function HelpView(): ReactNode {
             TC
           </div>
           <div>
-            <h1 className="text-2xl font-semibold tracking-tight text-white">TuringCanvas</h1>
+            <h1 className="text-2xl font-semibold tracking-tight text-white">Help</h1>
             <p className="text-gray-400">v{aboutInfo.version}</p>
           </div>
         </div>

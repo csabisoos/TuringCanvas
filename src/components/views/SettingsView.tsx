@@ -19,7 +19,8 @@ export function SettingsView(): ReactNode {
   };
 
   return (
-    <div className="p-6 bg-gray-900 min-h-screen">
+    <div className="p-6 bg-gray-900 min-h-full flex-none">
+      <h1 className="mb-4 text-2xl font-semibold text-white">Settings</h1>
       {/* Tab navigation */}
       <div className="flex border-b border-gray-800 mb-6">
         {tabs.map((tab) => (
