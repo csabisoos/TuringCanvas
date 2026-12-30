@@ -1,0 +1,21 @@
+/* Shared by the static mockups only. Not product code. */
+@font-face{font-family:"STIX Two Text";src:url(fonts/STIXTwoText.woff);font-weight:400 700}
+@font-face{font-family:"STIX Two Text";src:url(fonts/STIXTwoText-Italic.woff);font-weight:400 700;font-style:italic}
+@font-face{font-family:"STIX Two Math";src:url(fonts/STIXTwoMath.woff)}
+@font-face{font-family:"PT Sans";src:url(fonts/PTSans.woff)}
+@font-face{font-family:"PT Sans";src:url(fonts/PTSans-Bold.woff);font-weight:700}
+@font-face{font-family:"PT Sans Narrow";src:url(fonts/PTSansNarrow.woff)}
+@font-face{font-family:"PT Sans Narrow";src:url(fonts/PTSansNarrow-Bold.woff);font-weight:700}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+h1,h2,h3,p,ul,ol,table{margin:0;padding:0}
+ul,ol{list-style:none}
+a{color:inherit}
+.screen{width:1440px;height:900px;position:relative;overflow:hidden}
+.screen+.screen{margin-top:48px}
+.ico{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+i.q{font-family:"STIX Two Text",serif;font-style:italic}
+i.q sub{font-style:normal;font-size:.72em;line-height:0}

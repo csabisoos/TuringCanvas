@@ -1,0 +1,45 @@
+/* Approved direction: Definition. Mockup stylesheet; token names and values are the source for the spec. */
+.screen{--ink:#16202B;--soft:#51606E;--line:#C3CDD5;--edge:#6B7985;--margin:#EAF0F3;--paper:#fff;--spot:#00616B;--on-spot:#fff;--wash:#D3E8EA;--ok:#1E6B34;--ok-wash:#E0F0E4;--no:#A3221F;--no-wash:#F9E4E2;--warn:#7A4B00;--warn-wash:#FBEBCF;
+ background:var(--paper);color:var(--ink);font:16px/1.45 "PT Sans",sans-serif}
+.screen[data-theme=dark]{--ink:#E9EFF2;--soft:#A9B7C0;--line:#3B4953;--edge:#81919C;--margin:#1D272F;--paper:#131B21;--spot:#74CBD2;--on-spot:#06262A;--wash:#1F4247;--ok:#86D39A;--ok-wash:#1B3724;--no:#F3A09A;--no-wash:#46211F;--warn:#F0C070;--warn-wash:#40300F}
+body{background:#8a9499}
+.m,.screen svg text,.screen h1,.screen h2{font-family:"STIX Two Text","STIX Two Math",serif}
+.screen h1{font-weight:500;font-size:38px;line-height:1.15}.screen h2{font-weight:600;font-size:24px;line-height:1.2}.screen h3{font:700 17px "PT Sans"}
+svg.dg text{fill:var(--ink)}.nm{font-size:25px}.lb{font-size:21px;paint-order:stroke;stroke:var(--paper);stroke-width:6px;stroke-linejoin:round}
+.c{fill:var(--paper);stroke:var(--ink);stroke-width:1.75}.in{fill:none}.ln{fill:none;stroke:var(--ink);stroke-width:1.75}.ah{fill:var(--ink)}
+.sel .ln,.next .ln{stroke:var(--spot);stroke-width:3.5}.sel .ah,.next .ah{fill:var(--spot)}svg.dg .sel .lb,svg.dg .next .lb{fill:var(--spot);font-weight:700}
+.selring{fill:none;stroke:var(--spot);stroke-width:2;stroke-dasharray:4 4}.here .c{fill:var(--spot);stroke:var(--spot)}svg.dg .here .nm{fill:var(--on-spot)}.here .in{stroke:var(--on-spot)}
+.small .nm{font-size:19px}.small .lb{font-size:18px}.ghost{opacity:.45}
+.hd{height:56px;display:flex;align-items:center;gap:4px;padding:0 16px 0 24px;border-bottom:1px solid var(--line)}
+.brand{font:600 21px "STIX Two Text",serif;margin-right:20px;text-decoration:none}.file{font-weight:700;white-space:nowrap}.file small{font-weight:400;color:var(--soft);font-size:14px;margin-left:10px}
+.sp{flex:1}.screen i{font-family:"STIX Two Text",serif}.soft{color:var(--soft)}
+.b{height:40px;display:inline-flex;align-items:center;gap:8px;padding:0 12px;border:1px solid transparent;background:none;border-radius:4px;font-size:15px;white-space:nowrap}
+.b.on{background:var(--ink);color:var(--paper)}.b.p{background:var(--spot);color:var(--on-spot);font-weight:700}.b.o{border-color:var(--edge)}.b:disabled{color:var(--soft);opacity:.6}
+.body{display:grid;grid-template-columns:376px 1fr;height:844px}
+.mg{background:var(--margin);padding:28px 28px 20px;overflow:hidden;display:flex;flex-direction:column}
+.def{margin:18px 0 0;font-size:20px;line-height:1.75}.def dt{float:left;width:38px;font-style:italic}.def dd{margin:0 0 0 38px}.def .up{font-style:normal}
+table.d{border-collapse:collapse;margin:14px 0 0;font:20px "STIX Two Text","STIX Two Math",serif}
+table.d th,table.d td{padding:5px 20px;text-align:center;font-weight:400;white-space:nowrap}table.d thead th{border-bottom:1.5px solid var(--ink)}table.d tbody th{border-right:1.5px solid var(--ink);text-align:right;padding-left:0}
+table.d td.s{background:var(--paper);outline:2px solid var(--spot);color:var(--spot);font-weight:700}
+.facts{margin-top:22px;font-size:15px;line-height:1.5}.facts li{display:flex;gap:8px;margin-top:6px}.facts .ico{color:var(--spot);margin-top:1px}.facts .w .ico{color:var(--warn)}
+.canvas{position:relative;overflow:hidden}
+.tools,.zoom{position:absolute;top:20px;display:flex;gap:2px;background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:4px}.tools{left:24px}.zoom{right:24px}.tools kbd{font:13px "PT Sans";opacity:.75}
+.run{position:absolute;left:24px;right:24px;bottom:16px;border-top:1.5px solid var(--ink);padding-top:14px;display:flex;align-items:center;gap:10px}
+.f{height:40px;border:1px solid var(--edge);border-radius:4px;padding:0 12px;font:21px "STIX Two Text","STIX Two Math",serif;background:var(--paper)}
+.f.bad{border:2px solid var(--no)}
+ol.conf{margin:18px -28px 0;font:20px/1 "STIX Two Text","STIX Two Math",serif}ol.conf li{display:flex;gap:12px;height:38px;align-items:center;padding:0 28px}ol.conf .t{width:22px;text-align:right}
+ol.conf .now{background:var(--spot);color:var(--on-spot);font-weight:600}ol.conf .now span:last-child:not(:nth-child(2)){font:14px "PT Sans";margin-left:auto}ol.conf .f2{color:var(--soft)}
+.stack{display:flex;align-items:flex-end;gap:14px;margin-top:auto}.cells{border:1.75px solid var(--ink);border-top:0;width:72px}.cells b{display:block;text-align:center;font:400 21px/38px "STIX Two Text";border-top:1px solid var(--ink)}.cells b:first-child{background:var(--spot);color:var(--on-spot)}
+.tape{display:flex;font:23px "STIX Two Text","STIX Two Math",serif}.tape span{width:40px;height:44px;border:1.5px solid var(--ink);margin-left:-1.5px;display:grid;place-items:center;position:relative;background:var(--paper)}.tape .r{color:var(--soft);text-decoration:line-through}.tape .h{background:var(--spot);color:var(--on-spot);font-weight:600;border-color:var(--spot)}
+.tape.tm .h:after{content:"";position:absolute;top:46px;left:50%;margin-left:-11px;border:11px solid transparent;border-bottom:14px solid var(--spot);border-top:0}
+.res{display:flex;align-items:center;gap:12px;padding:0 16px;min-height:44px;border-radius:4px;font-size:16px}.res b{font-size:19px}.res .ico{width:24px;height:24px;stroke-width:2.75}.res.ok{background:var(--ok-wash);color:var(--ok)}.res.no{background:var(--no-wash);color:var(--no)}.res.wa{background:var(--warn-wash);color:var(--warn)}.res span{color:var(--ink)}
+.msg{position:absolute;left:50%;transform:translateX(-50%);top:84px;background:var(--no-wash);border:1.5px solid var(--no);border-radius:6px;padding:14px 14px 14px 18px;display:flex;gap:14px;align-items:flex-start;width:560px}.msg .ico{color:var(--no);margin-top:2px}
+.dim{position:absolute;inset:0;background:#16202B8c;display:grid;place-items:center}.dlg{background:var(--paper);border-radius:8px;border:1px solid var(--line);display:flex;flex-direction:column;overflow:hidden}
+.dlg>header{display:flex;align-items:center;padding:18px 16px 14px 28px}.dlg>footer{display:flex;gap:10px;padding:14px 28px;border-top:1px solid var(--line);align-items:center}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);padding:0 40px}.tabs button{height:52px;border:0;background:none;padding:0 14px;border-bottom:3px solid transparent}.tabs .on{border-color:var(--spot);font-weight:700}
+.pad{padding:28px 40px}
+table.p{border-collapse:collapse;font:21px "STIX Two Text","STIX Two Math",serif}table.p td{padding:8px 10px 8px 0;border-bottom:1px solid var(--line)}table.p td:first-child{color:var(--soft);font:15px "PT Sans";width:34px}
+table.t{border-collapse:collapse;width:100%}table.t th{text-align:left;font-weight:400;color:var(--soft);font-size:14px}table.t td,table.t th{padding:9px 12px 9px 0;border-bottom:1px solid var(--line)}
+.ok-t{color:var(--ok);font-weight:700}.no-t{color:var(--no);font-weight:700}
+.st-ln{display:inline-flex;gap:6px;align-items:center}
+:focus-visible{outline:3px solid var(--spot);outline-offset:2px}

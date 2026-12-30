@@ -1,0 +1,74 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Direction A: Definition</title><link rel="stylesheet" href="shared.css">
+<style>
+:root{--ink:#16202B;--soft:#51606E;--line:#C3CDD5;--margin:#EAF0F3;--paper:#fff;--spot:#00616B;--wash:#D3E8EA;--ok:#1E6B34;--no:#A3221F}
+body{font:16px/1.45 "PT Sans",sans-serif;color:var(--ink);background:#9aa}
+.screen{background:var(--paper)}
+.m{font-family:"STIX Two Text","STIX Two Math",serif}
+svg text{font-family:"STIX Two Text","STIX Two Math",serif;fill:var(--ink)}
+.nm{font-size:25px}.lb{font-size:21px;paint-order:stroke;stroke:#fff;stroke-width:6px;stroke-linejoin:round}
+.c{fill:#fff;stroke:var(--ink);stroke-width:1.75}.in{fill:none}.ln{fill:none;stroke:var(--ink);stroke-width:1.75}.ah{fill:var(--ink)}
+.sel .ln{stroke:var(--spot);stroke-width:3}.sel .ah{fill:var(--spot)}.sel .lb{fill:var(--spot);font-weight:700}
+.selring{fill:none;stroke:var(--spot);stroke-width:2;stroke-dasharray:4 4}
+.here .c{fill:var(--spot);stroke:var(--spot)}.here .nm{fill:#fff}.here .in{stroke:#fff}
+.next .ln{stroke:var(--spot);stroke-width:3.5}.next .ah{fill:var(--spot)}.next .lb{fill:var(--spot);font-weight:700}
+header{height:56px;display:flex;align-items:center;gap:4px;padding:0 16px 0 24px;border-bottom:1px solid var(--line)}
+.brand{font:600 21px "STIX Two Text";margin-right:20px;text-decoration:none}
+.file{font-weight:700}.file small{font-weight:400;color:var(--soft);font-size:14px;margin-left:10px}
+.sp{flex:1}
+.b{height:36px;display:inline-flex;align-items:center;gap:8px;padding:0 12px;border:0;background:none;border-radius:4px;font-size:15px}
+.b.on{background:var(--ink);color:#fff}.b.p{background:var(--spot);color:#fff;font-weight:700}.b.o{border:1px solid var(--soft)}
+.body{display:grid;grid-template-columns:376px 1fr;height:844px}
+aside{background:var(--margin);padding:28px 28px 20px;overflow:hidden;display:flex;flex-direction:column}
+aside h2{font:600 24px/1.2 "STIX Two Text"}
+.def{margin-top:18px;font-size:20px;line-height:1.75}
+.def dt{float:left;width:38px;font-style:italic}.def dd{margin:0 0 0 38px}
+table.d{border-collapse:collapse;margin:14px 0 0;font:20px "STIX Two Text"}
+table.d th,table.d td{padding:5px 22px;text-align:center;font-weight:400}
+table.d thead th{border-bottom:1.5px solid var(--ink)}table.d tbody th{border-right:1.5px solid var(--ink);text-align:right;padding-left:0;white-space:nowrap}
+table.d td.s{background:#fff;outline:2px solid var(--spot);color:var(--spot);font-weight:700}
+.facts{margin-top:22px;font-size:15px;line-height:1.5}.facts li{display:flex;gap:8px;margin-top:6px}.facts .ico{color:var(--spot);margin-top:1px}
+.canvas{position:relative}
+.tools{position:absolute;left:24px;top:20px;display:flex;gap:2px;background:#fff;border:1px solid var(--line);border-radius:6px;padding:4px}
+.tools kbd{font:13px "PT Sans";opacity:.7}
+.run{position:absolute;left:24px;right:24px;bottom:20px;border-top:1.5px solid var(--ink);padding-top:14px;display:flex;align-items:center;gap:10px}
+.run label{font-size:16px}.run input{height:40px;width:300px;border:1px solid var(--soft);border-radius:4px;padding:0 12px;font:21px "STIX Two Text";background:#fff}
+.zoom{position:absolute;right:24px;top:20px;display:flex;border:1px solid var(--line);border-radius:6px;padding:4px;background:#fff}
+.edit{position:absolute;background:#fff;border:1.5px solid var(--spot);border-radius:6px;padding:14px 16px;width:264px;box-shadow:0 6px 20px #16202b22}
+.edit label{display:block;font-weight:700;font-size:15px}.edit input{width:100%;height:38px;border:1px solid var(--soft);border-radius:4px;margin:6px 0;padding:0 10px;font:20px "STIX Two Text"}
+.edit p{font-size:14px;color:var(--soft)}
+ol.conf{margin-top:18px;font:20px/1 "STIX Two Text"}ol.conf li{display:flex;gap:12px;height:40px;align-items:center;padding:0 12px 0 0}
+ol.conf .t{width:22px;text-align:right;font-family:"STIX Two Math"}ol.conf .now{background:var(--spot);color:#fff;font-weight:600;margin-left:-28px;padding-left:28px;margin-right:-28px}
+ol.conf .now span:last-child{font:14px "PT Sans";margin-left:auto;padding-right:28px}ol.conf .f{color:var(--soft)}
+.stack{display:flex;align-items:flex-end;gap:14px;margin-top:auto}.cells{border:1.75px solid var(--ink);border-top:0;width:72px}.cells b{display:block;height:38px;line-height:38px;text-align:center;font:400 21px/38px "STIX Two Text";border-top:1px solid var(--ink)}
+.cells b:first-child{background:var(--spot);color:#fff}
+.tape{display:flex;font:23px "STIX Two Text"}.tape span{width:40px;height:44px;border:1.5px solid var(--ink);margin-left:-1.5px;display:grid;place-items:center}.tape .r{color:var(--soft);text-decoration:line-through}.tape .h{background:var(--spot);color:#fff;font-weight:600;border-color:var(--spot);height:52px;margin-top:-4px}
+.start{display:grid;grid-template-columns:376px 1fr;height:844px}
+.start aside li{border-top:1px solid var(--line)}.start aside li a{display:block;padding:12px 0;text-decoration:none}.start aside li small{display:block;color:var(--soft);font-size:14px}
+.start main{padding:32px 48px;position:relative}.start h1{font:500 38px/1.15 "STIX Two Text"}.start main>p{max-width:60ch;margin-top:8px;font-size:17px;color:var(--soft)}
+.sets{position:absolute;left:36px;top:128px}.sets ellipse{fill:var(--spot);fill-opacity:.055;stroke:var(--ink);stroke-width:1.5}
+.sets .cl{font-size:20px;font-style:italic}.sets a text{font-family:"PT Sans";font-size:18px;font-weight:700;fill:var(--spot);text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
+</style>
+<section class="screen" id="start"><header><a class="brand" href="#">TuringCanvas</a><span class="sp"></span><button class="b" data-i="open">Open file</button><button class="b">Examples</button><button class="b">Help</button><button class="b">Settings</button></header>
+<div class="start"><aside><h2>Recent</h2><ul style="margin-top:14px"><li><a href="#"><b>Binary multiples of 3</b><small>Finite automaton, 3 states, edited 10 minutes ago</small></a></li><li><a href="#"><b>aⁿbⁿ</b><small>Pushdown automaton, 3 states, edited yesterday</small></a></li><li><a href="#"><b>Homework 4, exercise 2</b><small>Grammar, 6 productions, edited 14 October</small></a></li><li><a href="#"><b>Unary addition</b><small>Turing machine, 5 states, edited 9 October</small></a></li></ul><p style="margin-top:auto;font-size:14px;color:var(--soft)">Files stay in this browser. Save a copy to keep them elsewhere.</p></aside>
+<main><h1>What do you want to define?</h1><p>Each one sits in the class of languages it can describe.</p>
+<svg class="sets" width="1000" height="690" viewBox="0 0 1000 690"><ellipse cx="500" cy="345" rx="490" ry="335"/><ellipse cx="500" cy="420" rx="395" ry="235"/><ellipse cx="500" cy="495" rx="300" ry="140"/>
+<text class="cl" x="500" y="46" text-anchor="middle">Recursively enumerable languages</text><text class="cl" x="500" y="222" text-anchor="middle">Context-free languages</text><text class="cl" x="500" y="393" text-anchor="middle">Regular languages</text>
+<a href="#"><text x="330" y="118" text-anchor="middle">Turing machine</text></a><a href="#"><text x="660" y="118" text-anchor="middle">Multi-tape Turing machine</text></a>
+<a href="#"><text x="290" y="290" text-anchor="middle">Pushdown automaton</text></a><a href="#"><text x="535" y="290" text-anchor="middle">Context-free grammar</text></a><a href="#"><text x="745" y="290" text-anchor="middle">Pumping lemma</text></a>
+<a href="#"><text x="375" y="452" text-anchor="middle">Finite automaton</text></a><a href="#"><text x="620" y="452" text-anchor="middle">Regular expression</text></a><a href="#"><text x="375" y="520" text-anchor="middle">Regular grammar</text></a><a href="#"><text x="620" y="520" text-anchor="middle">Pumping lemma</text></a><text class="cl" x="0" y="622">Machines with output</text><a href="#"><text x="0" y="652">Mealy machine</text></a><a href="#"><text x="0" y="682">Moore machine</text></a></svg></main></div></section>
+
+<section class="screen" id="edit"><header><a class="brand" href="#">TuringCanvas</a><span class="file">Binary multiples of 3<small>Saved in this browser</small></span><span class="sp"></span><button class="b" data-i="undo" aria-label="Undo"></button><button class="b" data-i="redo" aria-label="Redo"></button><button class="b">File</button><button class="b">Convert</button><button class="b">Check</button><button class="b">Help</button></header>
+<div class="body"><aside><h2>Finite automaton</h2><dl class="def m"><dt>M</dt><dd>= (<i>Q</i>, Σ, <i>δ</i>, <i>q</i>₀, <i>F</i>)</dd><dt>Q</dt><dd>= {<i>q</i>₀, <i>q</i>₁, <i>q</i>₂}</dd><dt style="font-style:normal">Σ</dt><dd>= {0, 1}</dd><dt>F</dt><dd>= {<i>q</i>₀}</dd></dl>
+<table class="d"><thead><tr><th><i>δ</i></th><th>0</th><th>1</th></tr></thead><tbody><tr><th>→ * <i>q</i>₀</th><td><i>q</i>₀</td><td><i>q</i>₁</td></tr><tr><th><i>q</i>₁</th><td class="s"><i>q</i>₂</td><td><i>q</i>₀</td></tr><tr><th><i>q</i>₂</th><td><i>q</i>₁</td><td><i>q</i>₂</td></tr></tbody></table>
+<ul class="facts"><li data-i="check">Deterministic: one move for each symbol</li><li data-i="check">Complete: no missing transitions</li></ul></aside>
+<div class="canvas"><svg id="a-e" width="1064" height="844"></svg><div class="tools"><button class="b on" data-i="select">Select <kbd>V</kbd></button><button class="b" data-i="state">State <kbd>S</kbd></button><button class="b" data-i="transition">Transition <kbd>T</kbd></button><button class="b" data-i="note">Note <kbd>N</kbd></button><button class="b" data-i="trash">Delete</button></div>
+<div class="zoom"><button class="b" data-i="minus" aria-label="Zoom out"></button><button class="b">100%</button><button class="b" data-i="plus" aria-label="Zoom in"></button><button class="b" data-i="fit" aria-label="Fit to screen"></button></div>
+<div class="edit" style="left:514px;top:462px"><label for="ae">Read on <i class="q">q<sub>1</sub></i> to <i class="q">q<sub>2</sub></i></label><input id="ae" value="0"><p>Separate symbols with commas. Leave empty for ε.</p></div>
+<div class="run"><label for="ar">Input</label><input id="ar" value="110101"><button class="b p" data-i="step">Step through</button><button class="b o" data-i="play">Run</button><button class="b o" data-i="list">Test many</button></div></div></div></section>
+
+<section class="screen" id="run"><header><a class="brand" href="#">TuringCanvas</a><span class="file">aⁿbⁿ<small>Saved in this browser</small></span><span class="sp"></span><button class="b o" data-i="close">Stop and edit</button></header>
+<div class="body"><aside><h2>Computation</h2><ol class="conf m"><li><span class="t"></span><span>(<i>q</i>₀, aaabbb, Z)</span></li><li><span class="t">⊢</span><span>(<i>q</i>₀, aabbb, aZ)</span></li><li><span class="t">⊢</span><span>(<i>q</i>₀, abbb, aaZ)</span></li><li><span class="t">⊢</span><span>(<i>q</i>₀, bbb, aaaZ)</span></li><li class="now" aria-current="step"><span class="t">⊢</span><span>(<i>q</i>₁, bb, aaZ)</span><span>step 4 of 7</span></li><li class="f"><span class="t">⊢</span><span>(<i>q</i>₁, b, aZ)</span></li><li class="f"><span class="t">⊢</span><span>(<i>q</i>₁, ε, Z)</span></li><li class="f"><span class="t">⊢</span><span>(<i>q</i>₂, ε, Z)</span></li></ol>
+<div class="stack"><div class="cells m"><b>a</b><b>a</b><b>Z</b></div><p style="font-size:15px;color:var(--soft);line-height:1.5">Stack, top first.<br>The next move reads b<br>and pops a.</p></div></aside>
+<div class="canvas"><svg id="a-r" width="1064" height="844"></svg>
+<div class="run"><div class="tape m" role="img" aria-label="Input aaabbb, 4 symbols read, next symbol b"><span class="r">a</span><span class="r">a</span><span class="r">a</span><span class="r">b</span><span class="h">b</span><span>b</span></div><span class="sp"></span><button class="b" data-i="first">Start</button><button class="b o" data-i="back">Back</button><button class="b p" data-i="step">Next step</button><button class="b o" data-i="play">Play</button><button class="b">Skip to result</button></div></div></div></section>
+<script src="shared.js"></script><script>draw('#a-e',DIV3({x:240,y:370,dx:270,selEdge:'sel'}));draw('#a-r',ANBN({x:240,y:370,dx:270}))</script></html>
