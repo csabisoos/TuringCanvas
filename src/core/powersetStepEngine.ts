@@ -12,7 +12,13 @@ export interface PowersetStepState {
   initialKey: string;
   acceptingKeys: Set<string>;
   isComplete: boolean;
+  /** True when the construction stopped because it needs more than the allowed subsets. */
+  limitReached: boolean;
 }
+
+export const MAX_SUBSETS = 4096;
+export const SUBSET_LIMIT_MESSAGE =
+  'This automaton needs more than 4,096 states as a DFA. Reduce it first.';
 
 export function setKey(s: Set<string>): string {
   return [...s].sort().join('|') || '∅';
@@ -37,11 +43,6 @@ function buildCoreNFA(
     }
   }
 
-  // If alphabet is empty, provide a fallback dummy so NFA constructor doesn't throw
-  if (alphabetSet.size === 0) {
-    alphabetSet.add('a');
-  }
-
   const alphabet = Array.from(alphabetSet);
 
   const coreStates: State[] = nodes.map((n) => ({
@@ -51,7 +52,8 @@ function buildCoreNFA(
     isAccepting: n.isAccepting,
   }));
 
-  const nfa = new NFA(coreStates, new Set(alphabet));
+  // The NFA class wants at least one letter; the construction itself does not.
+  const nfa = new NFA(coreStates, new Set(alphabet.length > 0 ? alphabet : ['a']));
 
   for (const edge of edges) {
     for (const sym of edge.symbols) {
@@ -103,6 +105,7 @@ export function initPowersetStep(nodes: AutomataNode[], edges: AutomataEdge[]): 
     initialKey: startKey,
     acceptingKeys,
     isComplete: false,
+    limitReached: false,
   };
 }
 
@@ -111,75 +114,58 @@ export function expandNextStep(
   nodes: AutomataNode[],
   edges: AutomataEdge[],
 ): PowersetStepState {
-  if (state.unexpandedSubsets.length === 0) {
-    return { ...state, isComplete: true };
-  }
-
-  const { nfa, alphabet } = buildCoreNFA(nodes, edges);
-
-  const [currentKey, ...remainingUnexpanded] = state.unexpandedSubsets;
-  const currentSubset = state.discoveredSubsets.get(currentKey);
-  if (!currentSubset) {
-    return {
-      ...state,
-      unexpandedSubsets: remainingUnexpanded,
-      isComplete: remainingUnexpanded.length === 0,
-    };
-  }
-
-  const newDiscovered = new Map(state.discoveredSubsets);
-  const newAccepting = new Set(state.acceptingKeys);
-  const newTransitions = [...state.transitions];
-  const newUnexpanded = [...remainingUnexpanded];
-
-  for (const symbol of alphabet) {
-    const moved = move(nfa, currentSubset, symbol);
-    const nextSubset = nfa.getEpsilonClosure(moved);
-    const nextKey = setKey(nextSubset);
-
-    newTransitions.push({
-      fromKey: currentKey,
-      symbol,
-      toKey: nextKey,
-    });
-
-    if (!newDiscovered.has(nextKey)) {
-      newDiscovered.set(nextKey, nextSubset);
-      newUnexpanded.push(nextKey);
-
-      for (const id of nextSubset) {
-        const n = nodes.find((node) => node.id === id);
-        if (n?.isAccepting) {
-          newAccepting.add(nextKey);
-          break;
-        }
-      }
-    }
-  }
-
-  return {
-    ...state,
-    discoveredSubsets: newDiscovered,
-    unexpandedSubsets: newUnexpanded,
-    transitions: newTransitions,
-    acceptingKeys: newAccepting,
-    isComplete: newUnexpanded.length === 0,
-  };
+  const next = copyState(state);
+  expandFirst(next, buildCoreNFA(nodes, edges).nfa);
+  return next;
 }
 
+/** Runs the construction to its end, or until more than maxSubsets subsets are needed. */
 export function completePowerset(
   state: PowersetStepState,
   nodes: AutomataNode[],
   edges: AutomataEdge[],
+  maxSubsets = MAX_SUBSETS,
 ): PowersetStepState {
-  let curr = state;
-  let iterations = 0;
-  // Safety guard against infinite loops in unusual graphs
-  while (!curr.isComplete && iterations < 100) {
-    curr = expandNextStep(curr, nodes, edges);
-    iterations++;
+  const next = copyState(state);
+  const { nfa } = buildCoreNFA(nodes, edges);
+  while (!next.isComplete && next.discoveredSubsets.size <= maxSubsets) expandFirst(next, nfa);
+  next.limitReached = next.discoveredSubsets.size > maxSubsets;
+  if (next.limitReached) next.isComplete = false;
+  return next;
+}
+
+function copyState(state: PowersetStepState): PowersetStepState {
+  return {
+    ...state,
+    discoveredSubsets: new Map(state.discoveredSubsets),
+    unexpandedSubsets: [...state.unexpandedSubsets],
+    transitions: [...state.transitions],
+    acceptingKeys: new Set(state.acceptingKeys),
+  };
+}
+
+/** Adds the transitions of the first subset that has none yet. Changes `state`. */
+function expandFirst(state: PowersetStepState, nfa: NFA): void {
+  const currentKey = state.unexpandedSubsets.shift();
+  const currentSubset =
+    currentKey === undefined ? undefined : state.discoveredSubsets.get(currentKey);
+
+  if (currentKey !== undefined && currentSubset) {
+    for (const symbol of state.alphabet) {
+      const nextSubset = nfa.getEpsilonClosure(move(nfa, currentSubset, symbol));
+      const nextKey = setKey(nextSubset);
+      state.transitions.push({ fromKey: currentKey, symbol, toKey: nextKey });
+      if (state.discoveredSubsets.has(nextKey)) continue;
+
+      state.discoveredSubsets.set(nextKey, nextSubset);
+      state.unexpandedSubsets.push(nextKey);
+      if ([...nextSubset].some((id) => nfa.data.states.get(id)?.isAccepting)) {
+        state.acceptingKeys.add(nextKey);
+      }
+    }
   }
-  return curr;
+
+  state.isComplete = state.unexpandedSubsets.length === 0;
 }
 
 export function powersetToVisualGraph(state: PowersetStepState): {

@@ -26,7 +26,13 @@ export function completeDFA(
   }
 
   // Find or create trap state
-  let trapNode = nodes.find((n) => n.id === 'q_trap' || n.label === 'trap');
+  // An existing trap is used again only if it really is one.
+  let trapNode = nodes.find(
+    (n) =>
+      n.label === 'trap' &&
+      !n.isAccepting &&
+      edges.every((e) => e.source !== n.id || e.target === n.id),
+  );
   const updatedNodes = [...nodes];
 
   if (!trapNode) {
@@ -37,8 +43,10 @@ export function completeDFA(
       if (n.position.y > maxY) maxY = n.position.y;
     }
 
+    let id = 'q_trap';
+    while (nodes.some((n) => n.id === id)) id += '_';
     trapNode = {
-      id: 'q_trap',
+      id,
       position: { x: maxX + 180, y: maxY + 40 },
       label: 'trap',
       isInitial: false,
@@ -47,7 +55,7 @@ export function completeDFA(
     updatedNodes.push(trapNode);
   }
 
-  const updatedEdges = [...edges];
+  const updatedEdges = edges.map((e) => ({ ...e }));
 
   // Self-loop on trap node for all alphabet symbols
   const trapSelfLoop = updatedEdges.find(

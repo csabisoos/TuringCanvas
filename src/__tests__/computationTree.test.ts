@@ -45,12 +45,13 @@ describe('Nondeterministic Computation Tree Builder', () => {
     expect(q2Child?.status).toBe('accept');
   });
 
-  it('handles epsilon transitions without consuming input', () => {
+  // The canvas stores 'ε', the core uses ''.
+  it.each([EPSILON, 'ε'])('handles epsilon transitions (%j) without consuming input', (epsilon) => {
     const nodes: AutomataNode[] = [
       { id: 'q0', label: 'q0', isInitial: true, isAccepting: false, position: { x: 0, y: 0 } },
       { id: 'q1', label: 'q1', isInitial: false, isAccepting: true, position: { x: 100, y: 0 } },
     ];
-    const edges: AutomataEdge[] = [{ id: 'e1', source: 'q0', target: 'q1', symbols: [EPSILON] }];
+    const edges: AutomataEdge[] = [{ id: 'e1', source: 'q0', target: 'q1', symbols: [epsilon] }];
 
     const root = buildComputationTree(nodes, edges, '');
     expect(root?.children).toHaveLength(1);
@@ -58,18 +59,19 @@ describe('Nondeterministic Computation Tree Builder', () => {
     expect(root?.children[0]?.status).toBe('accept');
   });
 
-  it('safely handles epsilon-loops without infinite recursion', () => {
+  it.each([EPSILON, 'ε'])('safely handles epsilon-loops (%j)', (epsilon) => {
     const nodes: AutomataNode[] = [
       { id: 'q0', label: 'q0', isInitial: true, isAccepting: false, position: { x: 0, y: 0 } },
       { id: 'q1', label: 'q1', isInitial: false, isAccepting: false, position: { x: 100, y: 0 } },
     ];
     const edges: AutomataEdge[] = [
-      { id: 'e1', source: 'q0', target: 'q1', symbols: [EPSILON] },
-      { id: 'e2', source: 'q1', target: 'q0', symbols: [EPSILON] },
+      { id: 'e1', source: 'q0', target: 'q1', symbols: [epsilon] },
+      { id: 'e2', source: 'q1', target: 'q0', symbols: [epsilon] },
     ];
 
     // Must not throw stack overflow
     const root = buildComputationTree(nodes, edges, 'a');
-    expect(root).toBeDefined();
+    expect(root?.children[0]?.stateId).toBe('q1');
+    expect(root?.children[0]?.children[0]?.children).toEqual([]);
   });
 });

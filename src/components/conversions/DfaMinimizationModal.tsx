@@ -222,7 +222,7 @@ export const DfaMinimizationModal: React.FC = (): React.ReactElement | null => {
                           {step.map((part, pIdx) => {
                             const ids = Array.from(part);
                             const names = ids.map(
-                              (id) => nodes.find((n) => n.id === id)?.label ?? id,
+                              (id) => nodes.find((n) => n.id === id)?.label ?? 'trap state',
                             );
                             return (
                               <div

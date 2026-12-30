@@ -10,6 +10,7 @@ import {
   powersetToVisualGraph,
   initPowersetStep,
   completePowerset,
+  SUBSET_LIMIT_MESSAGE,
 } from '../../core/powersetStepEngine';
 import type { DFAData } from '../../types/automata';
 import type { AutomataNode, AutomataEdge } from '../../types/ui';
@@ -31,7 +32,10 @@ export const CompareAutomataModal: React.FC = (): React.ReactElement | null => {
   } | null>(null);
 
   // Helper to ensure an automaton is converted to a complete/clean DFAData
-  const toDFAData = (graphNodes: AutomataNode[], graphEdges: AutomataEdge[]): DFAData | null => {
+  const toDFAData = (
+    graphNodes: AutomataNode[],
+    graphEdges: AutomataEdge[],
+  ): DFAData | 'limit' | null => {
     // Attempt direct DFA parse
     const direct = DFAMinimizer.buildDFADataFromCanvas(graphNodes, graphEdges);
     if (direct.dfaData && !direct.error) {
@@ -41,6 +45,7 @@ export const CompareAutomataModal: React.FC = (): React.ReactElement | null => {
     try {
       const step0 = initPowersetStep(graphNodes, graphEdges);
       const done = completePowerset(step0, graphNodes, graphEdges);
+      if (done.limitReached) return 'limit';
       const dfaVisual = powersetToVisualGraph(done);
       const parsed = DFAMinimizer.buildDFADataFromCanvas(dfaVisual.nodes, dfaVisual.edges);
       return parsed.dfaData ?? null;
@@ -95,6 +100,10 @@ export const CompareAutomataModal: React.FC = (): React.ReactElement | null => {
         result: null,
         error: 'Secondary automaton (M2) could not be converted to DFA.',
       };
+    }
+
+    if (dfa1 === 'limit' || dfa2 === 'limit') {
+      return { result: null, error: SUBSET_LIMIT_MESSAGE };
     }
 
     try {

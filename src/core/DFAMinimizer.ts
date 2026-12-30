@@ -10,11 +10,19 @@ import type { AutomataEdge, AutomataNode } from '../types/ui';
 
 export interface MinimizationResult {
   unreachableStates: string[];
-  distinguishablePairs: Set<string>; // "qA,qB" where qA < qB
-  partitions: Set<string>[]; // Final equivalence classes
-  partitionSteps: Set<string>[][]; // History of partition refinements for visualization
+  /** "qA,qB" where qA < qB. Computed on first use: its size grows with the square of the states. */
+  readonly distinguishablePairs: Set<string>;
+  /** Final equivalence classes. If `trapAdded`, one of them contains TRAP_ID. */
+  partitions: Set<string>[];
+  /** The partition after every round, starting with accepting / not accepting. */
+  partitionSteps: Set<string>[][];
+  /** Whether missing transitions made an implicit trap state necessary. */
+  trapAdded: boolean;
   minimalDFA: DFA;
 }
+
+/** The implicit trap state. No real state has an empty id. */
+export const TRAP_ID = '';
 
 export const DFAMinimizer = {
   /**
@@ -46,10 +54,6 @@ export const DFAMinimizer = {
         }
         alphabet.add(s);
       }
-    }
-
-    if (alphabet.size === 0) {
-      return { error: 'Alphabet is empty. Please add transition symbols.' };
     }
 
     const stateMap = new Map<string, State>();
@@ -198,97 +202,23 @@ export const DFAMinimizer = {
   },
 
   /**
-   * Computes the full Distinguishable Pairs table for all reachable states.
+   * Whether each pair of reachable states can be told apart by some word.
    */
   getDistinguishableTable(dfa: DFAData): Map<string, Map<string, boolean>> {
-    const { reachable } = this.getReachableStates(dfa);
-    const reachableIds = reachable.map((s) => s.id);
-
-    // Fast transition lookup: from -> symbol -> to
-    const delta = new Map<string, Map<string, string>>();
-    for (const s of reachable) {
-      delta.set(s.id, new Map());
-    }
-    for (const t of dfa.transitions) {
-      if (delta.has(t.fromStateId)) {
-        delta.get(t.fromStateId)?.set(t.symbol, t.toStateId);
-      }
-    }
-
-    const stateMap = new Map(reachable.map((s) => [s.id, s]));
-    const distinguishable = new Set<string>();
-
-    // Step 1: Base step - pairs where one is accepting and one is not
-    for (let i = 0; i < reachableIds.length; i++) {
-      for (let j = i + 1; j < reachableIds.length; j++) {
-        const idA = reachableIds[i];
-        const idB = reachableIds[j];
-        if (!idA || !idB) continue;
-        const stateA = stateMap.get(idA);
-        const stateB = stateMap.get(idB);
-        if (!stateA || !stateB) continue;
-
-        if (stateA.isAccepting !== stateB.isAccepting) {
-          distinguishable.add(this.makePairKey(idA, idB));
-        }
-      }
-    }
-
-    // Step 2: Iterative propagation
-    let changed = true;
-    while (changed) {
-      changed = false;
-      for (let i = 0; i < reachableIds.length; i++) {
-        for (let j = i + 1; j < reachableIds.length; j++) {
-          const idA = reachableIds[i];
-          const idB = reachableIds[j];
-          if (!idA || !idB) continue;
-          const pairKey = this.makePairKey(idA, idB);
-          if (distinguishable.has(pairKey)) continue;
-
-          for (const symbol of dfa.alphabet) {
-            const nextA = delta.get(idA)?.get(symbol);
-            const nextB = delta.get(idB)?.get(symbol);
-
-            if (nextA !== nextB) {
-              if (nextA !== undefined && nextB !== undefined) {
-                const nextPairKey = this.makePairKey(nextA, nextB);
-                if (distinguishable.has(nextPairKey)) {
-                  distinguishable.add(pairKey);
-                  changed = true;
-                  break;
-                }
-              } else {
-                // One defined, one undefined
-                distinguishable.add(pairKey);
-                changed = true;
-                break;
-              }
-            }
-          }
-        }
-      }
-    }
-
-    // Format as 2D map
-    const table = new Map<string, Map<string, boolean>>();
-    for (const idA of reachableIds) {
-      const row = new Map<string, boolean>();
-      for (const idB of reachableIds) {
-        if (idA === idB) {
-          row.set(idB, false);
-        } else {
-          row.set(idB, distinguishable.has(this.makePairKey(idA, idB)));
-        }
-      }
-      table.set(idA, row);
-    }
-
-    return table;
+    const { partitions } = this.minimize(dfa);
+    const classOf = new Map(partitions.flatMap((part) => [...part].map((id) => [id, part])));
+    classOf.delete(TRAP_ID);
+    return new Map(
+      [...classOf].map(([a, classA]) => [
+        a,
+        new Map([...classOf].map(([b, classB]) => [b, classA !== classB])),
+      ]),
+    );
   },
 
   /**
-   * Minimizes a DFA using the table-filling / partition refinement algorithm.
+   * Minimizes a DFA by partition refinement (Moore). A missing transition goes to an implicit
+   * trap state, so a state from which nothing can be accepted is equivalent to "no transition".
    */
   minimize(dfa: DFAData): MinimizationResult {
     const { reachable, unreachable } = this.getReachableStates(dfa);
@@ -296,114 +226,98 @@ export const DFAMinimizer = {
       throw new Error('DFA minimization failed: no reachable states.');
     }
 
-    const table = this.getDistinguishableTable(dfa);
-    const reachableIds = reachable.map((s) => s.id);
+    const alphabet = [...dfa.alphabet];
+    const states = new Map(reachable.map((s) => [s.id, s]));
+    const delta = new Map<string, Map<string, string>>(
+      reachable.map((s) => [s.id, new Map<string, string>()]),
+    );
+    for (const t of dfa.transitions) delta.get(t.fromStateId)?.set(t.symbol, t.toStateId);
+    const target = (id: string, symbol: string): string => delta.get(id)?.get(symbol) ?? TRAP_ID;
 
-    const distinguishablePairs = new Set<string>();
-    for (let i = 0; i < reachableIds.length; i++) {
-      for (let j = i + 1; j < reachableIds.length; j++) {
-        const idA = reachableIds[i];
-        const idB = reachableIds[j];
-        if (!idA || !idB) continue;
-        if (table.get(idA)?.get(idB) === true) {
-          distinguishablePairs.add(this.makePairKey(idA, idB));
-        }
+    const trapAdded = [...delta.values()].some((row) => row.size < alphabet.length);
+    const ids = trapAdded ? [...states.keys(), TRAP_ID] : [...states.keys()];
+
+    /** Groups states with the same key; groups keep the order of their first state. */
+    const group = (keyOf: (id: string) => string): Set<string>[] => {
+      const groups = new Map<string, Set<string>>();
+      for (const id of ids) {
+        const key = keyOf(id);
+        const members = groups.get(key);
+        if (members) members.add(id);
+        else groups.set(key, new Set([id]));
+      }
+      return [...groups.values()];
+    };
+
+    let partitions = group((id) => String(states.get(id)?.isAccepting ?? false));
+    const partitionSteps = [partitions];
+    for (;;) {
+      const indexOf = new Map(partitions.flatMap((part, i) => [...part].map((id) => [id, i])));
+      const refined = group((id) =>
+        [id, ...alphabet.map((symbol) => target(id, symbol))]
+          .map((member) => indexOf.get(member))
+          .join(),
+      );
+      if (refined.length === partitions.length) break;
+      partitions = refined;
+      partitionSteps.push(partitions);
+    }
+
+    // The class of the trap is only shown when it is where the machine starts.
+    const shown = partitions.filter(
+      (part) => !part.has(TRAP_ID) || [...part].some((id) => states.get(id)?.isInitial),
+    );
+    const minimalId = new Map(
+      shown.flatMap((part, i) => [...part].map((id) => [id, `q_min_${i.toString()}`])),
+    );
+    const minimalStates: State[] = shown.map((part, i) => {
+      const members = [...part].flatMap((id) => states.get(id) ?? []);
+      return {
+        id: `q_min_${i.toString()}`,
+        name: `{${members.map((s) => s.name).join(',')}}`,
+        isInitial: members.some((s) => s.isInitial),
+        isAccepting: members.some((s) => s.isAccepting),
+      };
+    });
+
+    // The DFA class wants at least one letter; without transitions the letter does not matter.
+    const minimalDFA = new DFA(minimalStates, alphabet.length > 0 ? dfa.alphabet : new Set(['a']));
+    for (const part of shown) {
+      const [member] = part;
+      const from = minimalId.get(member);
+      // The initial class stays without transitions if it can never accept.
+      if (from === undefined || part.has(TRAP_ID)) continue;
+      for (const symbol of alphabet) {
+        const to = minimalId.get(target(member, symbol));
+        if (to !== undefined) minimalDFA.addTransition(from, to, symbol);
       }
     }
 
-    // Partition refinement history tracking:
-    // Initial partition: Non-accepting vs Accepting
-    const nonAccepting = new Set<string>();
-    const accepting = new Set<string>();
-    for (const s of reachable) {
-      if (s.isAccepting) {
-        accepting.add(s.id);
-      } else {
-        nonAccepting.add(s.id);
-      }
-    }
-
-    const initialPartition: Set<string>[] = [];
-    if (nonAccepting.size > 0) initialPartition.push(nonAccepting);
-    if (accepting.size > 0) initialPartition.push(accepting);
-
-    // Group into final equivalence classes
-    const partitions: Set<string>[] = [];
-    for (const stateId of reachableIds) {
-      let placed = false;
-      for (const part of partitions) {
-        // Pick an existing representative from part
-        const rep = Array.from(part)[0];
-        if (rep && table.get(stateId)?.get(rep) === false) {
-          part.add(stateId);
-          placed = true;
-          break;
-        }
-      }
-      if (!placed) {
-        partitions.push(new Set([stateId]));
-      }
-    }
-
-    const partitionSteps: Set<string>[][] = [initialPartition, partitions];
-
-    // Build the minimal DFA
-    const stateMap = new Map(reachable.map((s) => [s.id, s]));
-    const minimalStates: State[] = [];
-    const partitionOf = new Map<string, string>(); // stateId -> minimalStateId
-
-    let partitionIndex = 0;
-    for (const part of partitions) {
-      const memberIds = Array.from(part).sort();
-      const minId = `q_min_${partitionIndex.toString()}`;
-      partitionIndex++;
-
-      const isInitial = memberIds.some((id) => stateMap.get(id)?.isInitial);
-      const isAccepting = memberIds.some((id) => stateMap.get(id)?.isAccepting);
-      const name = `{${memberIds.join(',')}}`;
-
-      for (const id of memberIds) {
-        partitionOf.set(id, minId);
-      }
-
-      minimalStates.push({
-        id: minId,
-        name,
-        isInitial,
-        isAccepting,
-      });
-    }
-
-    const minimalDFA = new DFA(minimalStates, dfa.alphabet);
-
-    // Add transitions for the minimal DFA
-    const addedTransitions = new Set<string>();
-    for (const part of partitions) {
-      const rep = Array.from(part)[0];
-      if (!rep) continue;
-      const fromMinId = partitionOf.get(rep);
-      if (!fromMinId) continue;
-
-      for (const t of dfa.transitions) {
-        if (t.fromStateId === rep) {
-          const toMinId = partitionOf.get(t.toStateId);
-          if (toMinId) {
-            const key = `${fromMinId}-${t.symbol}-${toMinId}`;
-            if (!addedTransitions.has(key)) {
-              minimalDFA.addTransition(fromMinId, toMinId, t.symbol);
-              addedTransitions.add(key);
-            }
-          }
-        }
-      }
-    }
-
+    let pairs: Set<string> | null = null;
     return {
       unreachableStates: unreachable,
-      distinguishablePairs,
+      get distinguishablePairs(): Set<string> {
+        pairs ??= pairsApart(partitions);
+        return pairs;
+      },
       partitions,
       partitionSteps,
       minimalDFA,
+      trapAdded,
     };
   },
 };
+
+function pairsApart(partitions: Set<string>[]): Set<string> {
+  const pairs = new Set<string>();
+  for (const [i, first] of partitions.entries()) {
+    for (const second of partitions.slice(i + 1)) {
+      for (const a of first) {
+        for (const b of second) {
+          if (a !== TRAP_ID && b !== TRAP_ID) pairs.add(DFAMinimizer.makePairKey(a, b));
+        }
+      }
+    }
+  }
+  return pairs;
+}

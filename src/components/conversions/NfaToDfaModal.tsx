@@ -5,6 +5,7 @@ import {
   expandNextStep,
   completePowerset,
   powersetToVisualGraph,
+  SUBSET_LIMIT_MESSAGE,
   type PowersetStepState,
 } from '../../core/powersetStepEngine';
 
@@ -74,6 +75,10 @@ export function NfaToDfaModal(): ReactElement | null {
   function handleApply(): void {
     if (!stepState) return;
     const finalState = stepState.isComplete ? stepState : completePowerset(stepState, nodes, edges);
+    if (finalState.limitReached) {
+      setOverrideState(finalState);
+      return;
+    }
     const graph = powersetToVisualGraph(finalState);
     setOverrideState(null);
     applyConvertedDFA(graph.nodes, graph.edges);
@@ -129,13 +134,18 @@ export function NfaToDfaModal(): ReactElement | null {
           <div className="p-6 text-center text-red-400 text-sm">⚠ {initError}</div>
         ) : stepState ? (
           <>
+            {stepState.limitReached && (
+              <p role="alert" className="px-5 py-3 bg-red-950 text-red-200 text-sm">
+                {SUBSET_LIMIT_MESSAGE}
+              </p>
+            )}
             {/* Toolbar */}
             <div className="px-5 py-3 bg-gray-950/60 border-b border-gray-800 flex flex-wrap items-center justify-between gap-3 text-xs">
               <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={handleNextStep}
-                  disabled={stepState.isComplete}
+                  disabled={stepState.isComplete || stepState.limitReached}
                   className="px-3 py-1.5 rounded-md bg-indigo-600 text-white font-medium hover:bg-indigo-500 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
                 >
                   Step (Expand Next)
@@ -143,7 +153,7 @@ export function NfaToDfaModal(): ReactElement | null {
                 <button
                   type="button"
                   onClick={handleCompleteAll}
-                  disabled={stepState.isComplete}
+                  disabled={stepState.isComplete || stepState.limitReached}
                   className="px-3 py-1.5 rounded-md bg-gray-800 text-gray-200 font-medium hover:bg-gray-700 hover:text-white disabled:opacity-40 transition-colors cursor-pointer"
                 >
                   Complete All
@@ -251,7 +261,8 @@ export function NfaToDfaModal(): ReactElement | null {
               <button
                 type="button"
                 onClick={handleApply}
-                className="px-4 py-2 rounded-md bg-indigo-600 text-white font-medium text-xs hover:bg-indigo-500 transition-colors shadow-sm cursor-pointer"
+                disabled={stepState.limitReached}
+                className="px-4 py-2 rounded-md bg-indigo-600 text-white font-medium text-xs hover:bg-indigo-500 disabled:opacity-40 transition-colors shadow-sm cursor-pointer"
               >
                 Apply to Canvas
               </button>

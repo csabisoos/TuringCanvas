@@ -37,7 +37,7 @@ export function buildComputationTree(
       transitions.push({
         source: edge.source,
         target: edge.target,
-        symbol: sym,
+        symbol: sym === 'ε' ? EPSILON : sym,
       });
     }
   }
