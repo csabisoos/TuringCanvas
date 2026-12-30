@@ -1,6 +1,6 @@
 import { useState, useMemo, type ReactElement } from 'react';
 import { useAutomataStore } from '../../store/useAutomataStore';
-import { Grammar } from '../../core/grammar/Grammar';
+import { Grammar, parseGrammar } from '../../core/grammar/Grammar';
 import { GrammarTransformWizard } from '../grammar/GrammarTransformWizard';
 import { CYKTableView } from '../grammar/CYKTableView';
 import { LL1ParserView } from '../grammar/LL1ParserView';
@@ -52,33 +52,10 @@ export function GrammarEditorView(): ReactElement {
   const [isWizardOpen, setIsWizardOpen] = useState(false);
 
   // Parse grammar live
-  const { grammar, parseError } = useMemo(() => {
-    try {
-      const g = Grammar.fromString(rulesText, 'S');
-      return { grammar: g, parseError: null };
-    } catch (err: unknown) {
-      return {
-        grammar: null,
-        parseError: err instanceof Error ? err.message : 'Syntax error in grammar rules.',
-      };
-    }
-  }, [rulesText]);
+  const { grammar, errors } = useMemo(() => parseGrammar(rulesText, 'S'), [rulesText]);
+  const grammarData = useMemo(() => grammar.getData(), [grammar]);
 
-  const grammarData: GrammarData = useMemo(() => {
-    return (
-      grammar?.getData() ?? {
-        variables: new Set(['S']),
-        terminals: new Set(),
-        startVariable: 'S',
-        productions: [],
-      }
-    );
-  }, [grammar]);
-
-  const chomskyType = useMemo(() => {
-    if (!grammar) return null;
-    return grammar.classifyChomsky();
-  }, [grammar]);
+  const chomskyType = useMemo(() => grammar.classifyChomsky(), [grammar]);
 
   const chomskyBadge = {
     3: {
@@ -94,7 +71,7 @@ export function GrammarEditorView(): ReactElement {
       color: 'bg-amber-950 text-amber-300 border-amber-700',
     },
     0: { label: 'Type 0: Unrestricted Grammar', color: 'bg-red-950 text-red-300 border-red-700' },
-  }[chomskyType ?? 2];
+  }[chomskyType];
 
   function handleApplyTransformed(newGrammar: GrammarData): void {
     setRulesText(new Grammar(newGrammar).toString());
@@ -125,7 +102,7 @@ export function GrammarEditorView(): ReactElement {
           <span
             className={`px-2.5 py-1 rounded-full text-xs font-semibold border ${chomskyBadge.color}`}
           >
-            {chomskyBadge.label}
+            {errors.length > 0 ? 'Not a complete grammar' : chomskyBadge.label}
           </span>
           <button
             onClick={() => {
@@ -214,10 +191,15 @@ export function GrammarEditorView(): ReactElement {
                 className="w-full p-4 bg-gray-900 border border-gray-800 rounded-xl font-mono text-sm text-gray-100 placeholder-gray-600 focus:outline-none focus:ring-2 focus:ring-indigo-500 shadow-inner"
                 placeholder="S -> a S b | ε&#10;A -> c A | d"
               />
-              {parseError && (
-                <div className="text-xs text-red-400 bg-red-950/40 p-2.5 rounded-lg border border-red-800">
-                  ⚠ {parseError}
-                </div>
+              {errors.length > 0 && (
+                <ul
+                  role="alert"
+                  className="text-sm text-red-300 bg-red-950/40 p-2.5 rounded-lg border border-red-800"
+                >
+                  {errors.map((error) => (
+                    <li key={error.line}>{error.message}</li>
+                  ))}
+                </ul>
               )}
             </div>
 

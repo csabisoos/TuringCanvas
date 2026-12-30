@@ -10,6 +10,7 @@
  */
 
 import type { GrammarData, ProductionRule } from '../../types/grammar';
+import { freshName } from './Grammar';
 
 /**
  * Removes lambda/epsilon productions (A -> ε).
@@ -98,7 +99,7 @@ export function removeLambdaProductions(g: GrammarData): GrammarData {
   if (nullable.has(startVariable)) {
     const startAppearsOnRhs = newProductions.some((p) => p.rhs.includes(startVariable));
     if (startAppearsOnRhs) {
-      finalStart = `${startVariable}0`;
+      finalStart = freshName(`${startVariable}0`, new Set([...variables, ...terminals]));
       newVariables.add(finalStart);
       addRule(finalStart, [startVariable]);
       addRule(finalStart, ['ε']);
@@ -259,7 +260,11 @@ export function convertToCNF(g: GrammarData): GrammarData {
   const { terminals, startVariable } = g3;
   const newVariables = new Set(g3.variables);
   const terminalVarMap = new Map<string, string>();
-  let termVarIdx = 1;
+  const newVariable = (base: string): string => {
+    const name = freshName(base, new Set([...newVariables, ...terminals]));
+    newVariables.add(name);
+    return name;
+  };
 
   // Step 1: For rules with length >= 2, replace terminals with T_a
   const intermediateProductions: { lhs: string; rhs: string[] }[] = [];
@@ -275,9 +280,8 @@ export function convertToCNF(g: GrammarData): GrammarData {
       if (terminals.has(sym)) {
         let tvar = terminalVarMap.get(sym);
         if (!tvar) {
-          tvar = `T_${sym}_${String(termVarIdx++)}`;
+          tvar = newVariable(`T_${sym}`);
           terminalVarMap.set(sym, tvar);
-          newVariables.add(tvar);
         }
         newRhs.push(tvar);
       } else {
@@ -294,7 +298,6 @@ export function convertToCNF(g: GrammarData): GrammarData {
 
   // Step 2: Break rules of length > 2 into binary cascades
   const finalProductions: ProductionRule[] = [];
-  let cascadeIdx = 1;
   let ruleIdx = 1;
 
   for (const p of intermediateProductions) {
@@ -310,8 +313,7 @@ export function convertToCNF(g: GrammarData): GrammarData {
     // Cascade: A -> B1 C1, C1 -> B2 C2, ..., C_{k-2} -> B_{k-1} B_k
     let currentLhs = p.lhs;
     for (let i = 0; i < p.rhs.length - 2; i++) {
-      const nextVar = `C_${String(cascadeIdx++)}`;
-      newVariables.add(nextVar);
+      const nextVar = newVariable('C');
       finalProductions.push({
         id: `cnf_${String(ruleIdx++)}`,
         lhs: currentLhs,

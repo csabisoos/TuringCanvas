@@ -5,6 +5,138 @@
 
 import type { ChomskyHierarchyType, GrammarData, ProductionRule } from '../../types/grammar';
 
+export interface GrammarError {
+  /** Counts from 1. */
+  line: number;
+  message: string;
+}
+
+const ARROW = /-->|->|→|::=/;
+const UPPER_CASE_NAME = /^[A-Z](?:[0-9A-Z_]*|_\S_\d+)$/;
+/** A name such as [p,A,q], made when a pushdown automaton becomes a grammar. */
+const TRIPLE = String.raw`\[[^[\],]+(?:,[^[\],]+){2}\](?:_\d+)?`;
+/** One symbol of an alternative without spaces: a triple, C_1, T_a_1, or one character. */
+const COMPACT = String.raw`${TRIPLE}|[A-Z]_[^\s_]_\d+|[A-Z]_\d+|\S`;
+const IS_TRIPLE = new RegExp(`^${TRIPLE}$`);
+/** Left sides that are one symbol: X, E', S0, C_1, T_a_1 … */
+const ONE_SYMBOL = /^(?:\S|[A-Z][0-9_']+|[A-Z]_\S+)$/u;
+/** … and, in a grammar written with spaces, words such as Expr or term. */
+const WORD = /^(?:[A-Z][\w']*|[a-z][a-z0-9_']*)$/;
+const EMPTY = new Set(['', 'ε', 'λ', 'lambda', 'epsilon']);
+
+/** Reads symbols: the parts between spaces, or known names and single characters. */
+function readSymbols(text: string, names: Iterable<string>): string[] {
+  if (/\s/.test(text)) return text.split(/\s+/);
+  const known = [...names]
+    .filter((name) => name.length > 1)
+    .sort((a, b) => b.length - a.length)
+    .map(escapeRegExp);
+  return text.match(new RegExp([...known, COMPACT].join('|'), 'gu')) ?? [];
+}
+
+/** Splits an input word into terminals, longest first; unknown characters stay single. */
+export function readWord(word: string, terminals: Iterable<string>): string[] {
+  const known = [...terminals].sort((a, b) => b.length - a.length).map(escapeRegExp);
+  return word.match(new RegExp([...known, '\\S'].join('|'), 'gu')) ?? [];
+}
+
+/** Room for every parse of a word of this length, but an end for a run in circles. */
+export function parseStepLimit(tokens: number): number {
+  return 1000 + 50 * tokens;
+}
+
+function escapeRegExp(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+/** `base`, or the first of base_1, base_2, … that is not used. */
+export function freshName(base: string, used: ReadonlySet<string>): string {
+  let name = base;
+  for (let i = 1; used.has(name); i++) name = `${base}_${i.toString()}`;
+  return name;
+}
+
+/**
+ * Reads one rule per line. Lines that are no rules are reported and left out.
+ * Starts with `defaultStart` if it has a rule, otherwise with the first left side.
+ */
+export function parseGrammar(
+  text: string,
+  defaultStart?: string,
+): { grammar: Grammar; errors: GrammarError[] } {
+  const errors: GrammarError[] = [];
+  const rules: { lhs: string; alternatives: string[] }[] = [];
+
+  for (const [index, raw] of text.split(/\r?\n/).entries()) {
+    const line = raw.trim();
+    if (line === '' || line.startsWith('#') || line.startsWith('//')) continue;
+    const number = index + 1;
+    const arrow = ARROW.exec(line);
+    const lhs = arrow ? line.slice(0, arrow.index).trim() : '';
+    if (!arrow || lhs === '') {
+      const problem = arrow ? 'nothing before the arrow' : 'no arrow';
+      errors.push({
+        line: number,
+        message: `Line ${number.toString()} has ${problem}. Write a rule like S -> aS | b.`,
+      });
+      continue;
+    }
+    const right = line.slice(arrow.index + arrow[0].length);
+    rules.push({ lhs, alternatives: right.split('|').map((part) => part.trim()) });
+  }
+
+  const alternatives = rules.flatMap((rule) => rule.alternatives);
+  const withSpaces = alternatives.filter((alternative) => /\s/.test(alternative));
+  const isSpaced = withSpaces.length > 0;
+  const variables = new Set(
+    rules
+      .map((rule) => rule.lhs)
+      .filter((lhs) => ONE_SYMBOL.test(lhs) || IS_TRIPLE.test(lhs) || (isSpaced && WORD.test(lhs))),
+  );
+  const known = new Set([
+    ...variables,
+    ...withSpaces.flatMap((alternative) => alternative.split(/\s+/)),
+    ...alternatives.filter((alternative) => alternative.length === 1),
+  ]);
+
+  const readAlternative = (alternative: string): string[] => {
+    if (EMPTY.has(alternative.toLowerCase())) return ['ε'];
+    // `F -> ( E ) | id`: a word is one symbol if the grammar is written with spaces and
+    // knows none of its letters. In `S -> a S b | ab` it knows a and b.
+    const isWord =
+      isSpaced &&
+      /^[a-z]\w+$/.test(alternative) &&
+      (known.has(alternative) || !Array.from(alternative).some((letter) => known.has(letter)));
+    const symbols = isWord ? [alternative] : readSymbols(alternative, variables);
+    const kept = symbols.filter((symbol) => !EMPTY.has(symbol.toLowerCase()));
+    return kept.length > 0 ? kept : ['ε'];
+  };
+
+  const productions: ProductionRule[] = rules
+    .flatMap(({ lhs, alternatives: own }) =>
+      own.map((alternative) => ({ lhs, rhs: readAlternative(alternative) })),
+    )
+    .map((rule, i) => ({ id: `p_${(i + 1).toString()}`, ...rule }));
+
+  const terminals = new Set<string>();
+  for (const symbol of productions.flatMap((p) => p.rhs)) {
+    if (symbol === 'ε' || variables.has(symbol)) continue;
+    if (UPPER_CASE_NAME.test(symbol) || IS_TRIPLE.test(symbol)) variables.add(symbol);
+    else terminals.add(symbol);
+  }
+
+  const hasDefault = productions.some((p) => p.lhs === defaultStart);
+  const startVariable =
+    defaultStart !== undefined && (hasDefault || productions.length === 0)
+      ? defaultStart
+      : (productions.find((p) => variables.has(p.lhs))?.lhs ?? 'S');
+
+  return {
+    grammar: new Grammar({ variables, terminals, startVariable, productions }),
+    errors,
+  };
+}
+
 export class Grammar {
   private data: GrammarData;
 
@@ -16,95 +148,11 @@ export class Grammar {
     return this.data;
   }
 
-  /**
-   * Parses a multiline string representation of a grammar into a Grammar instance.
-   * e.g.:
-   *   S -> a S b | ε
-   *   A -> c A | d
-   */
+  /** Like `parseGrammar`, but throws the first error. */
   public static fromString(text: string, defaultStartVar = 'S'): Grammar {
-    const lines = text
-      .split('\n')
-      .map((l) => l.trim())
-      .filter((l) => l.length > 0 && !l.startsWith('#') && !l.startsWith('//'));
-
-    const variables = new Set<string>();
-    const terminals = new Set<string>();
-    const productions: ProductionRule[] = [];
-    let startVar = defaultStartVar;
-    let ruleIdx = 1;
-
-    for (const line of lines) {
-      // Find arrow: ->, →, or -->
-      const arrowMatch = /(-->|->|→)/.exec(line);
-      if (!arrowMatch) continue;
-
-      const arrow = arrowMatch[0];
-      const arrowIndex = line.indexOf(arrow);
-      const lhs = line.slice(0, arrowIndex).trim();
-      const rhsPart = line.slice(arrowIndex + arrow.length).trim();
-
-      if (!lhs) continue;
-      variables.add(lhs);
-      if (productions.length === 0 && !defaultStartVar) {
-        startVar = lhs;
-      }
-
-      // Split RHS by |
-      const alternates = rhsPart
-        .split('|')
-        .map((alt) => alt.trim())
-        .filter(Boolean);
-
-      // Check if RHS uses space-separated tokens
-      const useSpaces = rhsPart.includes(' ');
-
-      for (const alt of alternates) {
-        // Parse RHS symbols
-        let rhsTokens: string[];
-        if (
-          alt === 'ε' ||
-          alt === '^' ||
-          alt.toLowerCase() === 'lambda' ||
-          alt.toLowerCase() === 'epsilon'
-        ) {
-          rhsTokens = ['ε'];
-        } else if (useSpaces) {
-          // Space-separated tokens across the line
-          rhsTokens = alt.split(/\s+/).filter(Boolean);
-        } else {
-          // Character-by-character tokens
-          rhsTokens = alt.split('');
-        }
-
-        // Classify tokens as variables (uppercase or multi-char starting with uppercase) or terminals
-        for (const tok of rhsTokens) {
-          if (tok === 'ε') continue;
-          if (/^[A-Z][0-9A-Z_]*$/.test(tok)) {
-            variables.add(tok);
-          } else {
-            terminals.add(tok);
-          }
-        }
-
-        productions.push({
-          id: `p_${String(ruleIdx++)}`,
-          lhs,
-          rhs: rhsTokens,
-        });
-      }
-    }
-
-    if (!variables.has(startVar) && productions.length > 0) {
-      startVar = productions[0].lhs;
-    }
-
-    return new Grammar({
-      variables,
-      terminals,
-      startVariable: startVar,
-      productions,
-    });
+    const { grammar, errors } = parseGrammar(text, defaultStartVar);
+    if (errors.length > 0) throw new Error(errors[0].message);
+    return grammar;
   }
 
   /**
@@ -115,19 +163,18 @@ export class Grammar {
    * 0 = Unrestricted
    */
   public classifyChomsky(): ChomskyHierarchyType {
-    const { variables, terminals, productions } = this.data;
+    const { variables, terminals, productions, startVariable } = this.data;
 
-    // Check if every rule has a single variable on LHS
-    const isContextFree = productions.every((p) => variables.has(p.lhs) && !p.lhs.includes(' '));
+    const isContextFree = productions.every((p) => variables.has(p.lhs));
 
     if (!isContextFree) {
-      // Check for Context-Sensitive (|LHS| <= |RHS|)
-      const isContextSensitive = productions.every((p) => {
-        if (p.rhs.length === 1 && p.rhs[0] === 'ε') {
-          return p.lhs === this.data.startVariable;
-        }
-        return p.lhs.length <= p.rhs.length;
-      });
+      const names = [...variables];
+      // S -> ε is allowed only if S is on no right side.
+      const isContextSensitive = productions.every((p) =>
+        p.rhs[0] === 'ε'
+          ? p.lhs === startVariable && !productions.some((q) => q.rhs.includes(startVariable))
+          : readSymbols(p.lhs, names).length <= p.rhs.length,
+      );
       return isContextSensitive ? 1 : 0;
     }
 
