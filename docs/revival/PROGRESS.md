@@ -109,3 +109,9 @@ Fresh run: format, lint (0 errors), types, 361 unit tests, build, 20 browser tes
 - Evidence: 53 tests failed first, among them every row of the plan's table and a round trip of 200 seeded sets of labels per kind.
 - Decision: empty parts between or after commas are ignored (`0, 1,` is two symbols, not an extra ε). ε next to other symbols has to be written out.
 - Decision: two messages the plan does not list. `0 1` in a finite automaton gets "Separate symbols with commas, for example 0, 1."; `ab` in a Mealy or Moore machine gets "A transition reads one letter, but "ab" has 2.", because the document type allows one letter only.
+
+### Task 2: Editing functions: done
+
+- Evidence: the new modules' tests failed first (import missing), and the two spring-layout tests of the plan failed against the old code (28 px between two states, a different result each time). Invariants hold after 500 random edits for each of the five kinds; input documents are frozen in these tests.
+- Decision: `connect` takes an optional id, so that opening an old file keeps the ids of its transitions.
+- Found on the way and fixed: the circular layout put `q10` before `q2`.

@@ -6,6 +6,7 @@ import {
   autoLayout,
 } from '../core/layout/graphLayout';
 import type { AutomataNode, AutomataEdge } from '../types/ui';
+import { rng } from './helpers/random';
 
 describe('Graph Auto-Layout Algorithms', () => {
   const sampleNodes: AutomataNode[] = [
@@ -89,6 +90,65 @@ describe('Graph Auto-Layout Algorithms', () => {
       );
       expect(posKeys.size).toBe(3);
     });
+  });
+
+  describe('spring layout', () => {
+    const closest = (nodes: AutomataNode[]): number => {
+      let distance = Infinity;
+      nodes.forEach((a, i) => {
+        for (const b of nodes.slice(i + 1)) {
+          const gap = Math.hypot(a.position.x - b.position.x, a.position.y - b.position.y);
+          distance = Math.min(distance, gap);
+        }
+      });
+      return distance;
+    };
+
+    const randomGraph = (
+      size: number,
+      seed: number,
+    ): { nodes: AutomataNode[]; edges: AutomataEdge[] } => {
+      const next = rng(seed);
+      const any = (): string => `s${String(Math.floor(next() * size))}`;
+      return {
+        nodes: Array.from({ length: size }, (_, i) => ({
+          ...sampleNodes[1],
+          id: `s${String(i)}`,
+          position: { x: next() * 800, y: next() * 500 },
+        })),
+        edges: Array.from({ length: size * 2 }, (_, i) => ({
+          id: `e${String(i)}`,
+          source: any(),
+          target: any(),
+          symbols: ['a'],
+        })),
+      };
+    };
+
+    it('spring layout puts no two states closer than 90 px at 30 and 60 states', () => {
+      for (const size of [2, 30, 60]) {
+        for (let seed = 1; seed <= 5; seed++) {
+          const { nodes, edges } = randomGraph(size, seed);
+          expect(closest(applyForceLayout(nodes, edges))).toBeGreaterThanOrEqual(90);
+          const onOneSpot = nodes.map((n) => ({ ...n, position: { x: 0, y: 0 } }));
+          expect(closest(applyForceLayout(onOneSpot, edges))).toBeGreaterThanOrEqual(90);
+        }
+      }
+    });
+
+    it('gives the same result twice', () => {
+      const { nodes, edges } = randomGraph(30, 1);
+      expect(applyForceLayout(nodes, edges)).toEqual(applyForceLayout(nodes, edges));
+    });
+  });
+
+  it('puts q10 after q2 on the circle', () => {
+    const nodes = Array.from({ length: 11 }, (_, i) => ({
+      ...sampleNodes[1],
+      id: `s${String(10 - i)}`,
+      isInitial: false,
+    }));
+    expect(applyCircularLayout(nodes).map((n) => n.id)[2]).toBe('s2');
   });
 
   describe('autoLayout unified dispatcher', () => {

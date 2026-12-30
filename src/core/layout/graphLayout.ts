@@ -12,7 +12,7 @@ export function applyCircularLayout(nodes: AutomataNode[]): AutomataNode[] {
   const sorted = [...nodes].sort((a, b) => {
     if (a.isInitial) return -1;
     if (b.isInitial) return 1;
-    return a.id.localeCompare(b.id);
+    return a.id.localeCompare(b.id, 'en', { numeric: true });
   });
 
   const count = sorted.length;
@@ -112,6 +112,34 @@ export function applyHierarchicalLayout(
   return result;
 }
 
+/** No two states end up closer than this. */
+const MIN_DISTANCE = 90;
+
+/** Moves states that are too close apart, half of the missing distance each. */
+function separate(positions: { x: number; y: number }[]): void {
+  // shortcut: at most 2,000 rounds, which settles 60 states with room to spare; lay out larger
+  // graphs in layers if that is ever too little.
+  for (let round = 0, moved = true; moved && round < 2000; round++) {
+    moved = false;
+    positions.forEach((a, i) => {
+      for (const b of positions.slice(i + 1)) {
+        const dx = a.x - b.x;
+        const dy = a.y - b.y;
+        const distance = Math.hypot(dx, dy);
+        // One more pixel each, because positions are rounded afterwards.
+        if (distance >= MIN_DISTANCE + 2) continue;
+        const push = (MIN_DISTANCE + 3 - distance) / 2;
+        const [ux, uy] = distance > 0 ? [dx / distance, dy / distance] : [1, 0];
+        a.x += ux * push;
+        a.y += uy * push;
+        b.x -= ux * push;
+        b.y -= uy * push;
+        moved = true;
+      }
+    });
+  }
+}
+
 export function applyForceLayout(
   nodes: AutomataNode[],
   edges: AutomataEdge[],
@@ -133,7 +161,12 @@ export function applyForceLayout(
       px = 100 + (idx % 5) * 80;
       py = 100 + Math.floor(idx / 5) * 80;
     }
-    posMap.set(n.id, { x: px + (Math.random() - 0.5) * 5, y: py + (Math.random() - 0.5) * 5 });
+    // A small spiral takes states apart that lie on one spot, the same way every time.
+    const radius = 2 * Math.sqrt(idx);
+    posMap.set(n.id, {
+      x: px + radius * Math.cos(idx * 2.4),
+      y: py + radius * Math.sin(idx * 2.4),
+    });
   });
 
   let temp = width / 10;
@@ -158,9 +191,9 @@ export function applyForceLayout(
         let dy = posU.y - posV.y;
         let dist = Math.sqrt(dx * dx + dy * dy);
         if (dist < 1) {
-          dx = Math.random() - 0.5;
-          dy = Math.random() - 0.5;
-          dist = Math.sqrt(dx * dx + dy * dy);
+          dx = 1;
+          dy = 0;
+          dist = 1;
         }
 
         const force = (k * k) / dist;
@@ -214,6 +247,8 @@ export function applyForceLayout(
 
     temp = Math.max(0, temp - cooling);
   }
+
+  separate([...posMap.values()]);
 
   return nodes.map((node) => {
     const finalPos = posMap.get(node.id) ?? node.position;

@@ -1,7 +1,6 @@
-export interface Point {
-  x: number;
-  y: number;
-}
+import type { Point } from '../../types/document';
+
+export type { Point };
 
 export interface EdgeGeometry {
   path: string;
