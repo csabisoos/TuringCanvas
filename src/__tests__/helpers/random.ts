@@ -1,3 +1,4 @@
+import type { AnyLabel, GraphKind, LabelByKind, Move } from '../../types/document';
 import type { AutomataEdge, AutomataNode } from '../../types/ui';
 
 /** Seeded pseudo-random numbers in [0, 1) (mulberry32), so a failing seed can be run again. */
@@ -168,4 +169,33 @@ export function derives(grammarText: string, word: string): boolean {
     }
     if (known.size === size) return known.has(key(rules[0].left, 0, word.length));
   }
+}
+
+function pick<T>(next: () => number, items: readonly T[]): T {
+  return items[Math.floor(next() * items.length)];
+}
+
+/** A random valid label; ε, blanks and stack symbols of several letters included. */
+export function randomLabel(next: () => number, kind: GraphKind, tapes = 1): AnyLabel {
+  const several = <T>(max: number, item: () => T): T[] =>
+    Array.from({ length: Math.floor(next() * (max + 1)) }, item);
+  const stack = (): string => pick(next, ['Z', 'a', '<', '>', 'T_a', 'C_1']);
+  const cell = (): string => pick(next, ['□', '0', '1', '#', '<']);
+  const cells = (): string[] => Array.from({ length: tapes }, cell);
+  const make: { [K in GraphKind]: () => LabelByKind[K] } = {
+    fa: () => ({ read: pick(next, ['', 'a', '0', 'ab', '(']) }),
+    pda: () => ({
+      read: pick(next, ['', 'a', 'b']),
+      pop: several(2, stack),
+      push: several(4, stack),
+    }),
+    tm: () => ({
+      read: cells(),
+      write: cells(),
+      move: Array.from({ length: tapes }, () => pick<Move>(next, ['L', 'R', 'S'])),
+    }),
+    mealy: () => ({ read: pick(next, ['a', 'b', '0']), write: pick(next, ['', '1', 'xy']) }),
+    moore: () => ({ read: pick(next, ['a', 'b', '0']) }),
+  };
+  return make[kind]();
 }
