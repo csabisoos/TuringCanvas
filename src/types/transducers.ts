@@ -49,5 +49,9 @@ export interface TransducerStep {
 export interface TransducerSimulationResult {
   steps: TransducerStep[];
   output: string;
+  /** False if the machine stopped because a transition is missing. */
+  complete: boolean;
+  /** Why it stopped; null if complete. */
+  message: string | null;
   statePath: string[];
 }

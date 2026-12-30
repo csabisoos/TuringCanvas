@@ -3,6 +3,7 @@ import { MealyMachine } from '../core/transducers/MealyMachine';
 import { MooreMachine } from '../core/transducers/MooreMachine';
 import { mealyToMoore, mooreToMealy } from '../core/conversions/transducerConversions';
 import type { MealyData, MooreData } from '../types/transducers';
+import { rng, wordsUpTo } from './helpers/random';
 
 describe('Transducer Conversions', () => {
   describe('mooreToMealy', () => {
@@ -90,5 +91,61 @@ describe('Transducer Conversions', () => {
         expect(mooreRes.output.slice(1)).toBe(mealyRes.output);
       }
     });
+  });
+
+  it('keeps its initial state when an output is called init', () => {
+    const moore = mealyToMoore({
+      states: new Map([['q0', { id: 'q0', name: 'q0', isInitial: true, isAccepting: false }]]),
+      inputAlphabet: new Set(['a']),
+      outputAlphabet: new Set(['init']),
+      transitions: [{ fromStateId: 'q0', toStateId: 'q0', inputSymbol: 'a', outputSymbol: 'init' }],
+      initialStateId: 'q0',
+    });
+    expect([...moore.states.values()].filter((s) => s.isInitial).map((s) => s.id)).toEqual([
+      moore.initialStateId,
+    ]);
+    expect(new MooreMachine(moore).simulate('aa').steps).toHaveLength(3);
+  });
+
+  it('gives the same output there and back for 100 random Mealy machines', () => {
+    const words = wordsUpTo(['a', 'b'], 5);
+    const wrong = Array.from({ length: 100 }, (_, i) => i + 1).filter((seed) => {
+      const next = rng(seed);
+      const pick = (items: string[]): string => items[Math.floor(next() * items.length)];
+      // Ids chosen so that joined names such as q_1 + _x can meet.
+      const ids = ['q', 'q_x', 'q_init', 'q_y'].slice(0, 1 + Math.floor(next() * 4));
+      const mealy: MealyData = {
+        states: new Map(
+          ids.map((id, i) => [id, { id, name: id, isInitial: i === 0, isAccepting: false }]),
+        ),
+        inputAlphabet: new Set(['a', 'b']),
+        outputAlphabet: new Set(['x', 'y', 'init']),
+        transitions: ids.flatMap((id) =>
+          ['a', 'b'].map((inputSymbol) => ({
+            fromStateId: id,
+            toStateId: pick(ids),
+            inputSymbol,
+            outputSymbol: pick(['x', 'y', 'init']),
+          })),
+        ),
+        initialStateId: 'q',
+      };
+      const outputs = (data: MealyData, word: string): string =>
+        new MealyMachine(data)
+          .simulate(word)
+          .steps.map((s) => s.outputProduced)
+          .join();
+      const moore = mealyToMoore(mealy);
+      const back = mooreToMealy(moore);
+      return words.some((word) => {
+        const expected = outputs(mealy, word);
+        const mooreOutputs = new MooreMachine(moore).simulate(word).steps.slice(1);
+        return (
+          mooreOutputs.map((s) => s.outputProduced).join() !== expected ||
+          outputs(back, word) !== expected
+        );
+      });
+    });
+    expect(wrong).toEqual([]);
   });
 });

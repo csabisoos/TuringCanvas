@@ -4,6 +4,7 @@
  */
 
 import type { State } from '../../types/automata';
+import { freshName } from '../grammar/Grammar';
 import type {
   MealyData,
   MealyTransition,
@@ -69,6 +70,9 @@ export function mealyToMoore(mealy: MealyData): MooreData {
   }
 
   const newStates = new Map<string, MooreState>();
+  let initialStateId = mealy.initialStateId;
+  const freshId = (base: string): string =>
+    freshName(base, new Set([...mealy.states.keys(), ...newStates.keys()]));
   // Map from originalStateId -> Map<outputSymbol, newMooreStateId>
   const stateOutputMap = new Map<string, Map<string, string>>();
 
@@ -94,7 +98,8 @@ export function mealyToMoore(mealy: MealyData): MooreData {
       if (isInitial) {
         // Initial state has incoming edges. Create an initial state instance with default output
         // if defaultOutput is not in outs, or create q_init.
-        const initId = `${origId}_init`;
+        const initId = freshId(`${origId}_init`);
+        initialStateId = initId;
         newStates.set(initId, {
           id: initId,
           name: `${origState.name} (start)`,
@@ -105,7 +110,7 @@ export function mealyToMoore(mealy: MealyData): MooreData {
       }
 
       for (const o of outs) {
-        const newId = outs.size === 1 && !isInitial ? origId : `${origId}_${o}`;
+        const newId = outs.size === 1 && !isInitial ? origId : freshId(`${origId}_${o}`);
         newStates.set(newId, {
           id: newId,
           name: `${origState.name}/${o}`,
@@ -129,8 +134,8 @@ export function mealyToMoore(mealy: MealyData): MooreData {
 
     // Find all Moore copies of fromStateId
     const sourceCopies: string[] = [];
-    if (t.fromStateId === mealy.initialStateId && newStates.has(`${t.fromStateId}_init`)) {
-      sourceCopies.push(`${t.fromStateId}_init`);
+    if (t.fromStateId === mealy.initialStateId && initialStateId !== t.fromStateId) {
+      sourceCopies.push(initialStateId);
     }
     const fromOutMap = stateOutputMap.get(t.fromStateId);
     if (fromOutMap) {
@@ -155,16 +160,11 @@ export function mealyToMoore(mealy: MealyData): MooreData {
     }
   }
 
-  // Determine initial state ID
-  const initialId = newStates.has(`${mealy.initialStateId}_init`)
-    ? `${mealy.initialStateId}_init`
-    : mealy.initialStateId;
-
   return {
     states: newStates,
     inputAlphabet: new Set(mealy.inputAlphabet),
     outputAlphabet: new Set(mealy.outputAlphabet),
     transitions: newTransitions,
-    initialStateId: initialId,
+    initialStateId,
   };
 }

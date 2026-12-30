@@ -321,6 +321,8 @@ export function formatPDATransition(input: string, pop: string, push: string): s
   return `${i}, ${p}; ${pu}`;
 }
 
+const isEmptyWord = (text: string): boolean => text === 'ε' || text === 'λ';
+
 /**
  * Builds a PDA from visual canvas nodes and edges.
  */
@@ -351,9 +353,9 @@ export function buildPDAFromCanvas(
   for (const edge of edges) {
     for (const sym of edge.symbols) {
       const parsed = parsePDATransitionLabel(sym);
-      const input = parsed.input === 'ε' ? '' : parsed.input;
-      const pop = parsed.pop === 'ε' ? '' : parsed.pop;
-      const pushSymbols = parsed.push === 'ε' || parsed.push === '' ? [] : parsed.push.split('');
+      const input = isEmptyWord(parsed.input) ? '' : parsed.input;
+      const pop = isEmptyWord(parsed.pop) ? '' : parsed.pop;
+      const pushSymbols = Array.from(parsed.push).filter((s) => !isEmptyWord(s));
 
       if (input !== '') inputAlphabet.add(input);
       if (pop !== '') stackAlphabet.add(pop);

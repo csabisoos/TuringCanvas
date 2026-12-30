@@ -2,7 +2,12 @@ import { describe, it, expect } from 'vitest';
 import { cfgToTopDownPDA } from '../core/conversions/cfgToPda';
 import { pdaToCFG } from '../core/conversions/pdaToCfg';
 import type { GrammarData } from '../types/grammar';
-import type { PDAData } from '../types/pda';
+import { buildPDAFromCanvas } from '../core/PDA';
+import { runCYK } from '../core/grammar/CYKParser';
+import { Grammar, parseGrammar } from '../core/grammar/Grammar';
+import { convertToCNF } from '../core/grammar/GrammarTransformations';
+import type { AcceptanceCriteria, PDAData } from '../types/pda';
+import { wordsUpTo } from './helpers/random';
 
 describe('CFG to PDA Top-Down (LL Parser) Conversion', () => {
   it('converts S -> a S b | ε into an equivalent Top-Down PDA', () => {
@@ -31,38 +36,126 @@ describe('CFG to PDA Top-Down (LL Parser) Conversion', () => {
   });
 });
 
+/** A PDA from labels "input, pop; push". The first state is initial, `accepting` lists the others. */
+function pdaOf(
+  moves: [from: string, to: string, label: string][],
+  accepting: string[],
+  criteria: AcceptanceCriteria = 'finalState',
+): PDAData {
+  const names = [...new Set(moves.flatMap(([from, to]) => [from, to]))];
+  const { pda, error } = buildPDAFromCanvas(
+    names.map((name, i) => ({
+      id: `id-${name}`,
+      label: name,
+      isInitial: i === 0,
+      isAccepting: accepting.includes(name),
+    })),
+    moves.map(([from, to, label]) => ({
+      source: `id-${from}`,
+      target: `id-${to}`,
+      symbols: [label],
+    })),
+    'Z',
+    criteria,
+  );
+  if (!pda) throw new Error(error);
+  return pda.data;
+}
+
+/** Words over {a, b} up to length 6 that the grammar derives, by CYK on its normal form. */
+function words(grammar: GrammarData): string[] {
+  const cnf = convertToCNF(grammar);
+  return WORDS.filter((word) => runCYK(cnf, word).accepted);
+}
+const WORDS = wordsUpTo(['a', 'b'], 6);
+const matching = (test: (as: number, bs: number) => boolean): string[] =>
+  WORDS.filter((word) => {
+    const match = /^(a*)(b*)$/.exec(word);
+    return match !== null && test(match[1].length, match[2].length);
+  });
+
 describe('PDA to CFG Conversion', () => {
   it('converts a simple PDA into a CFG using the triples construction', () => {
-    const pda: PDAData = {
-      states: new Map([
-        ['q0', { id: 'q0', name: 'q0', isInitial: true, isAccepting: false }],
-        ['q1', { id: 'q1', name: 'q1', isInitial: false, isAccepting: true }],
-      ]),
-      inputAlphabet: new Set(['a']),
-      stackAlphabet: new Set(['Z0', 'A']),
-      initialStackSymbol: 'Z0',
-      acceptanceCriteria: 'finalState',
-      transitions: [
-        {
-          fromStateId: 'q0',
-          toStateId: 'q0',
-          inputSymbol: 'a',
-          popSymbol: 'Z0',
-          pushSymbols: ['A', 'Z0'],
-        },
-        {
-          fromStateId: 'q0',
-          toStateId: 'q1',
-          inputSymbol: 'a',
-          popSymbol: 'A',
-          pushSymbols: [],
-        },
+    const pda = pdaOf(
+      [
+        ['q0', 'q0', 'a, Z; AZ'],
+        ['q0', 'q0', 'a, A; AA'],
+        ['q0', 'q1', 'b, A; ε'],
+        ['q1', 'q1', 'b, A; ε'],
+        ['q1', 'q2', 'ε, Z; Z'],
       ],
-    };
-
-    const cfg = pdaToCFG(pda);
-    expect(cfg.variables.size).toBeGreaterThan(0);
-    expect(cfg.productions.length).toBeGreaterThan(0);
-    expect(cfg.startVariable).toBe('S');
+      ['q2'],
+    );
+    expect(words(pdaToCFG(pda))).toEqual(matching((a, b) => a === b && a > 0));
   });
+
+  it('gives back the language of a grammar that went through a PDA', () => {
+    const { grammar } = parseGrammar('S -> a S b | a b');
+    expect(words(pdaToCFG(cfgToTopDownPDA(grammar.getData()).data))).toEqual(
+      matching((a, b) => a === b && a > 0),
+    );
+  });
+
+  it('handles a push of four symbols', () => {
+    const pda = pdaOf(
+      [
+        ['q0', 'q1', 'a, Z; BBBBZ'],
+        ['q1', 'q1', 'b, B; ε'],
+        ['q1', 'q2', 'ε, Z; Z'],
+      ],
+      ['q2'],
+    );
+    expect(words(pdaToCFG(pda))).toEqual(['abbbb']);
+  });
+
+  describe('keeps the language for each way to accept', () => {
+    // Pushes A without looking at the stack. A single b first empties the stack in q1.
+    const moves: [string, string, string][] = [
+      ['q0', 'q0', 'a, ε; A'],
+      ['q0', 'q1', 'b, A; ε'],
+      ['q1', 'q1', 'b, A; ε'],
+      ['q0', 'q1', 'b, Z; λ'],
+      ['q1', 'q2', 'λ, Z; λ'],
+    ];
+    const expected: Record<AcceptanceCriteria, string[]> = {
+      finalState: matching((a, b) => (b >= 1 && b <= a) || (a === 0 && b === 1)),
+      emptyStack: matching((a, b) => (a === b && a > 0) || (a === 0 && b === 1)),
+      both: ['b'],
+    };
+    for (const criteria of ['finalState', 'emptyStack', 'both'] as const) {
+      it(criteria, () => {
+        const pda = pdaOf(moves, ['q1'], criteria);
+        expect(words(pdaToCFG(pda))).toEqual(expected[criteria]);
+      });
+    }
+  });
+
+  it('names the variables after the states, not their ids', () => {
+    const { variables } = pdaToCFG(pdaOf([['q 0', 'q1', 'a, Z; ε']], ['q1']));
+    const names = [...variables].join(' ');
+    expect(names).toContain('[q_0,Z,q1]');
+    expect(names).not.toContain('id-');
+    expect(
+      parseGrammar(new Grammar(pdaToCFG(pdaOf([['q 0', 'q1', 'a, Z; ε']], ['q1']))).toString())
+        .errors,
+    ).toEqual([]);
+  });
+
+  it('gives a grammar without words when nothing is accepted', () => {
+    expect(words(pdaToCFG(pdaOf([['q0', 'q1', 'a, Z; Z']], [])))).toEqual([]);
+  });
+});
+
+describe('λ and ε', () => {
+  it('both mean empty in every field of a pushdown label', () => {
+    const { transitions, stackAlphabet, inputAlphabet } = pdaOf([['q0', 'q1', 'λ, λ; λ']], []);
+    expect(transitions[0]).toMatchObject({ inputSymbol: '', popSymbol: '', pushSymbols: [] });
+    expect([...stackAlphabet, ...inputAlphabet]).not.toContain('λ');
+  });
+});
+
+it('CFG to PDA keeps a grammar variable called Z apart from the bottom of the stack', () => {
+  const pda = cfgToTopDownPDA(parseGrammar('S -> a Z\nZ -> b').grammar.getData());
+  expect(pda.simulate('ab')).toBe(true);
+  expect(pda.simulate('a')).toBe(false);
 });

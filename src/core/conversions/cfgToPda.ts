@@ -3,6 +3,7 @@
  * Pure TypeScript — zero UI, zero DOM dependencies.
  */
 
+import { freshName } from '../grammar/Grammar';
 import { PDA } from '../PDA';
 import type { State } from '../../types/automata';
 import type { GrammarData } from '../../types/grammar';
@@ -19,7 +20,7 @@ export function cfgToTopDownPDA(grammar: GrammarData): PDA {
     { id: 'q2', name: 'q2', isInitial: false, isAccepting: true },
   ];
 
-  const initialStackSymbol = 'Z';
+  const initialStackSymbol = freshName('Z', new Set([...grammar.variables, ...grammar.terminals]));
   const stackAlphabet = new Set<string>([
     ...grammar.variables,
     ...grammar.terminals,

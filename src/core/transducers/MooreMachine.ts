@@ -65,6 +65,7 @@ export class MooreMachine {
       throw new Error(`Initial state '${currentStateId}' not found.`);
     }
 
+    let message: string | null = null;
     const statePath: string[] = [currentStateId];
     let cumulativeOutput = initialState.outputSymbol;
 
@@ -81,15 +82,11 @@ export class MooreMachine {
 
     for (let i = 0; i < input.length; i++) {
       const symbol = input[i] ?? '';
-      if (!this.data.inputAlphabet.has(symbol)) {
-        throw new Error(`Symbol '${symbol}' is not in input alphabet.`);
-      }
-
       const transition = this.getTransition(currentStateId, symbol);
       if (!transition) {
-        throw new Error(
-          `No transition defined for state '${currentStateId}' on input '${symbol}'.`,
-        );
+        const name = this.data.states.get(currentStateId)?.name ?? '';
+        message = `${name} has no transition for ${symbol}.`;
+        break;
       }
 
       currentStateId = transition.toStateId;
@@ -114,6 +111,8 @@ export class MooreMachine {
     return {
       steps,
       output: cumulativeOutput,
+      complete: message === null,
+      message,
       statePath,
     };
   }

@@ -67,4 +67,22 @@ describe('Transducer Canvas Adapters', () => {
     const mooreRes = buildMooreFromCanvas(nodes, edges);
     expect(mooreRes.error).toMatch(/must have exactly one initial state/);
   });
+
+  it('reports two transitions for one input', () => {
+    const nodes: AutomataNode[] = [
+      { id: '1', label: 'q0', position: { x: 0, y: 0 }, isInitial: true, isAccepting: false },
+      { id: '2', label: 'q1', position: { x: 0, y: 0 }, isInitial: false, isAccepting: false },
+    ];
+    const edges = (...symbols: [string, string]): AutomataEdge[] => [
+      { id: 'e1', source: '1', target: '1', symbols: [symbols[0]] },
+      { id: 'e2', source: '1', target: '2', symbols: [symbols[1]] },
+    ];
+    expect(buildMealyFromCanvas(nodes, edges('a / x', 'a / y')).error).toBe(
+      'q0 has two transitions for a. A Mealy machine needs exactly one.',
+    );
+    expect(buildMooreFromCanvas(nodes, edges('a', 'a')).error).toBe(
+      'q0 has two transitions for a. A Moore machine needs exactly one.',
+    );
+    expect(buildMealyFromCanvas(nodes, edges('a / x', 'b / y')).error).toBeUndefined();
+  });
 });

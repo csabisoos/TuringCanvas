@@ -137,6 +137,13 @@ describe('the store shows the verdict of the engine', () => {
     expect(transducerSteps?.map((s) => s.cumulativeOutput)).toEqual(['', 'x', 'xy', 'xyx']);
   });
 
+  it('keeps the steps of a Mealy machine that has no transition', () => {
+    load('mealy', mealy);
+    stepToEnd('ab');
+    expect(store().currentStepIndex).toBe(1);
+    expect(store().simulationError).toBe('q1 has no transition for b.');
+  });
+
   it('shows what a Turing machine read in the fast run', () => {
     load('tm', {
       nodes: [state('q0', { isInitial: true }), state('q1', { isAccepting: true })],

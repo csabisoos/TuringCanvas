@@ -128,7 +128,8 @@ function runTransducer(
     type === 'mealy' ? buildMealyFromCanvas(nodes, edges) : buildMooreFromCanvas(nodes, edges);
   const machine = 'mealy' in built ? built.mealy : 'moore' in built ? built.moore : undefined;
   if (!machine) return failed(built.error ?? 'This machine cannot run.');
-  let transducerSteps = machine.simulate(input).steps;
+  const { steps, message } = machine.simulate(input);
+  let transducerSteps = steps;
   if (type === 'mealy') {
     // Unlike the Moore engine, the Mealy engine does not report the start.
     const start: TransducerStep = {
@@ -143,7 +144,8 @@ function runTransducer(
   }
   return {
     ...EMPTY,
-    outcome: 'accepted',
+    outcome: message === null ? 'accepted' : 'error',
+    message,
     steps: transducerSteps.map((s) => new Set([s.stateId])),
     consumed: transducerSteps.map((s, i) => (i === 0 ? null : s.inputConsumed)),
     transducerSteps,

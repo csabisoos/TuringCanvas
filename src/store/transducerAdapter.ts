@@ -24,6 +24,25 @@ export interface BuildMooreResult {
   error?: string;
 }
 
+/** Transducers are deterministic: the first state with two different moves for one input. */
+function twoTransitions(
+  kind: 'Mealy' | 'Moore',
+  transitions: (MooreTransition & { outputSymbol?: string })[],
+  states: ReadonlyMap<string, { name: string }>,
+): string | null {
+  const seen = new Map<string, MooreTransition & { outputSymbol?: string }>();
+  for (const t of transitions) {
+    const key = JSON.stringify([t.fromStateId, t.inputSymbol]);
+    const other = seen.get(key) ?? t;
+    if (other.toStateId !== t.toStateId || other.outputSymbol !== t.outputSymbol) {
+      const name = states.get(t.fromStateId)?.name ?? '';
+      return `${name} has two transitions for ${t.inputSymbol}. A ${kind} machine needs exactly one.`;
+    }
+    seen.set(key, t);
+  }
+  return null;
+}
+
 /**
  * Builds a MealyMachine from canvas nodes and edges.
  * Mealy edges have symbols formatted as "input / output" or "input/output".
@@ -78,6 +97,9 @@ export function buildMealyFromCanvas(
       });
     }
   }
+
+  const conflict = twoTransitions('Mealy', transitions, states);
+  if (conflict !== null) return { error: conflict };
 
   try {
     const mealyData: MealyData = {
@@ -139,6 +161,9 @@ export function buildMooreFromCanvas(
       });
     }
   }
+
+  const conflict = twoTransitions('Moore', transitions, states);
+  if (conflict !== null) return { error: conflict };
 
   try {
     const mooreData: MooreData = {

@@ -54,21 +54,18 @@ export class MealyMachine {
 
   public simulate(input: string): TransducerSimulationResult {
     let currentStateId = this.data.initialStateId;
+    let message: string | null = null;
     const statePath: string[] = [currentStateId];
     const steps: TransducerStep[] = [];
     let cumulativeOutput = '';
 
     for (let i = 0; i < input.length; i++) {
       const symbol = input[i] ?? '';
-      if (!this.data.inputAlphabet.has(symbol)) {
-        throw new Error(`Symbol '${symbol}' is not in input alphabet.`);
-      }
-
       const transition = this.getTransition(currentStateId, symbol);
       if (!transition) {
-        throw new Error(
-          `No transition defined for state '${currentStateId}' on input '${symbol}'.`,
-        );
+        const name = this.data.states.get(currentStateId)?.name ?? '';
+        message = `${name} has no transition for ${symbol}.`;
+        break;
       }
 
       currentStateId = transition.toStateId;
@@ -88,6 +85,8 @@ export class MealyMachine {
     return {
       steps,
       output: cumulativeOutput,
+      complete: message === null,
+      message,
       statePath,
     };
   }

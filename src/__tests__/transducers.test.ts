@@ -58,7 +58,7 @@ describe('MealyMachine Core Engine', () => {
     expect(res.statePath).toEqual(['q0', 'q0', 'q0', 'q1', 'q1']);
   });
 
-  it('throws error for invalid input symbol', () => {
+  it('keeps the finished steps when there is no transition', () => {
     const mealyData: MealyData = {
       states: new Map([['q0', { id: 'q0', name: 'q0', isInitial: true, isAccepting: false }]]),
       inputAlphabet: new Set(['0', '1']),
@@ -68,7 +68,14 @@ describe('MealyMachine Core Engine', () => {
     };
 
     const mealy = new MealyMachine(mealyData);
-    expect(() => mealy.simulate('02')).toThrow(/not in input alphabet/);
+    expect(mealy.simulate('0')).toMatchObject({ complete: true, message: null });
+    const result = mealy.simulate('02');
+    expect(result).toMatchObject({
+      complete: false,
+      output: '0',
+      message: 'q0 has no transition for 2.',
+    });
+    expect(result.steps).toHaveLength(1);
   });
 });
 
@@ -131,5 +138,26 @@ describe('MooreMachine Core Engine', () => {
     expect(result.output).toBe('A');
     expect(result.statePath).toEqual(['q0']);
     expect(result.steps).toHaveLength(1);
+  });
+
+  it('keeps the finished steps when there is no transition', () => {
+    const state = { isInitial: true, isAccepting: false, outputSymbol: 'x' };
+    const moore = new MooreMachine({
+      states: new Map([
+        ['1', { ...state, id: '1', name: 'q0' }],
+        ['2', { ...state, id: '2', name: 'q1', isInitial: false }],
+      ]),
+      inputAlphabet: new Set(['a']),
+      outputAlphabet: new Set(['x']),
+      transitions: [{ fromStateId: '1', toStateId: '2', inputSymbol: 'a' }],
+      initialStateId: '1',
+    });
+    const result = moore.simulate('aa');
+    expect(result).toMatchObject({
+      complete: false,
+      output: 'xx',
+      message: 'q1 has no transition for a.',
+    });
+    expect(result.steps).toHaveLength(2);
   });
 });
