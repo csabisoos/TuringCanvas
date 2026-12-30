@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import {
   CF_LANGUAGES,
+  allCFPartitions,
+  winningCFPump,
   validateCFPartition,
   pumpCFString,
   evaluateCFPump,
@@ -59,4 +61,29 @@ describe('Context-Free Pumping Lemma Game Engine', () => {
     expect(wwLang.isInLanguage('abac')).toBe(false);
     expect(wwLang.isInLanguage('aba')).toBe(false);
   });
+
+  it('lists every allowed split once', () => {
+    const splits = allCFPartitions('abc', 2);
+    const keys = splits.map(({ u, v, x, y, z }) => [u, v, x, y, z].join('|'));
+    expect(new Set(keys).size).toBe(keys.length);
+    // |vxy| = 1: 3 places, 2 ways; |vxy| = 2: 2 places, 5 ways. None with |vy| = 0.
+    expect(keys).toHaveLength(16);
+    for (const { u, v, x, y, z } of splits) {
+      expect(u + v + x + y + z).toBe('abc');
+      expect((v + x + y).length).toBeLessThanOrEqual(2);
+      expect((v + y).length).toBeGreaterThan(0);
+    }
+  });
+
+  for (const language of CF_LANGUAGES) {
+    it(`${language.id}: every split of the chosen word can be broken`, () => {
+      for (const m of [1, 2, 3, 4]) {
+        const word = language.generateString(m);
+        expect(language.isInLanguage(word)).toBe(true);
+        expect(word.length).toBeGreaterThanOrEqual(m);
+        const safe = allCFPartitions(word, m).filter((p) => winningCFPump(language, p) === null);
+        expect(safe).toEqual([]);
+      }
+    });
+  }
 });

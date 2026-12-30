@@ -4,6 +4,7 @@
  */
 
 import type { CFLanguageDef, CFPartition } from '../../types/pumping';
+import { exponents, ONE_SPLIT } from './RegularPumpingGame';
 
 export const CF_LANGUAGES: CFLanguageDef[] = [
   {
@@ -26,7 +27,8 @@ export const CF_LANGUAGES: CFLanguageDef[] = [
     description: 'Direct repetition of any string over {a, b}',
     alphabet: ['a', 'b'],
     generateString: (m): string => {
-      const half = 'a'.repeat(m) + 'b';
+      // aᵐbaᵐb would not do: v and y can both be the a's next to the middle b.
+      const half = 'a'.repeat(m) + 'b'.repeat(m);
       return half + half;
     },
     isInLanguage: (w): boolean => {
@@ -122,6 +124,34 @@ export function pumpCFString(partition: CFPartition, i: number): string {
   return u + v.repeat(i) + x + y.repeat(i) + z;
 }
 
+/** Every split w = uvxyz with |vxy| ≤ m and |vy| ≥ 1. */
+export function allCFPartitions(word: string, m: number): CFPartition[] {
+  const all: CFPartition[] = [];
+  for (let start = 0; start < word.length; start++) {
+    for (let end = start + 1; end <= Math.min(start + m, word.length); end++) {
+      for (let xStart = start; xStart <= end; xStart++) {
+        for (let xEnd = xStart; xEnd <= end; xEnd++) {
+          if (xStart === start && xEnd === end) continue;
+          all.push({
+            u: word.slice(0, start),
+            v: word.slice(start, xStart),
+            x: word.slice(xStart, xEnd),
+            y: word.slice(xEnd, end),
+            z: word.slice(end),
+          });
+        }
+      }
+    }
+  }
+  return all;
+}
+
+/** The smallest exponent whose word leaves the language, or null if none of them does. */
+export function winningCFPump(language: CFLanguageDef, partition: CFPartition): number | null {
+  const word = pumpCFString(partition, 1);
+  return exponents(word).find((i) => !language.isInLanguage(pumpCFString(partition, i))) ?? null;
+}
+
 /**
  * Evaluates the pumped string against the context-free language definition.
  */
@@ -129,18 +159,14 @@ export function evaluateCFPump(
   lang: CFLanguageDef,
   partition: CFPartition,
   i: number,
-  m: number,
+  _m: number,
 ): { inLanguage: boolean; pumped: string; explanation: string } {
   const pumped = pumpCFString(partition, i);
   const inLanguage = lang.isInLanguage(pumped);
 
   let explanation: string;
   if (!inLanguage) {
-    explanation = `Contradiction! For i = ${String(i)}, the pumped string w' = "${pumped}" does NOT belong to ${
-      lang.name
-    }. Because |vxy| ≤ ${String(m)}, v and y cannot contain all distinct characters in balanced proportion. This proves that ${
-      lang.name
-    } is not Context-Free!`;
+    explanation = ONE_SPLIT;
   } else {
     explanation = `For i = ${String(i)}, the pumped string w' = "${pumped}" still satisfies the language. Try pumping with i = 0 (pumping down) or i = 2 (pumping up).`;
   }

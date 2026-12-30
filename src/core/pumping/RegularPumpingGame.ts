@@ -5,6 +5,10 @@
 
 import type { RegularLanguageDef, RegularPartition } from '../../types/pumping';
 
+/** One split shows a contradiction only for itself. */
+export const ONE_SPLIT =
+  'You found a contradiction for this split. The lemma needs one for every split.';
+
 function isPrime(n: number): boolean {
   if (n <= 1) return false;
   if (n <= 3) return true;
@@ -154,6 +158,31 @@ export function pumpString(partition: RegularPartition, i: number): string {
   return x + y.repeat(i) + z;
 }
 
+/** Every split w = xyz with |xy| ≤ m and |y| ≥ 1. */
+export function allPartitions(word: string, m: number): RegularPartition[] {
+  const all: RegularPartition[] = [];
+  for (let end = 1; end <= Math.min(m, word.length); end++) {
+    for (let xLen = 0; xLen < end; xLen++) {
+      all.push({ x: word.slice(0, xLen), y: word.slice(xLen, end), z: word.slice(end) });
+    }
+  }
+  return all;
+}
+
+/** The exponents worth trying for a word: 0, 2, 3, … (1 gives the word itself). */
+export function exponents(word: string): number[] {
+  return [0, ...Array.from({ length: word.length + 1 }, (_, i) => i + 2)];
+}
+
+/** The smallest exponent whose word leaves the language, or null if none of them does. */
+export function winningPump(
+  language: RegularLanguageDef,
+  partition: RegularPartition,
+): number | null {
+  const word = pumpString(partition, 1);
+  return exponents(word).find((i) => !language.isInLanguage(pumpString(partition, i))) ?? null;
+}
+
 /**
  * Evaluates the pumped string against the language definition.
  */
@@ -168,9 +197,7 @@ export function evaluatePump(
 
   let explanation: string;
   if (!inLanguage) {
-    explanation = `Contradiction! With i = ${String(i)}, the pumped string w' = "${pumped}" has length ${String(
-      pumped.length,
-    )} which does NOT belong to ${lang.name}. This proves by the Pumping Lemma that the language is not regular!`;
+    explanation = ONE_SPLIT;
   } else {
     explanation = `With i = ${String(i)}, the pumped string w' = "${pumped}" still belongs to the language. Try another value of i (such as 0 or 2) to break the invariant.`;
   }

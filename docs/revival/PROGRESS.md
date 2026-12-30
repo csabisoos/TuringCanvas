@@ -79,3 +79,25 @@ Fresh run: format, lint (0 errors), types, 361 unit tests, build, 20 browser tes
 - Evidence: 3 browser tests (`e2e/results.spec.ts`) and 10 unit tests failed first, all pass.
 - Decision: `runLegacy` returns the steps as well as the verdict, so single, fast and batch run share one result and the store lost about 200 lines.
 - Decision: Mealy and Moore machines end with "Finished", not "Accepted", since they have no verdict.
+
+### Task 5: Grammars are read as written: done
+
+- Evidence: 16 tests failed first (one of them the collision of `C_1`, `T_a_1` and `S0` in the old CNF code); 200 random grammars keep their language through ε-, unit- and useless-rule removal and CNF. Browser test "text that is no grammar is reported".
+- Decision, to review: the plan reads an alternative without spaces letter by letter. Then `F -> ( E ) | id` in the built-in arithmetic grammar, and in an existing LL(1) test, would mean `i d`. In a grammar written with spaces, a lower-case word is therefore one symbol if the grammar knows none of its letters. `S -> a S b | ab` still gives `a b`.
+- Decision: `[x]` stays three symbols; only names with three parts such as `[p,A,q]` are one symbol. `^` no longer means ε, since the plan's list does not contain it.
+
+### Task 6: LL(1) and SLR(1) do not pretend: done
+
+- Evidence: 9 tests failed first; LL(1), SLR(1) and the definition agree on 300 random grammars wherever the table has no conflict (at least 20 such grammars each).
+- An ε-rule now has a leaf ε in the parse tree, for both parsers.
+
+### Task 7: PDA to grammar, and transducers: done
+
+- Evidence: 15 tests failed first; languages compared on all words up to length 6 for five PDAs and all three ways to accept; 100 random Mealy machines give the same output through Moore and back.
+- Decision: rules are made only for triples that derive a word. All states cubed would pass the 5,000 rules that M7 allows much earlier.
+- Found on the way and fixed: grammar → PDA mixed up a variable called `Z` with the bottom of the stack.
+- Changed test: "throws error for invalid input symbol" is now "keeps the finished steps when there is no transition", as planned.
+
+### Task 8: The pumping game does not lie: done
+
+- Evidence: 13 unit and 2 browser tests failed first. With the functions in place and the old word, only `ww` still failed, which confirms G12.

@@ -90,10 +90,10 @@ export function PumpingGameView(): ReactElement {
             ← Back to Dashboard
           </button>
           <div>
-            <h1 className="text-base font-bold text-white">Pumping Lemma Proof Game</h1>
+            <h1 className="text-base font-bold text-white">Pumping Lemma Game</h1>
             <p className="text-xs text-gray-400">
-              Interactive contradiction proof assistant for non-regular and non-context-free
-              languages
+              Find a contradiction for a split of a word in a non-regular or non-context-free
+              language
             </p>
           </div>
         </div>
@@ -132,7 +132,7 @@ export function PumpingGameView(): ReactElement {
         {/* Preset Language Picker */}
         <div className="flex flex-col gap-2 p-4 bg-gray-900 border border-gray-800 rounded-xl">
           <span className="text-xs font-bold uppercase tracking-wider text-gray-400">
-            Select Language to Disprove:
+            Choose a language:
           </span>
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
             {(mode === 'regular' ? REGULAR_LANGUAGES : CF_LANGUAGES).map((lang) => {

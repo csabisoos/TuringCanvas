@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import {
   REGULAR_LANGUAGES,
+  allPartitions,
+  winningPump,
   validatePartition,
   pumpString,
   evaluatePump,
@@ -69,4 +71,32 @@ describe('Regular Pumping Lemma Game Engine', () => {
     expect(primeLang.isInLanguage('0000')).toBe(false); // 4
     expect(primeLang.isInLanguage('00000')).toBe(true); // 5
   });
+
+  it('lists every allowed split once', () => {
+    expect(allPartitions('abc', 2)).toEqual([
+      { x: '', y: 'a', z: 'bc' },
+      { x: '', y: 'ab', z: 'c' },
+      { x: 'a', y: 'b', z: 'c' },
+    ]);
+  });
+
+  it('gives the smallest exponent that leaves the language', () => {
+    expect(winningPump(anbn, { x: '', y: 'a', z: 'abb' })).toBe(0);
+    const square = REGULAR_LANGUAGES.find((l) => l.id === 'square');
+    if (!square) throw new Error('square not found');
+    expect(winningPump(square, { x: '', y: 'a', z: '' })).toBe(2);
+    expect(winningPump({ ...anbn, isInLanguage: () => true }, { x: '', y: 'a', z: '' })).toBeNull();
+  });
+
+  for (const language of REGULAR_LANGUAGES) {
+    it(`${language.id}: every split of the chosen word can be broken`, () => {
+      for (const m of [1, 2, 3, 4, 5, 6]) {
+        const word = language.generateString(m);
+        expect(language.isInLanguage(word)).toBe(true);
+        expect(word.length).toBeGreaterThanOrEqual(m);
+        const safe = allPartitions(word, m).filter((p) => winningPump(language, p) === null);
+        expect(safe).toEqual([]);
+      }
+    });
+  }
 });
