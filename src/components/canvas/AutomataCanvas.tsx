@@ -63,6 +63,9 @@ function toFlowNode(
     // those here so hasDimensions is true from the very first render.
     width: 56,
     height: 56,
+    // Without this React Flow forgets the handle positions on every change and
+    // unmounts all edges for a frame.
+    measured: { width: 56, height: 56 },
     data: {
       label: node.label,
       isInitial: node.isInitial,

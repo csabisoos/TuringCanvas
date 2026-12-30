@@ -40,3 +40,8 @@ Working tree clean, branch `revival`. 299/299 unit tests pass; lint 0 errors, 20
 - Evidence: `src/core/model/__tests__/edgeGeometry.test.ts` (17 tests) failed first (no module); the browser test "loops and opposite transitions are readable" passes. Before the change the loop's label could not even be clicked.
 - Decision: Tasks 3 and 4 share one commit, because the Task 3 test that deletes a state with a self-loop needs the visible loop of Task 4.
 - Limit: two different states on exactly the same spot are drawn like a self-loop.
+
+### Task 5: The first student flow: done
+
+- Evidence: `e2e/homework.spec.ts` draws the machine for multiples of 3 with the mouse, `110` is Accepted and `101` Rejected; the drawing survives switching between simulate and edit.
+- Found by the second test: all edges disappeared for a frame whenever a state changed, because React Flow drops a node's handle positions when the node object comes without `measured`. The canvas now passes the size.
