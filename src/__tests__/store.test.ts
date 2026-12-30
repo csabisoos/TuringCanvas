@@ -574,6 +574,15 @@ describe('useAutomataStore', () => {
       getState().addEdge({ id: 'other', source: 'b', target: 'b', symbols: ['1'] });
     });
 
+    it('undoes a drawn transition without touching the states', () => {
+      const { nodes, edges, onConnect, undo } = getState();
+      onConnect({ source: 'a', target: 'b', sourceHandle: 'source', targetHandle: 'target' });
+      expect(getState().edges).toHaveLength(4);
+      undo();
+      expect(getState().edges).toEqual(edges);
+      expect(getState().nodes).toEqual(nodes);
+    });
+
     it('select changes update the selection', () => {
       getState().onNodesChange([{ type: 'select', id: 'a', selected: true }]);
       expect(getState().selectedNodeIds).toEqual(['a']);

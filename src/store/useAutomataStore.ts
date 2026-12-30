@@ -642,13 +642,7 @@ export const useAutomataStore = create<AutomataStore>()(
         // is absent so we never write a corrupt edge into the store.
         if (!connection.source || !connection.target) return;
 
-        const newEdge: AutomataEdge = {
-          id: crypto.randomUUID(),
-          source: connection.source,
-          target: connection.target,
-          symbols: ['ε'],
-        };
-        set((state) => ({ edges: [...state.edges, newEdge] }));
+        get().addTransition(connection.source, connection.target);
       },
 
       // ── Simulation actions ──────────────────────────────────────────────────

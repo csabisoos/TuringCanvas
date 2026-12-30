@@ -81,3 +81,57 @@ test('loops and opposite transitions are readable', async ({ page }) => {
     }
   }
 });
+
+test('the selected state and transition look different', async ({ page }) => {
+  const app = new App(page);
+  await app.addState(200, 300);
+  await app.addState(500, 300);
+  await app.connect('q0', 'q1', 'a');
+  const pane = app.canvas().locator('.react-flow__pane');
+  const circle = app.state('q0').locator('.rounded-full').first();
+  const outline = (): Promise<string> => circle.evaluate((el) => getComputedStyle(el).outlineStyle);
+  const line = app.canvas().locator('.react-flow__edge-path');
+  const stroke = (): Promise<string> => line.evaluate((el) => getComputedStyle(el).stroke);
+
+  await pane.click({ position: { x: 5, y: 5 } });
+  await expect.poll(outline).toBe('none');
+  const plain = await stroke();
+  await app.state('q0').click();
+  await expect.poll(outline).toBe('solid');
+  const from = await box(app.state('q0'));
+  await page.mouse.click(from.x + from.width + 40, from.y + from.height / 2);
+  await expect.poll(stroke).not.toBe(plain);
+});
+
+test('a note stays visible while the selection changes', async ({ page }) => {
+  const app = new App(page);
+  await app.addState(200, 300);
+  await page.getByRole('button', { name: 'Add Sticky Note Annotation' }).click();
+  const note = page.locator('.react-flow__node-annotationNode');
+  await expect(note).toBeVisible();
+  await note.evaluate((el) => {
+    new MutationObserver(() => {
+      if (getComputedStyle(el).visibility === 'hidden') el.dataset.blinked = 'yes';
+    }).observe(el, { attributes: true, attributeFilter: ['style'] });
+  });
+  await app
+    .canvas()
+    .locator('.react-flow__pane')
+    .click({ position: { x: 5, y: 5 } });
+  await app.state('q0').click();
+  await expect(note).toBeVisible();
+  await expect(note).not.toHaveAttribute('data-blinked');
+});
+
+test('selecting text in a note does not move it', async ({ page }) => {
+  const app = new App(page);
+  await page.getByRole('button', { name: 'Add Sticky Note Annotation' }).click();
+  const note = page.locator('.react-flow__node-annotationNode');
+  await note.locator('.cursor-text').click();
+  const field = note.getByRole('textbox');
+  await field.fill('some longer text');
+  const before = await box(note);
+  const inside = await box(field);
+  await app.drag(field, { x: inside.x + inside.width - 4, y: inside.y + inside.height - 4 });
+  expect(await box(note)).toEqual(before);
+});

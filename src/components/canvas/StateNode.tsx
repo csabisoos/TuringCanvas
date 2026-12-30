@@ -19,6 +19,7 @@ export interface StateNodeData {
 export function StateNode({
   id,
   data,
+  selected,
   isConnectable,
 }: NodeProps<Node<StateNodeData>>): ReactElement {
   const { label, isInitial, isAccepting, isActive, mooreOutput } = data;
@@ -89,6 +90,7 @@ export function StateNode({
       <div
         className={[
           'w-14 h-14 rounded-full flex items-center justify-center transition-all duration-200',
+          selected ? 'outline-2 outline-offset-6 outline-white' : '',
           // Simulation active highlight — amber glow, takes priority
           isActive
             ? 'bg-amber-900/60 ring-4 ring-amber-400 shadow-[0_0_18px_4px_rgba(251,191,36,0.55)]'
@@ -127,7 +129,7 @@ export function StateNode({
             onMouseDown={(e) => {
               e.stopPropagation();
             }}
-            className="w-12 text-center text-xs bg-transparent border-b border-indigo-400 text-gray-100 outline-none"
+            className="nodrag w-12 text-center text-xs bg-transparent border-b border-indigo-400 text-gray-100 outline-none"
           />
         ) : (
           <span

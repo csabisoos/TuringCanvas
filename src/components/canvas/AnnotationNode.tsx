@@ -102,7 +102,7 @@ export function AnnotationNode({ id, data }: NodeProps): ReactElement {
             setText(e.target.value);
           }}
           onBlur={handleBlur}
-          className={`w-full bg-transparent resize-none focus:outline-none font-sans text-xs leading-relaxed ${style.text}`}
+          className={`nodrag w-full bg-transparent resize-none focus:outline-none font-sans text-xs leading-relaxed ${style.text}`}
           rows={3}
         />
       ) : (

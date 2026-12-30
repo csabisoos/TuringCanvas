@@ -1,4 +1,4 @@
-import { type ComponentType, type ReactElement, useCallback, useMemo } from 'react';
+import { type ComponentType, type ReactElement, useCallback, useMemo, useState } from 'react';
 import {
   ReactFlow,
   Background,
@@ -9,7 +9,7 @@ import {
   Panel,
   ConnectionMode,
 } from '@xyflow/react';
-import type { Node, NodeProps, Edge, NodeTypes, Connection } from '@xyflow/react';
+import type { Node, NodeProps, Edge, NodeChange, NodeTypes, Connection } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 
 import { useAutomataStore } from '../../store/useAutomataStore';
@@ -84,6 +84,7 @@ function toFlowEdge(
   edge: { id: string; source: string; target: string; symbols: string[] },
   selected: boolean,
 ): Edge {
+  const stroke = selected ? '#ffffff' : '#818cf8'; // indigo-400
   return {
     id: edge.id,
     selected,
@@ -91,11 +92,11 @@ function toFlowEdge(
     target: edge.target,
     label: edge.symbols.join(', '),
     type: 'editableEdge',
-    style: { stroke: '#818cf8', strokeWidth: 2 }, // indigo-400
+    style: { stroke, strokeWidth: selected ? 3 : 2 },
     labelStyle: { fill: '#e0e7ff', fontSize: 12 }, // indigo-100
     labelBgStyle: { fill: '#1e1b4b', fillOpacity: 0.85 }, // indigo-950
     // Automata transitions are directed — always render an arrowhead at the target.
-    markerEnd: { type: MarkerType.ArrowClosed, color: '#818cf8' },
+    markerEnd: { type: MarkerType.ArrowClosed, color: stroke },
   };
 }
 
@@ -147,6 +148,22 @@ export function AutomataCanvas(): ReactElement {
     [deleteSelected],
   );
 
+  // Notes grow with their text. React Flow hides a node that comes back without the
+  // size it reported, so the sizes are kept here.
+  const [sizes, setSizes] = useState<Record<string, Node['measured']>>({});
+  const handleNodesChange = useCallback(
+    (changes: NodeChange[]) => {
+      for (const change of changes) {
+        if (change.type === 'dimensions' && change.dimensions) {
+          const { id, dimensions } = change;
+          setSizes((all) => ({ ...all, [id]: dimensions }));
+        }
+      }
+      onNodesChange(changes);
+    },
+    [onNodesChange],
+  );
+
   const flowNodes = useMemo(() => {
     const selected = new Set(selectedNodeIds);
     const stateNodes = storeNodes.map((n) =>
@@ -157,13 +174,14 @@ export function AutomataCanvas(): ReactElement {
       type: 'annotationNode',
       position: ann.position,
       selected: selected.has(ann.id),
+      measured: sizes[ann.id],
       data: {
         text: ann.text,
         color: ann.color ?? 'yellow',
       },
     }));
     return [...stateNodes, ...annotationNodes];
-  }, [storeNodes, activeNodeIds, annotations, selectedNodeIds]);
+  }, [storeNodes, activeNodeIds, annotations, selectedNodeIds, sizes]);
   const flowEdges = useMemo(() => {
     const selected = new Set(selectedEdgeIds);
     return storeEdges.map((e) => toFlowEdge(e, selected.has(e.id)));
@@ -176,7 +194,7 @@ export function AutomataCanvas(): ReactElement {
         edges={flowEdges}
         nodeTypes={nodeTypes}
         edgeTypes={edgeTypes}
-        onNodesChange={onNodesChange}
+        onNodesChange={handleNodesChange}
         onEdgesChange={onEdgesChange}
         onConnect={handleConnect}
         onBeforeDelete={handleBeforeDelete}
