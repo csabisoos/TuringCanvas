@@ -3,7 +3,8 @@
  * Pure TypeScript — zero UI, zero DOM.
  */
 
-import type { GrammarData } from '../../types/grammar';
+import type { GrammarData, ParseOutcome } from '../../types/grammar';
+import { freshName, parseStepLimit, readWord } from './Grammar';
 import { computeFirstSets, computeFollowSets } from './LL1Parser';
 
 export interface LR0Item {
@@ -54,6 +55,7 @@ export interface SLR1Step {
 }
 
 export interface SLR1SimulationResult {
+  outcome: ParseOutcome;
   accepted: boolean;
   error?: string;
   steps: SLR1Step[];
@@ -148,7 +150,7 @@ export function buildLR0ItemSets(g: GrammarData): {
   transitions: LRTransition[];
   rules: { lhs: string; rhs: string[] }[];
 } {
-  const startPrime = `${g.startVariable}'`;
+  const startPrime = freshName(`${g.startVariable}'`, new Set([...g.variables, ...g.terminals]));
   const augmentedRules: { lhs: string; rhs: string[] }[] = [
     { lhs: startPrime, rhs: [g.startVariable] },
     ...g.productions.map((p) => ({ lhs: p.lhs, rhs: [...p.rhs] })),
@@ -281,11 +283,12 @@ export function buildSLR1Table(g: GrammarData): SLR1TableResult {
  */
 export function simulateSLR1(
   slr: SLR1TableResult,
-  _g: GrammarData,
+  g: GrammarData,
   input: string,
-  maxSteps = 200,
+  maxSteps?: number,
 ): SLR1SimulationResult {
-  const tokens = input.includes(' ') ? input.split(/\s+/).filter(Boolean) : input.split('');
+  const tokens = readWord(input, g.terminals);
+  const limit = maxSteps ?? parseStepLimit(tokens.length);
   tokens.push('$');
 
   const stateStack: number[] = [0];
@@ -297,7 +300,7 @@ export function simulateSLR1(
   let stepCount = 0;
   let nodeIdx = 1;
 
-  while (stepCount < maxSteps) {
+  while (stepCount < limit) {
     const currentState = stateStack[stateStack.length - 1] ?? 0;
     const currentToken = tokens[tokenIdx] ?? '$';
     const remaining = tokens.slice(tokenIdx).join(' ');
@@ -314,8 +317,24 @@ export function simulateSLR1(
         action: `Error: No action in state ${String(currentState)} on '${currentToken}'`,
       });
       return {
+        outcome: 'rejected',
         accepted: false,
-        error: `Syntax error in state ${String(currentState)}: unexpected '${currentToken}'`,
+        error: `State ${String(currentState)} has no action for ${currentToken}.`,
+        steps,
+      };
+    }
+    if (actions.length > 1) {
+      steps.push({
+        stepIndex: stepCount,
+        stateStack: [...stateStack],
+        symbolStack: [...symbolStack],
+        remainingInput: remaining,
+        action: `Conflict in state ${String(currentState)} on '${currentToken}'`,
+      });
+      return {
+        outcome: 'conflict',
+        accepted: false,
+        error: `The table has ${String(actions.length)} entries for state ${String(currentState)} and ${currentToken}, so SLR(1) cannot decide.`,
         steps,
       };
     }
@@ -362,6 +381,7 @@ export function simulateSLR1(
 
       if (nextState === undefined) {
         return {
+          outcome: 'rejected',
           accepted: false,
           error: `GOTO error: No transition for state ${String(topState)} on variable ${rule.lhs}`,
           steps,
@@ -374,7 +394,8 @@ export function simulateSLR1(
       const parentNode: ParseTreeNode = {
         id: `node_${String(nodeIdx++)}`,
         label: rule.lhs,
-        children,
+        children:
+          rhsLen === 0 ? [{ id: `node_${String(nodeIdx++)}`, label: 'ε', children: [] }] : children,
       };
       nodeStack.push(parentNode);
 
@@ -395,6 +416,7 @@ export function simulateSLR1(
         action: 'Accept',
       });
       return {
+        outcome: 'accepted',
         accepted: true,
         steps,
         parseTreeRoot: nodeStack[nodeStack.length - 1],
@@ -403,8 +425,9 @@ export function simulateSLR1(
   }
 
   return {
+    outcome: 'limit',
     accepted: false,
-    error: 'Parsing timed out or exceeded max step count.',
+    error: `No result yet: stopped after ${limit.toString()} steps.`,
     steps,
   };
 }

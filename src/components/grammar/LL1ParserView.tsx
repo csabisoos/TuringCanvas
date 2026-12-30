@@ -1,5 +1,6 @@
 import { useState, useMemo, type ReactElement } from 'react';
 import { buildLL1Table, simulateLL1 } from '../../core/grammar/LL1Parser';
+import { ParseOutcomeText } from './ParseOutcomeText';
 import type { GrammarData } from '../../types/grammar';
 
 interface LL1ParserViewProps {
@@ -196,17 +197,7 @@ export function LL1ParserView({ grammar }: LL1ParserViewProps): ReactElement {
         </div>
 
         {/* Status result */}
-        <div className="text-xs">
-          {simResult.accepted ? (
-            <span className="text-emerald-400 font-semibold">
-              ✓ Input successfully parsed and accepted by LL(1) driver!
-            </span>
-          ) : (
-            <span className="text-red-400 font-semibold">
-              ✗ {simResult.error ?? 'Input rejected by parser.'}
-            </span>
-          )}
-        </div>
+        <ParseOutcomeText outcome={simResult.outcome} error={simResult.error} />
       </div>
     </div>
   );

@@ -16,3 +16,6 @@ export interface GrammarData {
   startVariable: string;
   productions: ProductionRule[];
 }
+
+/** `conflict`: the table offers several actions. `limit`: stopped without a verdict. */
+export type ParseOutcome = 'accepted' | 'rejected' | 'conflict' | 'limit';

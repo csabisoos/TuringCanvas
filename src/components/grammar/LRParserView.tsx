@@ -1,6 +1,7 @@
 import { useState, useMemo, type ReactElement } from 'react';
 import { buildSLR1Table, simulateSLR1 } from '../../core/grammar/LRParser';
 import { ParseTreeVisualizer } from './ParseTreeVisualizer';
+import { ParseOutcomeText } from './ParseOutcomeText';
 import type { GrammarData } from '../../types/grammar';
 
 interface LRParserViewProps {
@@ -211,17 +212,7 @@ export function LRParserView({ grammar }: LRParserViewProps): ReactElement {
         </div>
 
         {/* Status result */}
-        <div className="text-xs">
-          {simResult.accepted ? (
-            <span className="text-emerald-400 font-semibold">
-              ✓ Input successfully parsed and accepted by SLR(1) driver!
-            </span>
-          ) : (
-            <span className="text-red-400 font-semibold">
-              ✗ {simResult.error ?? 'Input rejected by parser.'}
-            </span>
-          )}
-        </div>
+        <ParseOutcomeText outcome={simResult.outcome} error={simResult.error} />
       </div>
 
       {/* Derivation Tree / Parse Tree (Task 6.6) */}

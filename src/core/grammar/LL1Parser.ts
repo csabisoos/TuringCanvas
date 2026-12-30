@@ -9,7 +9,9 @@
  * - Step-by-step LL(1) parsing simulation
  */
 
-import type { GrammarData, ProductionRule } from '../../types/grammar';
+import type { GrammarData, ParseOutcome, ProductionRule } from '../../types/grammar';
+import { parseStepLimit, readWord } from './Grammar';
+import type { ParseTreeNode } from './LRParser';
 
 export interface LL1TableResult {
   table: Map<string, Map<string, ProductionRule[]>>;
@@ -26,9 +28,11 @@ export interface LL1Step {
 }
 
 export interface LL1SimulationResult {
+  outcome: ParseOutcome;
   accepted: boolean;
   error?: string;
   steps: LL1Step[];
+  parseTreeRoot?: ParseTreeNode;
 }
 
 /**
@@ -246,101 +250,76 @@ export function simulateLL1(
   table: Map<string, Map<string, ProductionRule[]>>,
   g: GrammarData,
   input: string,
-  maxSteps = 150,
+  maxSteps?: number,
 ): LL1SimulationResult {
-  // Input tokens: if symbols are space-separated or single characters
-  const tokens = input.includes(' ') ? input.split(/\s+/).filter(Boolean) : input.split('');
+  const tokens = readWord(input, g.terminals);
+  const limit = maxSteps ?? parseStepLimit(tokens.length);
   tokens.push('$');
 
-  const stack: string[] = ['$', g.startVariable];
+  let nodeCount = 0;
+  const node = (label: string): ParseTreeNode => ({
+    id: `node_${(++nodeCount).toString()}`,
+    label,
+    children: [],
+  });
+  const root = node(g.startVariable);
+  /** The symbols still to be read, as nodes of the tree; the top is at the end. */
+  const stack: ParseTreeNode[] = [node('$'), root];
   const steps: LL1Step[] = [];
   let tokenIdx = 0;
-  let stepCount = 0;
 
-  while (stack.length > 0 && stepCount < maxSteps) {
-    const top = stack[stack.length - 1] ?? '';
-    const currentToken = tokens[tokenIdx] ?? '$';
+  const record = (action: string, remaining: string): void => {
+    steps.push({
+      stepIndex: steps.length,
+      stack: stack.map((n) => n.label),
+      remainingInput: remaining,
+      action,
+    });
+  };
+  const stop = (outcome: ParseOutcome, error: string): LL1SimulationResult => ({
+    outcome,
+    accepted: false,
+    error,
+    steps,
+  });
+
+  while (steps.length < limit) {
+    const top = stack[stack.length - 1];
+    const token = tokens[tokenIdx];
     const remaining = tokens.slice(tokenIdx).join(' ');
 
-    if (top === '$' && currentToken === '$') {
-      steps.push({
-        stepIndex: stepCount,
-        stack: [...stack],
-        remainingInput: remaining,
-        action: 'Accept',
-      });
-      return { accepted: true, steps };
+    if (stack.length === 1 && tokenIdx === tokens.length - 1) {
+      record('Accept', remaining);
+      return { outcome: 'accepted', accepted: true, steps, parseTreeRoot: root };
     }
 
-    if (top === currentToken) {
-      // Match terminal!
+    if (g.variables.has(top.label)) {
+      const cell = table.get(top.label)?.get(token) ?? [];
+      if (cell.length === 0) {
+        record(`Error: No rule M[${top.label}, '${token}']`, remaining);
+        return stop('rejected', `There is no rule for ${top.label} and ${token}.`);
+      }
+      if (cell.length > 1) {
+        const problem = `The table has ${cell.length.toString()} entries for ${top.label} and ${token}, so LL(1) cannot decide.`;
+        record(`Conflict: M[${top.label}, '${token}']`, remaining);
+        return stop('conflict', problem);
+      }
+      const [rule] = cell;
+      top.children = rule.rhs.map(node);
       stack.pop();
-      tokenIdx++;
-      steps.push({
-        stepIndex: stepCount++,
-        stack: [...stack],
-        remainingInput: remaining,
-        action: `Match '${currentToken}'`,
-      });
+      if (rule.rhs[0] !== 'ε') stack.push(...[...top.children].reverse());
+      record(`Apply ${rule.lhs} -> ${rule.rhs.join(' ')}`, remaining);
       continue;
     }
 
-    // Nonterminal on top of stack
-    if (g.variables.has(top)) {
-      const row = table.get(top);
-      const cell = row?.get(currentToken);
-      const rule = cell?.[0];
-
-      if (!rule) {
-        steps.push({
-          stepIndex: stepCount,
-          stack: [...stack],
-          remainingInput: remaining,
-          action: `Error: No rule M[${top}, '${currentToken}']`,
-        });
-        return {
-          accepted: false,
-          error: `Parsing failed: No production found in M[${top}, '${currentToken}']`,
-          steps,
-        };
-      }
-
-      stack.pop();
-      // Push RHS in reverse order (unless ε)
-      if (!(rule.rhs.length === 1 && rule.rhs[0] === 'ε')) {
-        for (let i = rule.rhs.length - 1; i >= 0; i--) {
-          const sym = rule.rhs[i] ?? '';
-          stack.push(sym);
-        }
-      }
-
-      const rhsStr = rule.rhs.join(' ');
-      steps.push({
-        stepIndex: stepCount++,
-        stack: [...stack],
-        remainingInput: remaining,
-        action: `Apply ${rule.lhs} -> ${rhsStr}`,
-      });
-      continue;
+    if (top.label !== token || stack.length === 1) {
+      record(`Mismatch: Expected '${top.label}', found '${token}'`, remaining);
+      return stop('rejected', `Expected ${top.label} but found ${token}.`);
     }
-
-    // Terminal mismatch
-    steps.push({
-      stepIndex: stepCount,
-      stack: [...stack],
-      remainingInput: remaining,
-      action: `Mismatch: Expected '${top}', found '${currentToken}'`,
-    });
-    return {
-      accepted: false,
-      error: `Syntax error: Expected '${top}' but found '${currentToken}'`,
-      steps,
-    };
+    stack.pop();
+    tokenIdx++;
+    record(`Match '${token}'`, remaining);
   }
 
-  return {
-    accepted: false,
-    error: 'Parsing timed out or stack exhausted.',
-    steps,
-  };
+  return stop('limit', `No result yet: stopped after ${limit.toString()} steps.`);
 }

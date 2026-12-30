@@ -5,7 +5,9 @@ import {
   computeFollowSets,
   buildLL1Table,
   simulateLL1,
+  type LL1SimulationResult,
 } from '../core/grammar/LL1Parser';
+import type { ParseTreeNode } from '../core/grammar/LRParser';
 
 describe('LL(1) Parser Engine', () => {
   it('computes FIRST and FOLLOW sets for arithmetic grammar', () => {
@@ -69,5 +71,46 @@ describe('LL(1) Parser Engine', () => {
 
     expect(sim.accepted).toBe(true);
     expect(sim.steps.length).toBeGreaterThan(0);
+  });
+});
+
+describe('LL(1) outcomes', () => {
+  const run = (text: string, input: string, maxSteps?: number): LL1SimulationResult => {
+    const data = Grammar.fromString(text).getData();
+    return simulateLL1(buildLL1Table(data).table, data, input, maxSteps);
+  };
+  const leaves = (node: ParseTreeNode): string[] =>
+    node.children.length === 0 ? [node.label] : node.children.flatMap(leaves);
+
+  it('ends with a conflict instead of guessing', () => {
+    const result = run('S -> a S | a', 'a');
+    expect(result).toMatchObject({ outcome: 'conflict', accepted: false });
+    expect(result.error).toBe('The table has 2 entries for S and a, so LL(1) cannot decide.');
+  });
+
+  it('reads long words', () => {
+    expect(run('S -> a S | b', `${'a'.repeat(299)}b`).outcome).toBe('accepted');
+  });
+
+  it('has no result when it runs out of steps', () => {
+    expect(run('S -> a S | b', 'aaab', 3)).toMatchObject({ outcome: 'limit', accepted: false });
+  });
+
+  it('builds a tree whose leaves are the input', () => {
+    const { parseTreeRoot } = run('S -> a S b T | ε\nT -> c | ε', 'aabcb');
+    expect(parseTreeRoot?.label).toBe('S');
+    if (!parseTreeRoot) return;
+    expect(
+      leaves(parseTreeRoot)
+        .filter((label) => label !== 'ε')
+        .join(''),
+    ).toBe('aabcb');
+  });
+
+  it('finds the longest terminals in input without spaces', () => {
+    const text = 'E -> T R\nR -> + T R | ε\nT -> id | ( E )';
+    expect(run(text, 'id+(id+id)').outcome).toBe('accepted');
+    expect(run(text, 'id + id').outcome).toBe('accepted');
+    expect(run(text, 'id+').outcome).toBe('rejected');
   });
 });
