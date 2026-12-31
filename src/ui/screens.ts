@@ -1,10 +1,20 @@
-import { lazy, type ComponentType, type LazyExoticComponent } from 'react';
+import { createElement, lazy, useState, type ComponentType, type ReactElement } from 'react';
 
 const loads: (() => Promise<unknown>)[] = [];
 
-function screen<P>(load: () => Promise<ComponentType<P>>): LazyExoticComponent<ComponentType<P>> {
+function screen<P extends object>(fetchIt: () => Promise<ComponentType<P>>): ComponentType<P> {
+  let loaded: ComponentType<P> | undefined;
+  const load = async (): Promise<{ default: ComponentType<P> }> => {
+    loaded = await fetchIt();
+    return { default: loaded };
+  };
   loads.push(load);
-  return lazy(async () => ({ default: await load() }));
+  const Lazy = lazy(load) as ComponentType<P>;
+  // Lazy shows "Loading…" for 300 ms even if nothing is left to load.
+  return function Screen(props: P): ReactElement {
+    const [Shown] = useState<ComponentType<P>>(() => loaded ?? Lazy);
+    return createElement(Shown, props);
+  };
 }
 
 export const EditorScreen = screen(

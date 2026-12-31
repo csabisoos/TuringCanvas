@@ -49,3 +49,16 @@ test.describe('without a connection', () => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Help');
   });
 });
+
+test('a screen that is already loaded opens without a pause', async ({ page }) => {
+  await new App(page).open();
+  await page.waitForLoadState('networkidle');
+  await page.evaluate(() => {
+    new MutationObserver(() => {
+      if (document.body.textContent?.includes('Loading…')) document.body.dataset.paused = 'yes';
+    }).observe(document.body, { subtree: true, childList: true });
+  });
+  await page.getByRole('link', { name: 'Help' }).click();
+  await expect(page.getByRole('heading', { name: 'Help', level: 1 })).toBeVisible();
+  await expect(page.locator('body')).not.toHaveAttribute('data-paused');
+});

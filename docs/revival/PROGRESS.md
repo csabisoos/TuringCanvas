@@ -493,3 +493,11 @@ Commits `7d0a245` and `d2968c8` (review findings); CI of `7d0a245` succeeded and
 - Deleted as planned: `AGENT_INSTRUCTIONS.md`, `docs/PLAN.md`, `docs/ROADMAP_AND_PROMPTS.md`,
   `docs/JFLAP_GAP_ANALYSIS.md`, and the empty `src/components/`.
 - Correction to the spec: PT Sans is under the ParaType Free Font License.
+
+### Task 7 Acceptance run: in progress
+
+- Every one of AC01 to AC21 has a browser test.
+- Screenshots of the 31 screen states, light and dark, at 1440 × 900 and 768 × 1024 (the file menu and
+  the regular expression only at 1440): nothing covered, clipped or unreadable, and they match the
+  mockups. They showed one fault, fixed with a test: screens already loaded still showed "Loading…"
+  for 300 ms.
