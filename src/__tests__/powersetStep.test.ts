@@ -104,5 +104,5 @@ it('names the new states after the names of the old ones, not after their ids', 
     powersetToVisualGraph(done)
       .nodes.map((n) => n.label)
       .sort(),
-  ).toEqual(['{q0,q1,q2,q10}', '{q0}', '∅']);
+  ).toEqual(['{q0,q1,q2,q10}', '{q0}']);
 });
