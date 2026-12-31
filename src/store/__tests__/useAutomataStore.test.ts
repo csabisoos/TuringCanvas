@@ -34,7 +34,6 @@ describe('the store of the interface', () => {
     editGraph((d) => addNote(d, { x: 0, y: 0 }, 'mine').doc);
     const mine = doc();
     expect(app().openConverted('moore', [node('q0')], [])).toMatch(/not saved/);
-    app().openEditor('fa');
     expect(doc()).toBe(mine);
     discardEdits();
     expect(app().openConverted('moore', [node('q0')], [])).toBeNull();

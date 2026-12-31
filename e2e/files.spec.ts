@@ -16,7 +16,6 @@ test('AC04 a reload keeps the drawing', async ({ page }) => {
   await expect(page.getByText('Saved in this browser')).toBeVisible();
 
   await page.reload();
-  await app.openRecent('Untitled');
   await expect(app.state('q0')).toHaveAccessibleName(/initial/);
   await expect(app.state('q1')).toHaveAccessibleName(/accepting/);
   await expect(app.transition('q0', 'q1')).toHaveText('a, Z; aZ');
@@ -61,7 +60,7 @@ test.describe('AC06 files of the old version', () => {
     await app.openFile(`${JSON_FILES}/junk.json`);
     await expect(page.getByRole('alert')).toContainText('not a TuringCanvas or JFLAP file');
     expect(await states.evaluateAll((all) => all.map((s) => s.ariaLabel))).toEqual(names);
-    await page.getByRole('alert').getByRole('button', { name: 'Close' }).click();
+    await page.getByRole('alert').getByRole('button', { name: 'Dismiss' }).click();
     await expect(page.getByRole('alert')).toHaveCount(0);
   });
 });
@@ -75,7 +74,7 @@ test('a JFLAP pushdown automaton opens and can be saved as .jff again', async ({
   const names = await states.evaluateAll((all) => all.map((s) => s.ariaLabel));
 
   const download = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'Save as .jff' }).click();
+  await app.fileMenu('Save as JFLAP');
   const copy = info.outputPath('copy.jff');
   await (await download).saveAs(copy);
   const xml = await readFile(copy, 'utf8');
@@ -97,7 +96,7 @@ test('every edit can be undone', async ({ page }) => {
   await app.addState(200, 300);
   await app.addState(500, 300);
   const q0 = app.state('q0');
-  const undo = page.getByRole('button', { name: 'Undo canvas action' });
+  const undo = page.getByRole('button', { name: 'Undo', exact: true });
   /** What the user sees: states with their marks and places, transitions, notes. */
   const drawing = (): Promise<string[]> =>
     app
@@ -193,7 +192,7 @@ test('the user is told when the browser cannot store the file', async ({ page })
   await app.addState(200, 300);
   await expect(page.getByText('Not saved')).toBeVisible();
   const download = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'Save a copy' }).click();
+  await app.fileMenu('Save a copy');
   expect((await download).suggestedFilename()).toBe('Untitled.json');
 });
 
@@ -241,7 +240,6 @@ test('text in a note is saved while it is typed', async ({ page }) => {
   await note.getByRole('textbox').pressSequentially('long text');
   await expect(page.getByText('Saved in this browser')).toBeVisible();
   await page.reload();
-  await app.openRecent('Untitled');
   await expect(note).toContainText('long text');
 });
 

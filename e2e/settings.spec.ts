@@ -2,7 +2,7 @@ import { expect, test } from './fixtures';
 
 test('the theme is chosen in the settings and is there from the first paint', async ({ page }) => {
   await page.goto('./');
-  await page.getByRole('button', { name: 'Settings' }).click();
+  await page.getByRole('link', { name: 'Settings' }).click();
   const root = page.locator('html');
   await expect(root).toHaveAttribute('data-theme', 'light');
   await page.getByLabel('Theme').selectOption('Dark');
@@ -19,7 +19,7 @@ test('the theme is chosen in the settings and is there from the first paint', as
 test('the system theme follows the operating system while the app is open', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'dark' });
   await page.goto('./');
-  await page.getByRole('button', { name: 'Settings' }).click();
+  await page.getByRole('link', { name: 'Settings' }).click();
   await page.getByLabel('Theme').selectOption('Same as the system');
   const root = page.locator('html');
   await expect(root).toHaveAttribute('data-theme', 'dark');

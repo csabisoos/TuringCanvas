@@ -1,3 +1,4 @@
+import { newFile } from '../../ui/files';
 import { useState, useEffect, type ReactElement } from 'react';
 import { addState } from '../../core/model/edit';
 import { editGraph } from '../../store/documentStore';
@@ -37,7 +38,6 @@ function EditPanel(): ReactElement {
   const setMinimizationModalOpen = useAutomataStore((s) => s.setMinimizationModalOpen);
   const setGnfaModalOpen = useAutomataStore((s) => s.setGnfaModalOpen);
   const setCompareModalOpen = useAutomataStore((s) => s.setCompareModalOpen);
-  const setContentView = useAutomataStore((s) => s.setContentView);
   const editorTool = useAutomataStore((s) => s.editorTool);
   const setEditorTool = useAutomataStore((s) => s.setEditorTool);
   const addAnnotation = useAutomataStore((s) => s.addAnnotation);
@@ -249,7 +249,7 @@ function EditPanel(): ReactElement {
         icon={<ConvertIcon />}
         aria-label="Open Regular Expression to NFA compiler"
         onClick={() => {
-          setContentView('regex');
+          newFile('regex');
         }}
       >
         RegEx → NFA

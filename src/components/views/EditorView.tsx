@@ -4,6 +4,7 @@ import { useAutomataStore } from '../../store/useAutomataStore';
 
 import { ReactFlowProvider } from '@xyflow/react';
 import { Sidebar } from '../ui/Sidebar';
+import { ValidationBadge } from '../ui/ValidationBadge';
 import { AutomataCanvas } from '../canvas/AutomataCanvas';
 import { FastRunModal } from '../simulation/FastRunModal';
 import { BatchTestModal } from '../simulation/BatchTestModal';
@@ -38,7 +39,8 @@ export function EditorView(): ReactNode {
           <CompareAutomataModal />
 
           {/* Mode toggle at bottom of canvas area */}
-          <div className="border-t border-gray-800 bg-gray-900 p-3 flex items-center justify-end">
+          <div className="border-t border-gray-800 bg-gray-900 p-3 flex items-center justify-end gap-3">
+            <ValidationBadge />
             <button
               type="button"
               onClick={() => {

@@ -1,5 +1,5 @@
 import { useState, useMemo, type ReactElement } from 'react';
-import { useAutomataStore } from '../../store/useAutomataStore';
+import { navigate } from '../../ui/shell/route';
 import {
   REGULAR_LANGUAGES,
   validatePartition,
@@ -14,13 +14,10 @@ import type { CFLanguageDef, RegularLanguageDef } from '../../types/pumping';
 
 type GameMode = 'regular' | 'context-free';
 
-export function PumpingGameView(): ReactElement {
-  const returnToDashboard = useAutomataStore((s) => s.returnToDashboard);
-  const machineType = useAutomataStore((s) => s.machineType);
-
-  const [mode, setMode] = useState<GameMode>(
-    machineType === 'cfg-pumping' ? 'context-free' : 'regular',
-  );
+export function PumpingGameView({ family: mode }: { family: GameMode }): ReactElement {
+  const setMode = (family: GameMode): void => {
+    navigate({ view: 'pumping', family });
+  };
   const [selectedRegId, setSelectedRegId] = useState(REGULAR_LANGUAGES[0]?.id ?? 'anbn');
   const [selectedCFId, setSelectedCFId] = useState(CF_LANGUAGES[0]?.id ?? 'anbncn');
 
@@ -81,14 +78,6 @@ export function PumpingGameView(): ReactElement {
       {/* Top Header */}
       <div className="px-6 py-4 border-b border-gray-800 bg-gray-900/60 flex items-center justify-between shrink-0">
         <div className="flex items-center gap-3">
-          <button
-            onClick={() => {
-              returnToDashboard();
-            }}
-            className="px-2.5 py-1 text-xs rounded-md bg-gray-800 hover:bg-gray-700 text-gray-300 transition-colors cursor-pointer"
-          >
-            ← Back to Dashboard
-          </button>
           <div>
             <h1 className="text-base font-bold text-white">Pumping Lemma Game</h1>
             <p className="text-xs text-gray-400">

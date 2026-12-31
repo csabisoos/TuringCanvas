@@ -1,6 +1,8 @@
 import { useState, useMemo, type ReactElement } from 'react';
 import { useAutomataStore } from '../../store/useAutomataStore';
+import { edit, useDocumentStore } from '../../store/documentStore';
 import { Grammar, parseGrammar } from '../../core/grammar/Grammar';
+import { rulesFromText, rulesToText } from '../../core/grammar/text';
 import { GrammarTransformWizard } from '../grammar/GrammarTransformWizard';
 import { CYKTableView } from '../grammar/CYKTableView';
 import { LL1ParserView } from '../grammar/LL1ParserView';
@@ -43,19 +45,30 @@ F -> ( E ) | id`,
 type Tab = 'editor' | 'cyk' | 'll1' | 'lr';
 
 export function GrammarEditorView(): ReactElement {
-  const returnToDashboard = useAutomataStore((s) => s.returnToDashboard);
   const isCfgPdaModalOpen = useAutomataStore((s) => s.isCfgPdaModalOpen);
   const setCfgPdaModalOpen = useAutomataStore((s) => s.setCfgPdaModalOpen);
 
-  const [rulesText, setRulesText] = useState(PRESETS[0]?.rules ?? 'S -> a S b | ε');
-  // An applied transformation may start with a new variable, S0.
-  const [start, setStart] = useState('S');
+  const rules = useDocumentStore((s) => (s.doc?.kind === 'grammar' ? s.doc.rules : []));
+  const [draft, setDraft] = useState('');
+  // The text as it was typed, unless the document changed in another way, for example by undo.
+  const saved = rulesToText(rules);
+  const rulesText = rulesToText(rulesFromText(draft)) === saved ? draft : saved;
+  const setRulesText = (text: string): void => {
+    setDraft(text);
+    edit((doc) => (doc.kind === 'grammar' ? { ...doc, rules: rulesFromText(text) } : doc), {
+      merge: 'text',
+    });
+  };
+  const start = rules[0]?.left;
   const [activeTab, setActiveTab] = useState<Tab>('editor');
   const [isWizardOpen, setIsWizardOpen] = useState(false);
 
   // Parse grammar live
   const { grammar, errors } = useMemo(() => parseGrammar(rulesText, start), [rulesText, start]);
   const grammarData = useMemo(() => grammar.getData(), [grammar]);
+
+  // The parsers and conversions need a start symbol.
+  const isEmpty = grammarData.productions.length === 0;
 
   const chomskyType = useMemo(() => grammar.classifyChomsky(), [grammar]);
 
@@ -76,8 +89,11 @@ export function GrammarEditorView(): ReactElement {
   }[chomskyType];
 
   function handleApplyTransformed(newGrammar: GrammarData): void {
-    setStart(newGrammar.startVariable);
-    setRulesText(new Grammar(newGrammar).toString());
+    // The first rule names the start symbol, which may be new, like S0.
+    const { startVariable, productions } = newGrammar;
+    const first = productions.filter((p) => p.lhs === startVariable);
+    const others = productions.filter((p) => p.lhs !== startVariable);
+    setRulesText(new Grammar({ ...newGrammar, productions: [...first, ...others] }).toString());
   }
 
   return (
@@ -85,16 +101,8 @@ export function GrammarEditorView(): ReactElement {
       {/* Header bar */}
       <div className="px-6 py-4 border-b border-gray-800 bg-gray-900/60 flex items-center justify-between shrink-0">
         <div className="flex items-center gap-3">
-          <button
-            onClick={() => {
-              returnToDashboard();
-            }}
-            className="px-2.5 py-1 text-xs rounded-md bg-gray-800 hover:bg-gray-700 text-gray-300 transition-colors cursor-pointer"
-          >
-            ← Back to Dashboard
-          </button>
           <div>
-            <h1 className="text-base font-bold text-white">Context-Free Grammar (CFG) Suite</h1>
+            <h2 className="text-base font-bold text-white">Context-Free Grammar (CFG) Suite</h2>
             <p className="text-xs text-gray-400">
               Grammar editor, simplification, CYK parsing, and LL(1)/SLR(1) analysis
             </p>
@@ -105,7 +113,7 @@ export function GrammarEditorView(): ReactElement {
           <span
             className={`px-2.5 py-1 rounded-full text-xs font-semibold border ${chomskyBadge.color}`}
           >
-            {errors.length > 0 ? 'Not a complete grammar' : chomskyBadge.label}
+            {errors.length > 0 || isEmpty ? 'Not a complete grammar' : chomskyBadge.label}
           </span>
           <button
             onClick={() => {
@@ -162,7 +170,6 @@ export function GrammarEditorView(): ReactElement {
                   <button
                     key={p.label}
                     onClick={() => {
-                      setStart('S');
                       setRulesText(p.rules);
                     }}
                     className="px-2.5 py-1 text-xs rounded bg-gray-800 hover:bg-gray-700 text-gray-300 border border-gray-700 hover:border-gray-500 transition-colors cursor-pointer"
@@ -231,29 +238,34 @@ export function GrammarEditorView(): ReactElement {
           </div>
         )}
 
-        {activeTab === 'cyk' && <CYKTableView grammar={grammarData} />}
-        {activeTab === 'll1' && <LL1ParserView grammar={grammarData} />}
-        {activeTab === 'lr' && <LRParserView grammar={grammarData} />}
+        {activeTab !== 'editor' && isEmpty && <p>Write a rule first, like S -&gt; aS | b.</p>}
+        {activeTab === 'cyk' && !isEmpty && <CYKTableView grammar={grammarData} />}
+        {activeTab === 'll1' && !isEmpty && <LL1ParserView grammar={grammarData} />}
+        {activeTab === 'lr' && !isEmpty && <LRParserView grammar={grammarData} />}
       </div>
 
       {/* Simplification & CNF Wizard */}
-      <GrammarTransformWizard
-        isOpen={isWizardOpen}
-        initialGrammar={grammarData}
-        onApply={handleApplyTransformed}
-        onClose={() => {
-          setIsWizardOpen(false);
-        }}
-      />
+      {isWizardOpen && !isEmpty && (
+        <GrammarTransformWizard
+          isOpen
+          initialGrammar={grammarData}
+          onApply={handleApplyTransformed}
+          onClose={() => {
+            setIsWizardOpen(false);
+          }}
+        />
+      )}
 
       {/* CFG <-> PDA Conversion Modal */}
-      <CfgPdaConversionModal
-        isOpen={isCfgPdaModalOpen}
-        onClose={() => {
-          setCfgPdaModalOpen(false);
-        }}
-        currentGrammar={grammarData}
-      />
+      {isCfgPdaModalOpen && !isEmpty && (
+        <CfgPdaConversionModal
+          isOpen
+          onClose={() => {
+            setCfgPdaModalOpen(false);
+          }}
+          currentGrammar={grammarData}
+        />
+      )}
     </div>
   );
 }

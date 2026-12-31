@@ -1,0 +1,188 @@
+/** What the user can do with files, with its messages and its address. */
+import { create } from 'zustand';
+import { openText, serializeJff } from '../core/io/jff';
+import { serializeDocument, type ReadResult } from '../core/io/json';
+import { createDocument, newDocumentId } from '../core/model/edit';
+import { download, pickTextFile } from '../platform/files';
+import {
+  closeDocument,
+  discardEdits,
+  dismissCopyNotice,
+  openDocument,
+  saveNow,
+  useDocumentStore,
+} from '../store/documentStore';
+import { deleteFile, listFiles, loadFile } from '../store/library';
+import { useAutomataStore } from '../store/useAutomataStore';
+import type { DocumentKind, GraphKind, TcDocument } from '../types/document';
+import type { AutomataEdge, AutomataNode } from '../types/ui';
+import { clearNotices, notify } from './components/notices';
+import { navigate, parseRoute } from './shell/route';
+
+export const KIND_NAMES: Record<DocumentKind, string> = {
+  fa: 'Finite automaton',
+  pda: 'Pushdown automaton',
+  tm: 'Turing machine',
+  mealy: 'Mealy machine',
+  moore: 'Moore machine',
+  grammar: 'Grammar',
+  regex: 'Regular expression',
+};
+
+type Question = Extract<ReadResult, { status: 'ask' }>;
+export const useQuestion = create<{ question: Question | null; fileName: string }>()(() => ({
+  question: null,
+  fileName: '',
+}));
+
+/** False if the open drawing could not be saved and the user wants to keep it. */
+export function mayLeaveDrawing(): boolean {
+  saveNow();
+  if (useDocumentStore.getState().saveState !== 'failed') return true;
+  if (!window.confirm('Your drawing is not saved. Open another file and lose it?')) return false;
+  discardEdits();
+  return true;
+}
+
+function show(doc: TcDocument, loadedAt: number | null): boolean {
+  if (!mayLeaveDrawing() || !openDocument(doc, loadedAt)) return false;
+  clearNotices();
+  // Another tab may have changed the file; then this one is a copy with its own id.
+  const id = useDocumentStore.getState().doc?.id ?? doc.id;
+  navigate({ view: 'file', id });
+  return true;
+}
+
+export function newFile(kind: DocumentKind, options: { tapes?: number } = {}): void {
+  show(createDocument(kind, options), null);
+}
+
+/** Opens the result of a conversion as a new file; false if that did not happen. */
+export function openConverted(
+  kind: GraphKind,
+  nodes: AutomataNode[],
+  edges: AutomataEdge[],
+): boolean {
+  if (!mayLeaveDrawing()) return false;
+  const error = useAutomataStore.getState().openConverted(kind, nodes, edges);
+  clearNotices();
+  const { doc } = useDocumentStore.getState();
+  if (error !== null) {
+    notify({ kind: 'error', title: 'The result could not be opened', text: error });
+  } else if (doc) {
+    navigate({ view: 'file', id: doc.id });
+  }
+  return error === null;
+}
+
+/** Opens the file, or shows the question or the error. */
+export function openResult(result: ReadResult, fileName: string): void {
+  useQuestion.setState({ question: null, fileName });
+  if (result.status === 'error') {
+    notify({
+      kind: 'error',
+      title: `${fileName} could not be opened`,
+      text: result.message,
+      action: { label: 'Choose another file', onSelect: () => void openFromDisk() },
+    });
+  } else if (result.status === 'ask') {
+    useQuestion.setState({ question: result });
+  } else if (show({ ...result.doc, id: newDocumentId() }, null) && result.notice !== null) {
+    // The new id: a copy opened again must not replace the file it was made from.
+    notify({ kind: 'info', title: result.notice });
+  }
+}
+
+/** null: the user does not want to open the file. */
+export function answerQuestion(index: number | null): void {
+  const { question, fileName } = useQuestion.getState();
+  useQuestion.setState({ question: null });
+  if (question && index !== null) openResult(question.choose(index), fileName);
+}
+
+export async function openFromDisk(): Promise<void> {
+  clearNotices();
+  try {
+    const file = await pickTextFile('.json,.jff,.xml');
+    if (file) openResult(openText(file.name, file.text), file.name);
+  } catch {
+    notify({ kind: 'error', title: 'This file cannot be read' });
+  }
+}
+
+/** Shows the file of the address, or goes to the start screen and says why. */
+export function openFromLibrary(id: string): void {
+  if (useDocumentStore.getState().doc?.id === id) {
+    navigate({ view: 'file', id });
+    return;
+  }
+  const file = loadFile(id);
+  if (file) {
+    if (show(file.doc, file.updatedAt)) return;
+    const kept = useDocumentStore.getState().doc;
+    if (kept) navigate({ view: 'file', id: kept.id }, { replace: true });
+    return;
+  }
+  const isDamaged = listFiles().some((entry) => entry.id === id);
+  notify({
+    kind: 'error',
+    title: isDamaged ? 'This file is damaged' : 'This file is not in this browser',
+    text: isDamaged
+      ? 'It cannot be opened.'
+      : 'It was deleted, or it was made in another browser. Files stay where they were made.',
+  });
+  navigate({ view: 'start' }, { replace: true });
+}
+
+/** Follows the address after a reload, Back, Forward or a typed address. */
+export function followAddress(): void {
+  const route = parseRoute(location.hash);
+  if (!route) {
+    notify({ kind: 'error', title: 'This address leads nowhere' });
+    navigate({ view: 'start' }, { replace: true });
+  } else if (route.view !== 'file') {
+    saveNow();
+  } else if (route.id !== useDocumentStore.getState().doc?.id) {
+    openFromLibrary(route.id);
+  }
+}
+
+export function deleteOpenFile(): void {
+  const { doc } = useDocumentStore.getState();
+  if (!doc) return;
+  discardEdits();
+  closeDocument();
+  deleteFile(doc.id);
+  navigate({ view: 'start' }, { replace: true });
+  notify({ kind: 'success', title: `${doc.name} was deleted` });
+}
+
+export function saveCopy(): void {
+  const { doc } = useDocumentStore.getState();
+  if (doc) download(`${doc.name}.json`, serializeDocument(doc), 'application/json');
+}
+
+export function saveJff(): void {
+  const { doc } = useDocumentStore.getState();
+  if (!doc) return;
+  const { xml, lost } = serializeJff(doc);
+  download(`${doc.name}.jff`, xml, 'application/xml');
+  if (lost.length > 0) {
+    notify({ kind: 'info', title: `The .jff file leaves out: ${lost.join(', ')}` });
+  }
+}
+
+/** Another tab changed the file, so the version here became a file of its own. */
+useDocumentStore.subscribe(({ doc, savedAsCopy }, before) => {
+  if (!savedAsCopy || !doc) return;
+  dismissCopyNotice();
+  const route = parseRoute(location.hash);
+  if (route?.view === 'file' && route.id === before.doc?.id) {
+    navigate({ view: 'file', id: doc.id }, { replace: true });
+  }
+  notify({
+    kind: 'info',
+    title: 'Another tab changed this file',
+    text: `Your version is saved as “${doc.name}”.`,
+  });
+});

@@ -1,6 +1,6 @@
 import { useState, useMemo, type ReactElement } from 'react';
 import { useAutomataStore } from '../../store/useAutomataStore';
-import { openConverted } from '../../ui/OpenFile';
+import { openConverted } from '../../ui/files';
 import { buildMealyFromCanvas, buildMooreFromCanvas } from '../../store/transducerAdapter';
 import { mealyToMoore, mooreToMealy } from '../../core/conversions/transducerConversions';
 import type { AutomataEdge, AutomataNode } from '../../types/ui';

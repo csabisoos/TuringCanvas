@@ -66,7 +66,7 @@ export function ValidationBadge(): ReactElement | null {
               setIsOpen(false);
             }}
           />
-          <div className="absolute right-0 mt-2 w-80 rounded-xl bg-gray-900 border border-gray-800 shadow-2xl p-4 z-50 text-xs text-gray-200">
+          <div className="absolute right-0 bottom-full mb-2 w-80 rounded-xl bg-gray-900 border border-gray-800 shadow-2xl p-4 z-50 text-xs text-gray-200">
             <div className="flex items-center justify-between pb-2 mb-3 border-b border-gray-800 font-semibold text-gray-100">
               <span>Automaton Diagnostic</span>
               <button

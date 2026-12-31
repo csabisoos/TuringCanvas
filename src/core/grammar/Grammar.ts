@@ -11,7 +11,7 @@ export interface GrammarError {
   message: string;
 }
 
-const ARROW = /-->|->|→|::=/;
+export const ARROW = /-->|->|→|::=/;
 const UPPER_CASE_NAME = /^[A-Z](?:[0-9A-Z_]*|_\S_\d+)$/;
 /** A name such as [p,A,q], made when a pushdown automaton becomes a grammar. */
 const TRIPLE = String.raw`\[[^[\],]+(?:,[^[\],]+){2}\](?:_\d+)?`;

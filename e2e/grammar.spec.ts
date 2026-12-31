@@ -19,7 +19,7 @@ test('a conflict in the LL(1) table is not a rejection', async ({ page }) => {
   await page.getByRole('textbox').fill('S -> aS | a');
   await page.getByRole('button', { name: 'LL(1) Parser' }).click();
   await page.getByRole('textbox').fill('a');
-  await expect(page.getByRole('status')).toHaveText(
+  await expect(page.getByRole('main').getByRole('status')).toHaveText(
     'The table has 2 entries for S and a, so LL(1) cannot decide.',
   );
 });
@@ -36,7 +36,7 @@ test('applying a transformation keeps the language, the empty word included', as
   await expect(page.getByRole('textbox')).toHaveValue(/S0 -> /);
   await page.getByRole('button', { name: 'LL(1) Parser' }).click();
   await page.getByRole('textbox').fill('');
-  await expect(page.getByRole('status')).toHaveText('✓ Accepted');
+  await expect(page.getByRole('main').getByRole('status')).toHaveText('✓ Accepted');
 });
 
 test('CYK reads id as one letter', async ({ page }) => {

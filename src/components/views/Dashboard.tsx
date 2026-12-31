@@ -1,8 +1,8 @@
 import { useState, type ReactElement, type ReactNode } from 'react';
-import { useAutomataStore } from '../../store/useAutomataStore';
 import { getMachineTypesByCategory } from '../../types/machineTypes';
 import { listFiles } from '../../store/library';
-import { mayLeaveDrawing, openFromDisk, openFromLibrary } from '../../ui/OpenFile';
+import { newFile, openFromDisk, openFromLibrary } from '../../ui/files';
+import { navigate } from '../../ui/shell/route';
 import type { MachineType } from '../../types/machineTypes';
 
 const CATEGORIES_ORDER: ('automata' | 'machines' | 'formal-languages' | 'analysis')[] = [
@@ -13,9 +13,11 @@ const CATEGORIES_ORDER: ('automata' | 'machines' | 'formal-languages' | 'analysi
 ];
 
 export function Dashboard(): ReactNode {
-  const startEditor = useAutomataStore((s) => s.openEditor);
   const openEditor = (type: MachineType): void => {
-    if (mayLeaveDrawing()) startEditor(type);
+    if (type === 'cfg-pumping') navigate({ view: 'pumping', family: 'context-free' });
+    else if (type === 'reg-pumping') navigate({ view: 'pumping', family: 'regular' });
+    else if (type === 'mtm') newFile('tm', { tapes: 2 });
+    else if (type !== 'l-system') newFile(type);
   };
   const [recentFiles] = useState(listFiles);
 
@@ -39,7 +41,7 @@ export function Dashboard(): ReactNode {
       {/* Machine type cards grouped by category */}
       <div className="w-full max-w-2xl space-y-4">
         {CATEGORIES_ORDER.map((category) => {
-          const types = getMachineTypesByCategory(category);
+          const types = getMachineTypesByCategory(category).filter((t) => t.type !== 'l-system');
           if (types.length === 0) return null;
 
           const implementedInCat = types.filter((t) => !t.comingSoon);

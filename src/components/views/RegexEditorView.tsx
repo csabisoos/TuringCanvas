@@ -1,7 +1,7 @@
 import type React from 'react';
-import { useState, useMemo } from 'react';
-import { useAutomataStore } from '../../store/useAutomataStore';
-import { openConverted } from '../../ui/OpenFile';
+import { useMemo } from 'react';
+import { edit, useDocumentStore } from '../../store/documentStore';
+import { openConverted } from '../../ui/files';
 import { parseRegex } from '../../core/regex/RegexParser';
 import { ThompsonCompiler } from '../../core/regex/ThompsonCompiler';
 import type { RegexNode } from '../../core/regex/RegexAST';
@@ -30,9 +30,10 @@ const PRESETS: { label: string; regex: string; desc: string }[] = [
 ];
 
 export const RegexEditorView: React.FC = (): React.ReactElement => {
-  const returnToDashboard = useAutomataStore((s) => s.returnToDashboard);
-
-  const [regexInput, setRegexInput] = useState<string>('(0+1)*00');
+  const regexInput = useDocumentStore((s) => (s.doc?.kind === 'regex' ? s.doc.expression : ''));
+  const setRegexInput = (expression: string): void => {
+    edit((doc) => (doc.kind === 'regex' ? { ...doc, expression } : doc), { merge: 'text' });
+  };
 
   // Real-time AST parsing & validation
   const { ast, error } = useMemo<{
@@ -63,18 +64,6 @@ export const RegexEditorView: React.FC = (): React.ReactElement => {
 
   return (
     <div className="flex-1 bg-gray-950 text-gray-100 flex flex-col p-8 overflow-y-auto">
-      {/* Top navigation */}
-      <div className="flex items-center justify-between max-w-4xl mx-auto w-full mb-8">
-        <button
-          onClick={(): void => {
-            returnToDashboard();
-          }}
-          className="px-3.5 py-1.5 bg-gray-800 hover:bg-gray-700 text-gray-300 rounded-lg text-sm font-medium transition flex items-center gap-2"
-        >
-          <span>←</span> Back to Dashboard
-        </button>
-      </div>
-
       <div className="max-w-4xl mx-auto w-full space-y-6">
         {/* Title */}
         <div>
@@ -83,7 +72,7 @@ export const RegexEditorView: React.FC = (): React.ReactElement => {
               ⚡
             </div>
             <div>
-              <h1 className="text-2xl font-bold tracking-tight">Regular Expression → NFA</h1>
+              <h2 className="text-2xl font-bold tracking-tight">Regular Expression → NFA</h2>
               <p className="text-sm text-gray-400">
                 Thompson&apos;s Construction Compiler with inductive composition
               </p>

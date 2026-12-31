@@ -249,3 +249,14 @@ Screenshots at 1440 and 820 px were looked at for the grammar, LL(1) and pumping
 
 - Evidence: 19 tests failed first (no files), then passed: menu and tab keys, linked errors, names of icon buttons, notices with their timing, state names. The real focus behaviour of dialogs is tested in the browser with the first dialog, in Task 3.
 - `notices.ts` also has `clearNotices()`, for opening another file.
+
+### Task 3: Addresses and shell: done
+
+- Evidence: unit tests for addresses and grammar text, and the browser tests of `e2e/shell.spec.ts`, failed first, then passed: own address with reload, Back and Forward; Back during a run and with an open dialog; missing file and unknown address; rename; delete; focus in dialogs; menus with the keyboard; Ctrl+S; the header at 1440, 1024, 768 and 390 px with a name of sixty characters.
+- Grammars and expressions are documents from now on (planned for Task 4), because every open file needs an address. They are saved, can be undone, and grammar and expression files can be opened.
+- Defect found on the way and fixed: a grammar without rules crashed the whole grammar view.
+- Removed here instead of in Task 4: the six L-system files, which no address leads to.
+- The test `collapsing the navigation gives the space to the content` went with the navigation bar, which the plan deletes. The new header tests cover the layout.
+- Left for Milestone 6, where their parts are built: the keys V, S, T, N and the run keys, "Presentation view", and the panel that slides over from the left.
+- Left as it is: losing a drawing that cannot be saved is asked with the browser's own question (`window.confirm`), because every caller needs the answer at once.
+- `Settings` is also in the Help menu, so that the theme can be changed while a file is open.

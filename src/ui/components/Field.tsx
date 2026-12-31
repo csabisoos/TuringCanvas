@@ -12,7 +12,7 @@ type Props = {
   multiline?: boolean;
 } & Pick<
   InputHTMLAttributes<HTMLInputElement>,
-  'id' | 'disabled' | 'autoFocus' | 'onKeyDown' | 'inputMode'
+  'id' | 'disabled' | 'autoFocus' | 'onBlur' | 'onKeyDown' | 'inputMode'
 >;
 
 export function Field({
@@ -25,6 +25,7 @@ export function Field({
   math,
   multiline,
   id,
+  onBlur,
   onKeyDown,
   ...rest
 }: Props): ReactElement {
@@ -63,6 +64,7 @@ export function Field({
       ) : (
         <input
           {...shared}
+          onBlur={onBlur}
           onKeyDown={onKeyDown}
           className={`${shared.className} h-10 pointer-coarse:h-11`}
           onChange={(event) => {

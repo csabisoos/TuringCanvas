@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { undo, useDocumentStore } from '../store/documentStore';
+import { createDocument } from '../core/model/edit';
+import { openDocument, undo, useDocumentStore } from '../store/documentStore';
 import { PENDING_ID, useAutomataStore } from '../store/useAutomataStore';
 import type { AutomataNode } from '../types/ui';
 import { addEdge, addNode, openGraph } from './helpers/openGraph';
@@ -260,8 +261,9 @@ describe('useAutomataStore', () => {
 
     it('starts empty for every kind of machine', () => {
       for (const type of ['fa', 'pda', 'tm', 'mtm', 'mealy', 'moore'] as const) {
-        getState().openEditor(type);
-        expect(getState()).toMatchObject({ contentView: 'editor', machineType: type, nodes: [] });
+        const [kind, tapes] = type === 'mtm' ? (['tm', 2] as const) : ([type, 1] as const);
+        openDocument(createDocument(kind, { tapes }), null);
+        expect(getState()).toMatchObject({ machineType: type, nodes: [] });
       }
       expect(useDocumentStore.getState().doc?.kind).toBe('moore');
     });

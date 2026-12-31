@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import type { NodeChange, EdgeChange, Connection } from '@xyflow/react';
-import type { DocumentKind, GraphDocument, GraphKind, TcDocument } from '../types/document';
+import type { GraphDocument, GraphKind, TcDocument } from '../types/document';
 import type { AutomataNode, AutomataEdge, CanvasAnnotation } from '../types/ui';
 import type { FastRunResult } from '../types/simulation';
 import type { Outcome } from '../core/sim/types';
@@ -15,7 +15,6 @@ import {
   addNote,
   arrange,
   connect,
-  createDocument,
   moveItems,
   removeItems,
   renameProblem,
@@ -27,7 +26,7 @@ import {
   setOutput,
 } from '../core/model/edit';
 import { parseLabels } from '../core/model/labels';
-import { edit, editGraph, openDocument, saveNow, useDocumentStore } from './documentStore';
+import { edit, editGraph, openDocument, useDocumentStore } from './documentStore';
 import {
   continueRun,
   isGraph,
@@ -43,20 +42,13 @@ import {
 
 // ── Store types ───────────────────────────────────────────────────────────────
 
-export type ContentView =
-  'dashboard' | 'editor' | 'settings' | 'help' | 'regex' | 'grammar' | 'pumping' | 'lsystem';
 export type MachineType =
   | 'fa' // Finite Automaton (DFA/NFA)
   | 'pda' // Pushdown Automaton
   | 'tm' // Turing Machine
   | 'mtm' // Multi-tape Turing Machine
   | 'mealy' // Mealy Machine
-  | 'moore' // Moore Machine
-  | 'grammar' // Grammar (CFG)
-  | 'l-system' // L-System
-  | 'regex' // Regular Expression
-  | 'cfg-pumping' // Context-Free Pumping Lemma
-  | 'reg-pumping'; // Regular Pumping Lemma
+  | 'moore'; // Moore Machine
 
 type EditorMode = 'edit' | 'simulate';
 /**
@@ -78,9 +70,6 @@ interface AutomataState {
   editorMode: EditorMode;
   editorTool: EditorTool;
 
-  // ── App navigation state ────────────────────────────────────────────────────
-  contentView: ContentView;
-  sidebarCollapsed: boolean;
   machineType: MachineType | null;
 
   // ── Selection state ───────────────────────────────────────────────────────
@@ -228,17 +217,6 @@ interface AutomataActions {
    */
   resetSimulation: () => void;
 
-  // ── Navigation actions ─────────────────────────────────────────────────────
-  /** Sets the current content view (dashboard, editor, settings, help). */
-  setContentView: (view: ContentView) => void;
-  /** Toggles the sidebar collapsed state. */
-  toggleSidebar: () => void;
-  /** Sets the sidebar collapsed state explicitly. */
-  setSidebarCollapsed: (collapsed: boolean) => void;
-  /** Switches to the editor for the given machine type. */
-  openEditor: (type: MachineType) => void;
-  returnToDashboard: () => void;
-
   // ── File operations ────────────────────────────────────────────────────────
   /** Exports the current canvas as an image (PNG or SVG). */
   exportImage: (format?: 'png' | 'svg') => void;
@@ -304,8 +282,6 @@ const INITIAL_STATE: AutomataState = {
   pendingTransition: null,
   editorMode: 'edit',
   editorTool: 'select',
-  contentView: 'dashboard',
-  sidebarCollapsed: false,
   machineType: null,
   selectedNodeIds: [],
   selectedEdgeIds: [],
@@ -603,47 +579,7 @@ export const useAutomataStore = create<AutomataStore>()((set, get) => ({
       return 'The characters , ; / and | separate parts of labels and cannot be symbols.';
     }
     if (!openDocument(doc, null)) return 'The open drawing is not saved.';
-    set({ contentView: 'editor' });
     return null;
-  },
-
-  openEditor: (type): void => {
-    const kind: DocumentKind | null =
-      type === 'mtm'
-        ? 'tm'
-        : type === 'fa' || type === 'pda' || type === 'tm' || type === 'mealy' || type === 'moore'
-          ? type
-          : null;
-    if (kind) {
-      if (openDocument(createDocument(kind, { tapes: type === 'mtm' ? 2 : 1 }), null)) {
-        set({ contentView: 'editor' });
-      }
-      return;
-    }
-    // These screens do not work on a document yet.
-    saveNow();
-    const contentView =
-      type === 'regex' || type === 'grammar' ? type : type === 'l-system' ? 'lsystem' : 'pumping';
-    set({ contentView, machineType: type });
-  },
-
-  returnToDashboard: (): void => {
-    get().setContentView('dashboard');
-  },
-
-  // ── Navigation actions ─────────────────────────────────────────────────────
-
-  setContentView: (view): void => {
-    saveNow();
-    set({ contentView: view });
-  },
-
-  toggleSidebar: (): void => {
-    set((state) => ({ sidebarCollapsed: !state.sidebarCollapsed }));
-  },
-
-  setSidebarCollapsed: (collapsed): void => {
-    set({ sidebarCollapsed: collapsed });
   },
 
   // ── Exports ──────────────────────────────────────────────────────────────

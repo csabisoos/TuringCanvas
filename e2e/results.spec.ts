@@ -60,7 +60,7 @@ test.describe('AC05 a JFLAP file gives the same results after saving it again', 
       await app.openFile(`${OPENDSA}/${name}.jff`);
       await check();
       const download = page.waitForEvent('download');
-      await page.getByRole('button', { name: 'Save as .jff' }).click();
+      await app.fileMenu('Save as JFLAP');
       const path = info.outputPath(`${name}.jff`);
       await (await download).saveAs(path);
       expect(await readFile(path, 'utf8')).toContain('<structure>');

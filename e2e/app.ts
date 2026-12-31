@@ -84,8 +84,30 @@ export class App {
   /** Chooses a file in the browser's own dialog. */
   async openFile(path: string): Promise<void> {
     const chooser = this.page.waitForEvent('filechooser');
-    await this.page.getByRole('button', { name: 'Open', exact: true }).first().click();
+    const direct = this.page.getByRole('button', { name: 'Open file', exact: true });
+    // On the start screen it is a button of its own.
+    await direct
+      .or(this.page.getByRole('link', { name: 'TuringCanvas' }))
+      .first()
+      .waitFor();
+    if (await direct.isVisible()) await direct.click();
+    else await this.fileMenu('Open');
     await (await chooser).setFiles(path);
+  }
+
+  /** On a narrow screen all menus are one. */
+  async fileMenu(item: string): Promise<void> {
+    const stop = this.page.getByRole('button', { name: 'Stop and edit' });
+    const menu = this.page.getByRole('button', { name: /^(File|Menu)$/ });
+    // A run hides the menus.
+    await stop.or(menu.filter({ visible: true })).waitFor();
+    if (await stop.isVisible()) await stop.click();
+    await menu.filter({ visible: true }).click();
+    await this.page.getByRole('menuitem', { name: item }).click();
+  }
+
+  saveState(): Locator {
+    return this.page.getByRole('banner').getByRole('status');
   }
 
   /** Opens a file from the start screen's list. */

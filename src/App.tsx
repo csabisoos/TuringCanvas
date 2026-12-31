@@ -1,53 +1,81 @@
-import type { ReactElement, ComponentType } from 'react';
+import { useEffect, type ReactElement } from 'react';
+import { useDocumentStore } from './store/documentStore';
 import { useAutomataStore } from './store/useAutomataStore';
-import { Topbar } from './components/ui/Topbar';
-import { AppSidebar } from './components/ui/AppSidebar';
 import { Dashboard } from './components/views/Dashboard';
 import { EditorView } from './components/views/EditorView';
-import { SettingsView } from './components/views/SettingsView';
-import { HelpView } from './components/views/HelpView';
-import { RegexEditorView } from './components/views/RegexEditorView';
 import { GrammarEditorView } from './components/views/GrammarEditorView';
+import { HelpView } from './components/views/HelpView';
 import { PumpingGameView } from './components/views/PumpingGameView';
-import { LSystemView } from './components/views/LSystemView';
+import { RegexEditorView } from './components/views/RegexEditorView';
+import { SettingsView } from './components/views/SettingsView';
+import { NoticeArea } from './ui/components/Notice';
 import { ErrorBoundary } from './ui/ErrorBoundary';
-import { OpenFileMessages } from './ui/OpenFile';
+import { followAddress } from './ui/files';
+import { KindQuestion } from './ui/KindQuestion';
+import { Header } from './ui/shell/Header';
+import { formatRoute, useRoute, type Route } from './ui/shell/route';
+import { Shell } from './ui/shell/Shell';
 
 function App(): ReactElement {
-  const contentView = useAutomataStore((s) => s.contentView);
+  const route = useRoute();
+  const address = formatRoute(route);
+  const isRunning = useAutomataStore((s) => s.editorMode === 'simulate');
 
-  // Map contentView to the corresponding view component
-  const viewComponents: Record<string, ComponentType> = {
-    dashboard: Dashboard,
-    editor: EditorView,
-    settings: SettingsView,
-    help: HelpView,
-    regex: RegexEditorView,
-    grammar: GrammarEditorView,
-    pumping: PumpingGameView,
-    lsystem: LSystemView,
-  };
+  useEffect(() => {
+    followAddress();
+    window.addEventListener('hashchange', followAddress);
+    return () => {
+      window.removeEventListener('hashchange', followAddress);
+    };
+  }, []);
 
-  const ViewComponent = viewComponents[contentView] ?? viewComponents.dashboard;
-
+  const mode =
+    route.view === 'file'
+      ? isRunning
+        ? 'running'
+        : 'editing'
+      : route.view === 'start'
+        ? 'start'
+        : 'plain';
   return (
-    <div className="h-dvh bg-gray-950 text-gray-100 flex flex-col overflow-hidden">
-      {/* ── Top bar ─────────────────────────────────────────────────────── */}
-      <Topbar />
-      <OpenFileMessages />
+    <>
+      <Shell header={<Header key={address} mode={mode} />}>
+        <ErrorBoundary resetKey={address}>
+          <View route={route} />
+        </ErrorBoundary>
+      </Shell>
+      <NoticeArea />
+      <KindQuestion />
+    </>
+  );
+}
 
-      {/* ── Body: sidebar + switchable content area ─────────────────────── */}
-      <div className="flex flex-1 min-h-0">
-        {/* Persistent sidebar */}
-        <AppSidebar />
+function View({ route }: { route: Route }): ReactElement | null {
+  const kind = useDocumentStore((s) =>
+    route.view === 'file' && s.doc?.id === route.id ? s.doc.kind : null,
+  );
+  switch (route.view) {
+    case 'settings':
+      return <SettingsView />;
+    case 'help':
+      return <HelpView />;
+    case 'start':
+      return old(<Dashboard />);
+    case 'pumping':
+      return old(<PumpingGameView key={route.family} family={route.family} />);
+    case 'file':
+      if (kind === null) return null; // It opens, or the address changes.
+      if (kind === 'grammar') return old(<GrammarEditorView />);
+      if (kind === 'regex') return old(<RegexEditorView />);
+      return old(<EditorView />);
+  }
+}
 
-        <main className="flex-1 min-w-0 min-h-0 flex flex-col overflow-auto">
-          {/* Switchable content area based on contentView */}
-          <ErrorBoundary resetKey={contentView}>
-            <ViewComponent />
-          </ErrorBoundary>
-        </main>
-      </div>
+/** Views that keep their dark look until their own milestone replaces them. */
+function old(view: ReactElement): ReactElement {
+  return (
+    <div className="flex min-h-full flex-none basis-full flex-col bg-gray-950 text-gray-100 [&>*]:min-h-0">
+      {view}
     </div>
   );
 }
