@@ -526,3 +526,8 @@ Not fixed: a name of many W or M may be cut a little in pictures; AC20 is not me
 A run under `/TuringCanvas/` after these fixes failed once in `AC14 LL(1)` (316 passed). The test pressed
 "Skip to result" while the table still belonged to the input before; no fault for a person. The table is
 now `aria-busy` meanwhile, and the test waits for that.
+
+The run of `3de0c0f` on GitHub failed in the browser tests, so it was not published. Locally all 318
+passed. Its log needs a sign-in; the likely cause is the test that presses every control of an open
+drawing: 71 s of its 90 s even here, since it also waits for saving. It is now shared by four tests (21 s
+at most) that press the same controls; the limit is unchanged. Failures on GitHub now show next to the run.

@@ -89,8 +89,18 @@ async function settled(page: Page): Promise<string> {
   return before;
 }
 
-for (const name of [...WITH_HEADER, ...PLAIN]) {
-  test(`AC21 every control works: ${name}`, async ({ page }) => {
+/** Every control needs the screen anew, so a screen with many of them is shared by several tests. */
+const PARTS = 4;
+const TESTS = [...WITH_HEADER, 'label popover'].flatMap((name) =>
+  Array.from({ length: PARTS }, (_, part) => ({ name, part, parts: PARTS })),
+);
+for (const name of PLAIN) {
+  if (name !== 'label popover') TESTS.push({ name, part: 0, parts: 1 });
+}
+
+for (const { name, part, parts } of TESTS) {
+  const title = parts === 1 ? name : `${name}, part ${String(part + 1)} of ${String(parts)}`;
+  test(`AC21 every control works: ${title}`, async ({ page }) => {
     test.setTimeout(90_000);
     const app = new App(page);
     const open = async (): Promise<Locator> => {
@@ -106,7 +116,7 @@ for (const name of [...WITH_HEADER, ...PLAIN]) {
     const count = await (await open()).count();
     expect(count).toBeGreaterThan(0);
     const dead: string[] = [];
-    for (let i = 0; i < count; i++) {
+    for (let i = part; i < count; i += parts) {
       const control = (await open()).nth(i);
       await expect(control).toHaveAccessibleName(/\S/);
       const label = ((await control.getAttribute('aria-label')) ?? (await control.innerText()))

@@ -10,6 +10,8 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
   retries: 0,
+  // On GitHub the failures are written next to the run, where they can be read without signing in.
+  reporter: process.env.CI ? [['github'], ['line']] : 'list',
   use: {
     baseURL: `http://localhost:4173${base}`,
     serviceWorkers: 'block',
