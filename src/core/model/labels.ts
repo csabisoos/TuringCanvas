@@ -43,7 +43,8 @@ function readStack(text: string): string[] {
   );
 }
 
-function formatStack(symbols: string[]): string {
+/** Symbols of several letters are written in <>; no symbol is ε. */
+export function formatStack(symbols: string[]): string {
   if (symbols.length === 0) return 'ε';
   const text = symbols.map((s) => (Array.from(s).length === 1 ? s : `<${s}>`)).join('');
   // Single < and > next to other symbols can look like a bracketed one.

@@ -140,3 +140,12 @@ Screenshots at 1440 and 820 px were looked at for the grammar, LL(1) and pumping
 - Decision: the old editor labelled every new transition `ε`, whatever the machine was. Such a label is ignored when the kind is derived, so one forgotten label does not turn a Turing machine into a finite automaton full of notes. It is kept as a note.
 - Decision: an old drawing with Moore outputs and no transitions opens as a Moore machine without a question, because only that kind has outputs. Without outputs the question offers one and two tapes.
 - `tsconfig.app.json` lists the types of Vite, so that tests can load fixtures.
+
+### Task 4: JFLAP files: done
+
+- Evidence: the module's tests failed first (module missing). All nine real files open with the expected numbers of states and labels, and all fourteen fixtures give the same document after writing and reading again. 20 random documents of each kind do too.
+- Unverified, as planned: several tapes, Mealy, Moore, grammars and regular expressions. No real sample was found; see `tests/fixtures/jflap/unverified/README.md`.
+- Decision, to review: a pushdown automaton without any accepting state opens as "accept by empty stack" (`EmptyStack.jff`). The file cannot store it, and with final states it could accept nothing.
+- Decision: a drawing in which two states are closer than 18 px is arranged on a circle instead of being scaled up more than five times.
+- Decision: two more losses are named when saving as `.jff`: grammar symbols with several letters, and escaped operators in a regular expression.
+- The old parser and serializer go in Task 6, together with their test.

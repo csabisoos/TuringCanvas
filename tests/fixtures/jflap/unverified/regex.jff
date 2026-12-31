@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?><structure>
+	<type>re</type>
+	<expression>(a+b)*c+!</expression>
+</structure>

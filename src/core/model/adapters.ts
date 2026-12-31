@@ -81,12 +81,23 @@ export function fromLegacyGraph(
       if (result.ok) {
         labels.push(...result.labels);
       } else {
-        const at = { x: (from.x + to.x) / 2 + 20, y: (from.y + to.y) / 2 + 30 + 40 * unreadable };
-        doc = addNote(doc, at, `${from.name} → ${to.name}: "${symbol}"`).doc;
+        doc = noteUnreadable(doc, from, to, symbol, unreadable);
         unreadable++;
       }
     }
     doc = connect(doc, from.id, to.id, labels, edge.id).doc;
   }
   return { doc, unreadable };
+}
+
+/** Keeps a label that cannot be read as a note next to its transition; `index` avoids overlaps. */
+export function noteUnreadable(
+  doc: GraphDocument,
+  from: DocState,
+  to: DocState,
+  text: string,
+  index: number,
+): GraphDocument {
+  const at = { x: (from.x + to.x) / 2 + 20, y: (from.y + to.y) / 2 + 30 + 40 * index };
+  return addNote(doc, at, `${from.name} → ${to.name}: "${text}"`).doc;
 }
