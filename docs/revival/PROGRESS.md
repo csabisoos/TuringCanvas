@@ -538,5 +538,17 @@ on GitHub and was published.
 ### Live page
 
 80 browser tests against https://csabisoos.github.io/TuringCanvas/ in a window of 1280 px: 79 passed. One
-found a real fault: below about 1400 px a notice lay over an open menu, so after "Save as JFLAP" the item
-Open could not be clicked until the notice was closed. Menus now lie above notices (tested at five widths).
+found a real fault: at that width a notice lay over the open menu File, so after "Save as JFLAP" the item
+Open could not be clicked until the notice was closed. Menus now lie above notices (tested at five widths;
+only 1280 px had failed). After `9f5a7d4` was published, 130 tests passed on the live page.
+
+## Milestone 10: done
+
+`9f5a7d4`: lint, types, build, 906 unit and 338 browser tests pass here, and the same checks on GitHub.
+AC01 to AC21 pass in the production build. Nothing is blocked. Still open, for the owner:
+
+- `src/core/validation.ts` and `src/core/trapStateGenerator.ts` are used only by unit tests. No plan names
+  them for deletion.
+- The branch `develop` on GitHub is unchanged at `63d20c9`.
+- Never checked: compiling the LaTeX, opening exports in JFLAP itself, touch devices, screen readers,
+  Firefox.
