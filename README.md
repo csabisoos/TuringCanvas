@@ -1,154 +1,66 @@
 # TuringCanvas
 
-![Version](https://img.shields.io/badge/version-1.0.0-blue.svg)
-![License](https://img.shields.io/badge/license-MIT-green.svg)
-![TypeScript](https://img.shields.io/badge/TypeScript-5.7-blue.svg)
-![React](https://img.shields.io/badge/React-19.3-61dafb.svg)
-![Vite](https://img.shields.io/badge/Vite-8.3-646cff.svg)
-![PWA](https://img.shields.io/badge/PWA-ready-purple.svg)
+Draw, run and convert automata and grammars in the browser: <https://csabisoos.github.io/TuringCanvas/>
 
-> A modern, offline-capable Progressive Web App (PWA) alternative to JFLAP for visualizing and simulating **finite automata** (DFA, NFA). Built with React, TypeScript, and a strict clean-architecture approach.
+TuringCanvas is for students and teachers of formal languages. You draw the machine from your homework, run it step by step, convert it and hand it in. There is nothing to install, no account and no server. After the first visit it also works without a connection. Your files stay in your browser until you save a copy.
 
----
+## What it does
 
-## 📖 Overview
+| Area                | Included                                                                                                                                                                                                |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Finite automata     | DFA, NFA, ε-NFA; run, step, test many words, computation tree; NFA to DFA, minimise, complete, compare; to a regular expression or a regular grammar                                                    |
+| Pushdown automata   | nondeterministic runs with the stack; acceptance by final state, empty stack or both; to a grammar                                                                                                      |
+| Turing machines     | 1 to 5 tapes, nondeterministic allowed; accepts on entering an accepting state                                                                                                                          |
+| Mealy and Moore     | runs with output, conversion both ways                                                                                                                                                                  |
+| Regular expressions | test words, step-by-step conversion to an ε-NFA                                                                                                                                                         |
+| Grammars            | Chomsky type; remove ε-rules, unit rules and useless symbols; Chomsky normal form; LL(1), SLR(1) and CYK with tables, steps and parse tree; to a pushdown automaton, regular ones to a finite automaton |
+| Pumping lemma       | games for regular and context-free languages                                                                                                                                                            |
+| Files               | saved in the browser while you work; `.json`, JFLAP `.jff`, SVG, PNG, LaTeX (TikZ)                                                                                                                      |
 
-**TuringCanvas** is an interactive, browser-based automata editor designed for students, educators, and researchers in formal language theory. It provides an intuitive graphical interface for constructing **Deterministic Finite Automata (DFA)** and **Nondeterministic Finite Automata (NFA)** with ε-transitions, and simulating them step-by-step on arbitrary input strings.
+The [user guide](docs/USER_GUIDE.md) explains how to use it. The page Help in the app says the same with examples.
 
-Unlike traditional desktop tools, TuringCanvas runs entirely in the browser, works **100% offline** after the first load, and requires no installation.
+## What it does not do
 
----
+L-systems, Greibach normal form, LR(1), Turing machines from building blocks, the brute-force parser, the bottom-up conversion of a grammar to a pushdown automaton, accounts, sharing, translations.
 
-## ✨ Core Features
+## JFLAP files
 
-| Category                       | Features                                                                                                                     |
-| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
-| **📱 Offline-First PWA**       | Installable, works without network, cached via Service Worker (`vite-plugin-pwa`)                                            |
-| **🏗️ Clean Architecture**      | Strict separation: pure mathematical core (`src/core`) ↔ UI/Canvas layer (`src/components/canvas`)                           |
-| **🔄 Dual Editing Modes**      | **Edit Mode** (construct graphs) / **Simulate Mode** (step-through execution)                                                |
-| **🎯 Interactive Graph UI**    | Drag-to-place states, handle-based edge creation, inline label editing, double-circle accepting states, initial-state arrows |
-| **⚙️ Mathematical Rigor**      | Core engine enforces DFA/NFA invariants (unique initial state, determinism, ε-closure, subset construction)                  |
-| **🔬 Test-Driven Development** | 100+ Vitest unit tests covering core logic, store actions, and simulation adapter                                            |
-| **💾 Persistence**             | JSON serialization/deserialization for saving/loading automata                                                               |
+`.jff` files can be opened and saved.
 
----
+- Finite automata, pushdown automata and Turing machines with one tape are tested with files made by JFLAP.
+- Mealy and Moore machines, several tapes, grammars and regular expressions follow the description of the format. They were **not** checked against files made by JFLAP.
+- A `.jff` file cannot hold test words, notes, acceptance by empty stack, symbols with several letters, or signs with a backslash in expressions. A message names what was left out. The `.json` format keeps everything.
 
-## 🛠 Tech Stack
+The LaTeX export was not compiled in the tests.
 
-| Layer                   | Technologies                             |
-| ----------------------- | ---------------------------------------- |
-| **Framework**           | React 19, TypeScript 5.7                 |
-| **Build Tool**          | Vite 8                                   |
-| **Styling**             | Tailwind CSS 4                           |
-| **State Management**    | Zustand 5                                |
-| **Graph Visualization** | @xyflow/react (React Flow v12)           |
-| **Testing**             | Vitest, @testing-library/react, jsdom    |
-| **PWA**                 | vite-plugin-pwa (Workbox)                |
-| **Linting/Format**      | ESLint 10, Prettier 3, TypeScript ESLint |
+## Run it yourself
 
----
-
-## 🚀 Quick Start
-
-### Prerequisites
-
-- Node.js ≥ 20
-- npm ≥ 10
-
-### Installation & Development
+You need Node.js 22.
 
 ```bash
-# Clone the repository
-git clone https://github.com/csabisoos/TuringCanvas.git
-cd TuringCanvas
-
-# Install dependencies
 npm install
-
-# Start development server (hot reload)
 npm run dev
 ```
 
-Open `http://localhost:5173` in your browser.
-
-### Production Build & Preview
+All checks at once (formatting, lint, types, unit tests, browser tests):
 
 ```bash
-# Type-check + production build
-npm run build
-
-# Preview the production build locally
-npm run preview
+npx playwright install chromium
+npm run check
 ```
 
-### Testing
+A push to `main` runs the checks and publishes the app on GitHub Pages.
 
-```bash
-# Run all unit tests once (CI mode)
-npm run test
+## For developers
 
-# Watch mode for development
-npm run test:watch
+[AGENTS.md](AGENTS.md) has the commands and rules, [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) explains how the code is built.
 
-# Generate coverage report
-npm run test:coverage
-```
+## Licences
 
-### Linting & Formatting
+TuringCanvas is under the [MIT License](LICENSE). It also contains:
 
-```bash
-# Check formatting and lint
-npm run lint
-npm run format:check
+- STIX Two Text and STIX Two Math, SIL Open Font License 1.1: [licence](src/ui/theme/fonts/LICENSE-STIX.txt)
+- PT Sans, ParaType Free Font License: [licence](src/ui/theme/fonts/LICENSE-PTSans.txt)
+- JFLAP sample files of the OpenDSA project, MIT License, used only in tests: [licence](tests/fixtures/jflap/opendsa/OpenDSA-LICENSE.txt)
 
-# Auto-fix linting and formatting issues
-npm run lint:fix
-npm run format
-```
-
----
-
-## 📚 Documentation
-
-| Document                                       | Audience                        | Description                                                                        |
-| ---------------------------------------------- | ------------------------------- | ---------------------------------------------------------------------------------- |
-| [**User Guide**](docs/USER_GUIDE.md)           | End-users (students, educators) | Complete manual for the interface, edit/simulate modes, and graph operations       |
-| [**Architecture Guide**](docs/ARCHITECTURE.md) | Developers, contributors        | Technical deep-dive: separation of concerns, Zustand adapter pattern, TDD workflow |
-
----
-
-## 🎓 Educational Use Case
-
-TuringCanvas is designed for **university-level Theory of Computation** courses:
-
-- **Construct** DFAs/NFAs visually for homework assignments
-- **Simulate** strings step-by-step to trace acceptance/rejection
-- **Convert** NFAs to equivalent DFAs (core engine implements Rabin-Scott powerset construction)
-- **Export/Import** automata as JSON for sharing or grading
-
----
-
-## 🤝 Contributing
-
-Contributions are welcome! Please read the [Architecture Guide](docs/ARCHITECTURE.md) to understand the codebase structure before submitting PRs.
-
-1. Fork the repository
-2. Create a feature branch (`git checkout -b feature/amazing-feature`)
-3. Run tests and linting (`npm run test && npm run lint`)
-4. Commit your changes (`git commit -m 'Add amazing feature'`)
-5. Push to the branch (`git push origin feature/amazing-feature`)
-6. Open a Pull Request
-
----
-
-## 📄 License
-
-Distributed under the **MIT License**. See `LICENSE` for more information.
-
----
-
-## 🔗 Links
-
-- **Repository**: [github.com/csabisoos/TuringCanvas](https://github.com/csabisoos/TuringCanvas)
-- **Issues**: [github.com/csabisoos/TuringCanvas/issues](https://github.com/csabisoos/TuringCanvas/issues)
-- **Live Demo**: _(Deployed via GitHub Pages — see Actions workflow)_
+TuringCanvas is not connected with JFLAP or its authors.

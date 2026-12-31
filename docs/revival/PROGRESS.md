@@ -485,3 +485,11 @@ Commits `7d0a245` and `d2968c8` (review findings); CI of `7d0a245` succeeded and
 - Loading on demand broke five browser tests. One was a real fault, fixed: the last screen stayed
   hidden in the page while the next one loaded, and kept the focus. The others counted before the
   screen was there; they wait now, their expectations are the same.
+
+### Task 6 Documents: done
+
+- `README.md`, `AGENTS.md`, `docs/ARCHITECTURE.md` and `docs/USER_GUIDE.md` are new. A script checked that
+  every link, path and npm command in them exists.
+- Deleted as planned: `AGENT_INSTRUCTIONS.md`, `docs/PLAN.md`, `docs/ROADMAP_AND_PROMPTS.md`,
+  `docs/JFLAP_GAP_ANALYSIS.md`, and the empty `src/components/`.
+- Correction to the spec: PT Sans is under the ParaType Free Font License.

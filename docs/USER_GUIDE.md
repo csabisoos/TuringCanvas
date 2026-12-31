@@ -1,278 +1,59 @@
-# User Guide
+# User guide
 
-> A complete manual for constructing and simulating finite automata in TuringCanvas. Designed for university students and educators in Theory of Computation courses.
+The page Help in the app has the same text with examples to try.
 
----
+## Draw a machine
 
-## 🖥️ Interface Overview
+Choose what to define on the start screen.
 
-TuringCanvas uses a three-panel layout optimized for automata construction:
+- **State**: take the tool State and click on the drawing. The first state is the initial one.
+- **Transition**: take the tool Transition and drag from one state to another, or click both. For a loop, click the same state twice. Type the label and press Enter.
+- **Change something**: click a state to rename it, to make it initial or accepting, or to delete it. Double-click a label to edit it.
 
-```
-┌─────────────────────────────────────────────────────────────┐
-│  TOPBAR                    [Edit] [Simulate]                │
-├───────────┬─────────────────────────────────────────────────┤
-│           │                                                 │
-│  SIDEBAR  │              AUTOMATA CANVAS                    │
-│           │                                                 │
-│  (Tools)  │   • Drag background to pan                     │
-│           │   • Scroll to zoom                             │
-│           │   • Mini-map (bottom-right) for navigation     │
-│           │                                                 │
-└───────────┴─────────────────────────────────────────────────┘
-```
+Undo takes back every change. The definition on the left always describes the drawing. On a narrow screen the button Definition opens it.
 
-### Topbar
-| Element | Purpose |
-|---------|---------|
-| **TuringCanvas** | Application title and version badge |
-| **Edit / Simulate Toggle** | Switches between **Edit Mode** (graph construction) and **Simulate Mode** (step-through execution) |
+## Label transitions
 
-### Sidebar (Context-Aware)
-The sidebar content changes based on the active mode:
+| Machine                         | One label         | Means                                                 | Several labels                 |
+| ------------------------------- | ----------------- | ----------------------------------------------------- | ------------------------------ |
+| Finite automaton, Moore machine | `a`               | read a                                                | commas                         |
+| Pushdown automaton              | `a, Z; aZ`        | read a, take Z from the stack, put aZ on it           | `\|` or new lines (Shift+Enter) |
+| Turing machine                  | `0; 1, R`         | read 0, write 1, move right (L is left, S stays)      | `\|` or new lines (Shift+Enter) |
+| Turing machine with two tapes   | `a, □; a, a, R, R` | what both tapes read; what both write, then both moves | `\|` or new lines (Shift+Enter) |
+| Mealy machine                   | `0/1`             | read 0, write 1                                       | commas                         |
 
-| Mode | Panels Available |
-|------|------------------|
-| **Edit** | Graph • Selection • Canvas |
-| **Simulate** | Test String • Controls • Result |
+ε, λ or nothing means that nothing is read, taken or put. □ is an empty cell. In `aZ` the a is on top. A stack symbol with several letters stands in angle brackets: `<T1>`.
 
----
+## Run and read the result
 
-## 🎭 Edit Mode vs. Simulate Mode
+Type a word into Input. Run shows the result at once, Step through shows every step. An empty field is the empty word ε. Check, Test many runs a list of words.
 
-| Aspect | Edit Mode | Simulate Mode |
-|--------|-----------|---------------|
-| **Purpose** | Build/modify the automaton graph | Execute step-by-step simulation on an input string |
-| **Canvas Interaction** | Drag states, create transitions, edit labels | Read-only (pan/zoom only) |
-| **Sidebar Tools** | Add State, Add Transition, Mark Initial/Accepting, Delete | Input field, Start/Step/Reset buttons |
-| **Visual Feedback** | Selection highlights, handle visibility | Active-state amber glow, step counter |
+| Machine            | Accepted                                                                                          | Rejected                                                   |
+| ------------------ | ------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| Finite automaton   | the input is read and the state is accepting                                                      | no branch does that                                        |
+| Pushdown automaton | the input is read, and the state is accepting, the stack is empty, or both; the definition says which | no branch does that                                        |
+| Turing machine     | it reaches an accepting state; the input need not be read                                         | it stops in another state, or repeats itself for ever      |
 
-> **Tip:** You can only switch to **Simulate Mode** when the graph has at least one state.
+Mealy and Moore machines do not accept. They say Finished, or No transition if they get stuck.
 
----
+**No result yet** means that the limit was reached before the machine stopped. The word is not rejected; you can let the machine go on.
 
-## ✏️ Graph Editing (Edit Mode)
+## Convert and compare
 
-### 1. Adding States
+The menu Convert lists what the open file can become. Every step is explained. The result opens as a new file, and yours stays as it is. Check, Compare with another file says whether two automata or expressions accept the same words, and shows a shortest word if they do not.
 
-**Method A — Sidebar Button (Recommended)**
-1. Click **Add State** in the *Graph* section of the sidebar
-2. A new state `qN` appears staggered in a grid (wraps every 5 columns)
-3. The **very first state** is automatically marked as **Initial** (▶ arrow)
+## Expressions and grammars
 
-**Method B — Keyboard Shortcut**
-- Press `S` anywhere on the canvas (when not editing a label)
+In expressions `r|s` or `r+s` means either one and `r*` zero or more times. ε is the empty word, ∅ is no word at all. A backslash makes a letter of a sign: `\*`.
 
-**State Visual Language**
-| Visual Cue | Meaning |
-|------------|---------|
-| `▶` arrow on left | **Initial state** (exactly one per automaton) |
-| Double ring (indigo) | **Accepting (final) state** |
-| Single ring (gray/indigo) | Regular state |
-| Amber glow + pulse | **Currently active** during simulation |
+In grammars each line has a variable on the left. Separate alternatives with `|`, and leave the right side empty for ε. The variable of the first line is the start symbol. Without spaces every character is a symbol; with spaces, as in `id + id`, symbols can have several letters.
 
-### 2. Adding Transitions
+## Files
 
-TuringCanvas offers **two complementary workflows** for creating transitions:
+Your files are saved in this browser while you work, and nowhere else. If you delete the data of this site, they are gone. File, Save a copy keeps one elsewhere.
 
-#### Workflow 1: Select & Connect (Fast for small graphs)
-1. Click **one state** → it highlights
-2. Hold `Shift` and click a **second state** → both selected
-3. Click **Add Transition** in sidebar → creates an ε-transition from first → second
-4. Click the **edge label** to edit symbols
+File, Save as JFLAP writes a `.jff` file. A message names what such a file cannot hold. File also exports PNG, SVG and LaTeX.
 
-#### Workflow 2: Drag-to-Connect (Precise for complex graphs)
-1. Click **Add Transition** in sidebar (no states selected) → button turns emerald, "Connect mode" banner appears
-2. Hover a state → **handles appear** on left (target) and right (source)
-3. **Drag from the right handle** (source) of the origin state
-4. **Drop on the left handle** (target) of the destination state
-5. Click **Add Transition** again (or press `Escape`) to exit Connect mode
+## Keyboard
 
-> **Why two modes?** The explicit Connect mode prevents accidental edge creation while repositioning states — a common frustration in other tools.
-
-### 3. Editing Transition Symbols
-
-1. **Click the edge label** (shows symbols like `a, b, ε`)
-2. An inline input appears — type symbols separated by commas
-   - Example: `a, b, ε` or `0, 1`
-   - Use `ε` (or leave empty) for epsilon transitions
-3. Press `Enter` or click away to commit
-
-**Symbol Rules:**
-- Each symbol is a **single Unicode character**
-- Multi-character symbols are not supported (per formal definition)
-- `ε` is a display alias for the internal empty-string epsilon symbol
-
-### 4. Marking States as Initial / Accepting
-
-| Action | How To | Constraints |
-|--------|--------|-------------|
-| **Mark Initial** | Select **exactly one state** → click **Mark Initial** in *Selection* panel | Only one initial state allowed; clears previous |
-| **Toggle Accepting** | Select **exactly one state** → click **Mark Accepting** | Any number of accepting states allowed |
-
-### 5. Deleting Elements
-
-1. Select one or more states and/or edges (click + `Shift` for multi-select)
-2. Click **Delete Selected** in *Selection* panel (red button)
-3. All selected elements and their incident edges are removed
-
-### 6. Editing State Labels
-
-**Double-click** any state label → inline editor opens → type new label → `Enter` to save, `Escape` to cancel.
-
----
-
-## ▶️ Simulation (Simulate Mode)
-
-### Starting a Simulation
-
-1. Switch to **Simulate Mode** via Topbar toggle
-2. Enter a **test string** in the input field (e.g., `aabb`, `0101`, `ε` for empty string)
-3. Press **Start** or hit `Enter`
-
-**What happens internally:**
-1. The visual graph is translated to a core **NFA** (handles both DFA/NFA uniformly)
-2. The **full traversal is pre-computed** (all steps at once)
-3. Step 0 = initial ε-closure (before consuming any symbol)
-
-### Step-Through Controls
-
-| Button | Action | Keyboard |
-|--------|--------|----------|
-| **Start** | Initialize simulation at step 0 | `Enter` in input field |
-| **Step** | Advance by one input symbol | — |
-| **Reset** | Clear simulation, return to edit-ready state | — |
-
-### Visual Feedback During Simulation
-
-| Indicator | Meaning |
-|-----------|---------|
-| **Amber glow + ring** on state | State is in the **current active set** |
-| **Step counter** (e.g., `Step 2 / 4`) | Current position in input string |
-| **Green "✓ Accepted"** | Final active set contains an accepting state |
-| **Red "✗ Rejected"** | Final active set is empty or has no accepting states |
-| **Red "⚠ Error"** | Graph invalid (no initial state, unknown symbols, etc.) |
-
-### Understanding NFA Simulation
-
-TuringCanvas simulates **NFAs natively** using the standard parallel-set algorithm:
-
-```
-For each input symbol:
-  1. ε-closure(current_states)     ← expand via ε-transitions
-  2. move(current_states, symbol)  ← consume symbol
-  3. ε-closure(result)             ← expand again
-Accept iff any final state is accepting
-```
-
-This means:
-- **Multiple states can be active simultaneously** (amber highlight on several states)
-- **ε-transitions are automatically followed** before and after each symbol
-- **DFA simulation is a special case** (only one active state at a time)
-
----
-
-## 💾 Saving & Loading Automata
-
-### Export (Serialize)
-- Not yet exposed in UI — use browser console:
-```js
-// In DevTools console:
-const json = useAutomataStore.getState().serialize();
-console.log(json);  // Copy this string
-```
-
-### Import (Deserialize)
-- Not yet exposed in UI — use browser console:
-```js
-// In DevTools console:
-useAutomataStore.getState().deserialize(`{ "nodes": [...], "edges": [...] }`);
-```
-
-> **Roadmap:** File download/upload buttons coming in v1.1.
-
----
-
-## ⌨️ Keyboard Shortcuts
-
-| Key | Action | Context |
-|-----|--------|---------|
-| `S` | Add State | Edit Mode, canvas focused |
-| `Escape` | Exit Connect Mode / Cancel label edit | Any |
-| `Enter` | Commit label edit / Start simulation | Editing label / Simulate input |
-| `Delete` / `Backspace` | Delete selected elements | Edit Mode, elements selected |
-| `Shift` + Click | Multi-select states/edges | Edit Mode |
-| Scroll | Zoom canvas | Any |
-| Drag background | Pan canvas | Any |
-
----
-
-## 🎯 Common Workflows
-
-### Building a DFA for `L = { w | w contains even number of 0s }`
-
-1. **Add State** → `q0` (auto-initial)
-2. **Add State** → `q1`
-3. **Mark `q0` Accepting** (select `q0` → Mark Accepting)
-4. **Add Transition** `q0` → `q0` on `1`
-5. **Add Transition** `q0` → `q1` on `0`
-6. **Add Transition** `q1` → `q1` on `1`
-7. **Add Transition** `q1` → `q0` on `0`
-8. Switch to **Simulate**, test `0101` → ✓ Accepted
-
-### Building an NFA with ε for `L = { a^n b^n | n ≥ 0 }`
-
-1. **Add State** `q0` (initial, accepting)
-2. **Add State** `q1`
-3. **Add State** `q2` (accepting)
-4. **Add Transition** `q0` → `q1` on `a`
-5. **Add Transition** `q1` → `q1` on `a`
-6. **Add Transition** `q1` → `q2` on `ε`
-7. **Add Transition** `q2` → `q2` on `b`
-8. Test `aabb` → ✓ Accepted (explores ε-path)
-
----
-
-## 🐛 Troubleshooting
-
-| Symptom | Cause | Fix |
-|---------|-------|-----|
-| "Graph must have exactly one initial state" | Zero or multiple initial states | Use **Mark Initial** on exactly one state |
-| "No transitions found" | No edges with non-ε symbols | Add at least one transition with a real symbol |
-| Symbol `x` not in alphabet | Input contains symbol not on any edge | Add transition with that symbol, or fix input |
-| Simulation shows no active states | NFA dead-ended (no valid path) | Expected for rejected strings |
-| Can't drag to create edge | Not in Connect mode | Click **Add Transition** (no selection) to arm Connect mode |
-| Label edit loses focus | Clicking outside input | Press `Enter` to commit, `Escape` to cancel |
-
----
-
-## ♿ Accessibility
-
-- **Keyboard navigable**: All actions reachable via Tab/Enter/Escape
-- **Screen reader labels**: ARIA labels on all interactive elements
-- **Live regions**: Simulation results announced via `aria-live="polite"`
-- **Focus visible**: Custom focus rings on all interactive elements
-- **Color contrast**: WCAG AA compliant in both light/dark (dark default)
-
----
-
-## 📱 Mobile / Touch Support
-
-| Interaction | Touch Equivalent |
-|-------------|------------------|
-| Pan | One-finger drag on background |
-| Zoom | Pinch gesture |
-| Select state | Tap |
-| Multi-select | Long-press + tap |
-| Drag-to-connect | Long-press handle → drag → release on target handle |
-| Edit label | Double-tap label |
-
-> **Note:** Touch experience is functional but optimized for desktop. Tablet with stylus works well.
-
----
-
-## 🔗 Next Steps
-
-- Read the [**Architecture Guide**](ARCHITECTURE.md) to understand the codebase internals
-- Explore the **core engine** (`src/core/DFA.ts`, `src/core/NFA.ts`) for algorithm details
-- Run tests with `npm run test:watch` to see the TDD suite in action
+Help, Keyboard shortcuts lists them all. With the tool for states, Enter adds a state while the drawing has the focus. T on a state begins a transition, the arrow keys choose where it goes, and Enter adds it.

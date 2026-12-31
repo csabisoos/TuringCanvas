@@ -1,134 +1,61 @@
-# AGENTS.md — TuringCanvas Repository Reference
+# Working on TuringCanvas
 
-## Project Overview
+An app in the browser for drawing, running and converting automata and grammars. React 19, TypeScript, Vite, Tailwind 4, Zustand, React Flow, Vitest, Playwright. How it is built: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
-**TuringCanvas** — PWA alternative to JFLAP for DFA/NFA visualization & simulation. React 19 + TypeScript 5.7 + Vite 8 + Tailwind 4 + Zustand 5 + React Flow 12 + Vitest.
+## Commands
 
-**Architecture:** Strict clean architecture — pure mathematical core (`src/core/`) knows nothing about React/UI. UI layer (`src/components/`) delegates computation to Zustand store (`src/store/`) via adapter (`simulationAdapter.ts`).
+| Task                 | Command                                                    |
+| -------------------- | ---------------------------------------------------------- |
+| Start for developing | `npm run dev`                                              |
+| All checks           | `npm run check`                                            |
+| Unit tests           | `npm test`                                                 |
+| Some unit tests      | `npx vitest run src/core/sim`                              |
+| Browser tests        | `npm run test:e2e`                                         |
+| Some browser tests   | `npx playwright test e2e/run.spec.ts --project chromium`   |
+| As on GitHub Pages   | `GITHUB_ACTIONS=true npm run test:e2e`                     |
+| Format, lint, types  | `npm run format`, `npm run lint:fix`, `npm run type-check` |
+| Build and look at it | `npm run build`, then `npm run preview`                    |
 
----
+`npm run check` must pass before a change is finished. A push to `main` runs the same checks and publishes the app.
 
-## Essential Commands
+## Where code goes
 
-| Task               | Command                 |
-| ------------------ | ----------------------- |
-| Dev server         | `npm run dev`           |
-| Type-check + build | `npm run build`         |
-| Preview build      | `npm run preview`       |
-| Run tests (CI)     | `npm run test`          |
-| Watch tests        | `npm run test:watch`    |
-| Coverage           | `npm run test:coverage` |
-| Lint               | `npm run lint`          |
-| Lint + fix         | `npm run lint:fix`      |
-| Format check       | `npm run format:check`  |
-| Format write       | `npm run format`        |
-| Type-check only    | `npm run type-check`    |
+ESLint enforces these rules:
 
-**CI order:** `lint` → `type-check` → `test` (run all before PR)
+- `src/core`, `src/types` and `src/examples` are pure TypeScript. They import nothing from React, Zustand, React Flow, `src/store`, `src/ui` or `src/platform`, and do not use `window`, `document` or `localStorage`. Only `src/core/io` uses `DOMParser`.
+- `src/store` does not import `src/ui`.
 
----
+And these are agreed:
 
-## Architecture Boundaries (Critical)
+- `src/ui` may call pure functions of `src/core`.
+- Only `src/platform`, `src/store/library.ts` and `src/store/settingsStore.ts` use storage, files or downloads.
+- A document changes only through `edit` or `editGraph` in `src/store/documentStore.ts` with a function of `src/core/model/edit.ts`. Then undo and saving work by themselves.
+- Style with Tailwind classes. Colours come from the names in `src/ui/theme/tokens.css`, never as raw values.
+- No new runtime dependency without a good reason.
+- No `any`, no `@ts-ignore`, no new lint suppressions. Lint allows no warnings.
 
-```
-src/core/           # PURE TS — zero React, zero DOM, zero UI deps
-  DFA.ts            # Deterministic FA — addTransition, simulate
-  NFA.ts            # Nondeterministic FA + ε + convertToDFA (powerset)
+## Texts in the interface
 
-src/types/
-  automata.ts       # Core domain types (State, Transition, DFAData, NFAData, EPSILON)
-  ui.ts             # Visual types (AutomataNode with position, AutomataEdge with symbols[])
+English, sentence case, no text below 14 px. States are called by their name, never by their id. An error says what is wrong and what to do.
 
-src/store/
-  useAutomataStore.ts    # Zustand — UI state + actions (nodes, edges, selection, mode, simulation)
-  simulationAdapter.ts   # THE ADAPTER — UI types → Core NFA → simulate → step[] for UI
+## Tests
 
-src/components/
-  canvas/AutomataCanvas.tsx  # React Flow wrapper, maps store→RF nodes/edges
-  canvas/StateNode.tsx       # Custom node (circle, double-ring, handles, inline edit)
-  canvas/EditableEdge.tsx    # Custom edge (label rendering)
-  ui/Topbar.tsx              # Edit/Simulate toggle
-  ui/Sidebar.tsx             # Context panels
-```
+- Write the test first and see it fail.
+- A feature exists when a browser test completes it through the real interface, beginning on the start screen.
+- Browser tests import `test` and `expect` from `e2e/fixtures.ts`, which fails on any error in the console. How the interface is operated is written only in `e2e/app.ts`.
+- A new screen, window or state of a screen goes into `e2e/screens.ts`. Then `e2e/accessibility.spec.ts` checks it in both themes; add it to `e2e/controls.spec.ts` too, which presses every control.
+- Test algorithms with random input against an independent answer, with a fixed seed: `src/__tests__/helpers/random.ts`.
+- Do not get to green by deleting, skipping or weakening a test.
 
-**Never import from `src/core/` in `src/components/`** — go through store/adapter.
+## Adding a kind of machine
 
----
+1. Add the kind and its label to `src/types/document.ts`. The type checker then lists most places that need it.
+2. `src/core/model`: `edit.ts` (an empty document), `labels.ts` (reading and writing labels, hint), `diagnose.ts` (what prevents a run).
+3. `src/core/sim`: a family like `finite.ts`, chosen in `engine.ts`.
+4. `src/core/io`: `json.ts` checks the fields, `jff.ts` if JFLAP knows the kind.
+5. `src/ui`: names in `files.ts`, the start screen in `start/StartScreen.tsx`, the menu Convert in `shell/menus.ts`, the definition in `editor/definition.ts`.
+6. An example in `src/examples/index.ts` and a row in `src/ui/help/HelpScreen.tsx`.
 
-## Data Flow: Edit → Simulate
+## History
 
-1. **Edit Mode:** User actions → `useAutomataStore` actions → store updates → Canvas re-renders
-2. **Connect Mode:** `editorTool='connect'` enables `nodesConnectable` on React Flow → `onConnect` → `addEdge`
-3. **Simulate:** `startSimulation(input)` → `simulationAdapter.buildAndSimulate(nodes, edges, input)`
-   - Infers alphabet from edge symbols (excludes ε)
-   - Maps `AutomataNode[]` → Core `State[]`
-   - Builds `NFA`, adds transitions (expands multi-symbol edges)
-   - Computes ε-closure + step-by-step simulation
-   - Returns `{ initialStep, steps[], accepted }`
-4. **Step-through:** `stepForward()`/`stepBack()` → updates `currentStepIndex` + `activeNodeIds` → Canvas highlights
-
----
-
-## Testing (TDD Mandatory)
-
-| Suite                | Scope                                  | Tests |
-| -------------------- | -------------------------------------- | ----- |
-| `dfa.test.ts`        | DFA invariants, transitions, simulate  | 26    |
-| `nfa.test.ts`        | NFA, ε-closure, simulate, powerset     | 47    |
-| `simulation.test.ts` | Adapter integration                    | 15    |
-| `store.test.ts`      | Zustand actions, serialize/deserialize | 20    |
-
-**Workflow:** Write test first (Red) → implement minimal code (Green) → refactor. No `@ts-ignore`, no `any`.
-
-**Test config:** `vitest.config.ts` — jsdom, globals, setup `src/test-setup.ts`, include `src/**/__tests__/**/*.test.ts`
-
----
-
-## Key Conventions
-
-- **Strict TS:** `strict: true`, `noUnusedLocals/Params: true`, `explicit-function-return-type: warn`
-- **ESLint:** `typescript-eslint` strict + stylistic + prettier + react-hooks + react-refresh
-- **Imports:** `consistent-type-imports: error`
-- **Tailwind only** — no external CSS files
-- **Connect Mode required** for edge creation (prevents accidental edges)
-- **Always NFA in adapter** — DFAs are subset, single code path, no detection logic
-- **Pre-compute all simulation steps** — instant step-forward/back, trivial scrubber later
-
----
-
-## PWA / Deployment
-
-- `vite-plugin-pwa` with `generateSW` — caches all assets, `clientsClaim: true`, `skipWaiting: true`
-- Base path: `/` locally, `/TuringCanvas/` on GitHub Pages (via `GITHUB_ACTIONS` env)
-- Manifest in `vite.config.ts` — icons expected at `/public/icons/icon-{192,512}.png`
-
----
-
-## File References
-
-- **Architecture deep-dive:** `docs/ARCHITECTURE.md`
-- **User manual:** `docs/USER_GUIDE.md`
-- **Project plan (phases):** `docs/PLAN.md`
-
----
-
-## Agent Instructions (Mandatory Rules)
-
-### 1. Architectural Rules (Clean Architecture)
-
-- **Separation of Concerns:** The mathematical logic of automata (`src/core/`) MUST NOT contain any UI logic, React components, or DOM dependencies. It must be pure TypeScript.
-- **State Management:** UI and core logic communicate strictly through Zustand (`src/store/`).
-- **Styling:** Use Tailwind CSS exclusively. No external CSS files unless absolutely necessary.
-
-### 2. Development Workflow (TDD)
-
-- **Test-First Approach:** Before implementing any logic in `src/core/` or `src/store/`, you MUST write the Vitest unit tests first.
-- **Red-Green-Refactor:** Ensure tests fail initially, then write the minimal code to pass them, then refactor.
-- **No Silenced Errors:** Do not use `@ts-ignore` or `any`. Enforce strict typing.
-
-### 3. Execution Rules
-
-- **Check the Plan:** Always consult `PLAN.md` to understand the current phase.
-- **Stay in Scope:** Never jump ahead to future phases. Only execute the specific task requested by the user.
-- **Update the Plan:** When a task is fully complete and tests are passing, update `PLAN.md` by checking off the relevant `[ ]` to `[x]`.
-- **Concise Output:** Do not explain basic programming concepts unless asked. Output exactly what needs to be changed, created, or tested.
+The app was rebuilt in ten milestones. [docs/revival/PLAN.md](docs/revival/PLAN.md) is their index, `docs/revival/PROGRESS.md` records what was done and decided.
