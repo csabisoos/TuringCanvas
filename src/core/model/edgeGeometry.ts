@@ -48,13 +48,29 @@ export function edgeGeometry(
   const control = { x: middle.x + normal.x * 2 * bend, y: middle.y + normal.y * 2 * bend };
   const start = towards(from, control, radius);
   const end = towards(to, control, radius + arrow);
-  const labelDistance = bend + LABEL_GAP + extraLines + Math.abs(normal.x) * labelHalfWidth;
+  const labelAt = (distance: number): Point => ({
+    x: middle.x + normal.x * distance,
+    y: middle.y + normal.y * distance,
+  });
+  const halfHeight = lineHeight / 2 + extraLines;
+  const covers = (label: Point, state: Point): boolean =>
+    Math.hypot(
+      Math.max(Math.abs(label.x - state.x) - labelHalfWidth, 0),
+      Math.max(Math.abs(label.y - state.y) - halfHeight, 0),
+    ) <
+    radius + 4;
+  let labelDistance = bend + LABEL_GAP + extraLines + Math.abs(normal.x) * labelHalfWidth;
+  // Between close states there may be no room, so the label moves out past them.
+  const furthest = labelDistance + radius + labelHalfWidth + halfHeight;
+  while (
+    labelDistance < furthest &&
+    [from, to].some((state) => covers(labelAt(labelDistance), state))
+  ) {
+    labelDistance += 4;
+  }
   return {
     path: `M${xy(start.x, start.y)} Q${xy(control.x, control.y)} ${xy(end.x, end.y)}`,
-    label: {
-      x: middle.x + normal.x * labelDistance,
-      y: middle.y + normal.y * labelDistance,
-    },
+    label: labelAt(labelDistance),
   };
 }
 

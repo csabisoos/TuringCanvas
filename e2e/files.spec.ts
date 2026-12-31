@@ -193,3 +193,40 @@ test('the user is told when the browser cannot store the file', async ({ page })
   await page.getByRole('button', { name: 'Save a copy' }).click();
   expect((await download).suggestedFilename()).toBe('Untitled.json');
 });
+
+test('labels of an opened file are not covered by states', async ({ page }) => {
+  const app = new App(page);
+  await app.open();
+  await app.openFile('tests/fixtures/jflap/opendsa/WwrPDA.jff');
+  const labels = app.canvas().getByRole('button', { name: /^Transition / });
+  await expect(labels.first()).toBeVisible();
+  /** Labels whose box touches the circle of a state. */
+  const covered = await app.canvas().evaluate((canvas) => {
+    const circles = [...canvas.querySelectorAll('.react-flow__node')].map((node) => {
+      const { x, y, width, height } = node.getBoundingClientRect();
+      return { x: x + width / 2, y: y + height / 2, radius: width / 2 };
+    });
+    return [...canvas.querySelectorAll('[aria-label^=Transition]')]
+      .filter((label) => {
+        const { left, right, top, bottom } = label.getBoundingClientRect();
+        return circles.some(({ x, y, radius }) => {
+          const dx = Math.max(left - x, x - right, 0);
+          const dy = Math.max(top - y, y - bottom, 0);
+          return Math.hypot(dx, dy) < radius;
+        });
+      })
+      .map((label) => label.ariaLabel);
+  });
+  expect(covered).toEqual([]);
+
+  await labels.first().click();
+  const hint = app.canvas().getByText(/^Read, pop; push/);
+  expect(
+    await hint.evaluate((el) => {
+      const { left, right, top, height } = el.getBoundingClientRect();
+      return [left + 2, right - 2].every((x) =>
+        el.contains(document.elementFromPoint(x, top + height / 2)),
+      );
+    }),
+  ).toBe(true);
+});

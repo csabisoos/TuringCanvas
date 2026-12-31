@@ -80,6 +80,22 @@ describe('edgeGeometry', () => {
     expect(three).toBe(one - 22);
   });
 
+  it.each(Array.from({ length: 12 }, (_, i) => i * 30))(
+    'keeps a long label off both states when they are close, at %i degrees',
+    (degrees) => {
+      const angle = (degrees * Math.PI) / 180;
+      const from = { x: 0, y: 0 };
+      const to = { x: 100 * Math.cos(angle), y: 100 * Math.sin(angle) };
+      const size = { labelHalfWidth: 50, labelLines: 2 };
+      const { label } = edgeGeometry(from, to, { ...OPTIONS, ...size });
+      for (const state of [from, to]) {
+        const dx = Math.max(Math.abs(label.x - state.x) - 50, 0);
+        const dy = Math.max(Math.abs(label.y - state.y) - 22, 0);
+        expect(Math.hypot(dx, dy)).toBeGreaterThanOrEqual(OPTIONS.radius);
+      }
+    },
+  );
+
   it('gives finite numbers for states on the same spot', () => {
     for (const bend of [0, 26]) {
       const { path, label } = edgeGeometry({ x: 5, y: 5 }, { x: 5.5, y: 5 }, { ...OPTIONS, bend });

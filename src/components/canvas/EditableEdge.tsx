@@ -167,17 +167,18 @@ export function EditableEdge({
     setIsEditing(true);
   }, []);
 
-  const displayLabel = storeSymbols.some((s) => s.includes(';'))
-    ? storeSymbols.join(' | ')
-    : storeSymbols.join(', ');
+  // Labels of pushdown automata and Turing machines contain commas themselves.
+  const isMultiLine = storeSymbols.some((s) => s.includes(';'));
+  const displayLabel = storeSymbols.join(isMultiLine ? ' | ' : ', ');
+  const lines = isMultiLine ? storeSymbols : [displayLabel];
 
   if (!sourceCentre || !targetCentre) return null;
   const geometry = edgeGeometry(sourceCentre, targetCentre, {
     radius: STATE_RADIUS,
     bend: hasOpposite ? 26 : 0,
     // Estimate for the 12 px label font plus the label's padding.
-    labelHalfWidth: displayLabel.length * 3.5 + 8,
-    labelLines: 1,
+    labelHalfWidth: Math.max(...lines.map((line) => line.length)) * 3.5 + 8,
+    labelLines: lines.length,
     lineHeight: 16,
     arrow: 0,
   });
@@ -193,6 +194,8 @@ export function EditableEdge({
             // REQUIRED: without pointerEvents: 'all', clicks fall through to
             // the canvas pan/zoom handler and never reach the label or input.
             pointerEvents: 'all',
+            // The field and its hint lie over states, which React Flow draws later.
+            zIndex: isEditing ? 2000 : undefined,
           }}
           className="nodrag nopan"
           // Stop ALL pointer events from bubbling out of this wrapper so that
@@ -220,7 +223,11 @@ export function EditableEdge({
               onClick={handleLabelClick}
               className="cursor-pointer bg-indigo-950/85 text-indigo-100 text-xs px-2 py-0.5 rounded border border-transparent hover:border-indigo-400 transition-colors select-none"
             >
-              {displayLabel}
+              {lines.map((line) => (
+                <span key={line} className="block whitespace-nowrap">
+                  {line}
+                </span>
+              ))}
             </button>
           )}
         </div>

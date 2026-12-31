@@ -232,7 +232,7 @@ export function Topbar(): ReactElement {
       )}
 
       {/* Automaton Validation Diagnostic */}
-      <ValidationBadge />
+      {isEditor && <ValidationBadge />}
     </header>
   );
 }
