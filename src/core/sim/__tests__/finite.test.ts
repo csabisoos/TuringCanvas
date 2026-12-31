@@ -3,7 +3,7 @@ import { accepts, randomNfa, rng, wordsUpTo } from '../../../__tests__/helpers/r
 import type { GraphDocument } from '../../../types/document';
 import { fromLegacyGraph } from '../../model/adapters';
 import { createSimulation, pathTo, runBatch, runToEnd } from '../engine';
-import { machine } from './machine';
+import { machine } from '../../../__tests__/helpers/machine';
 
 const endsInA = machine('fa', '>q0 *q1', ['q0 q0 a, b', 'q0 q1 a']);
 const run = (doc: GraphDocument, input: string): string => {

@@ -3,7 +3,7 @@ import type { GraphDocument, TmDocument } from '../../../types/document';
 import { createSimulation, runBatch, runToEnd } from '../engine';
 import type { TapeView } from '../types';
 import { jflap } from './jflap';
-import { machine } from './machine';
+import { machine } from '../../../__tests__/helpers/machine';
 
 const run = (doc: GraphDocument, input: string): Omit<ReturnType<typeof runToEnd>, 'path'> => {
   const { outcome, reason, steps, tape } = runToEnd(createSimulation(doc, input));

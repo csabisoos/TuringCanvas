@@ -1,4 +1,4 @@
-import type { GraphDocument, GraphKind, MooreDocument } from '../../../types/document';
+import type { GraphDocument, GraphKind, MooreDocument } from '../../types/document';
 import {
   addState,
   connect,
@@ -7,8 +7,8 @@ import {
   setAccepting,
   setInitial,
   setOutput,
-} from '../../model/edit';
-import { parseLabels } from '../../model/labels';
+} from '../../core/model/edit';
+import { parseLabels } from '../../core/model/labels';
 
 /**
  * A machine in short form. States: '>q0 *q1 q2/1' (initial, accepting, Moore output).

@@ -217,3 +217,9 @@ Screenshots at 1440 and 820 px were looked at for the grammar, LL(1) and pumping
 ### Task 4: Mealy and Moore machines: done
 
 - Evidence: 6 tests failed first, among them 100 random Mealy machines converted to Moore and back with equal outputs.
+
+### Task 5: Diagnosis: done
+
+- Evidence: the test file failed first (module missing); 25 cases cover every code and all five kinds.
+- Decision: pushdown automata and Turing machines are "Deterministic: never more than one possible move". "One move for each symbol" would be wrong for them, as they may have none.
+- Decision: missing transitions are listed for deterministic automata only, and the plan's code `no-accepting` got the sentence "No state is accepting, so no input is accepted".

@@ -5,7 +5,7 @@ import type { State } from '../../../types/automata';
 import type { MealyTransition } from '../../../types/transducers';
 import { mealyToMoore, mooreToMealy } from '../../conversions/transducerConversions';
 import { createSimulation, runToEnd } from '../engine';
-import { machine } from './machine';
+import { machine } from '../../../__tests__/helpers/machine';
 
 type MealyData = ReturnType<MealyMachine['getData']>;
 

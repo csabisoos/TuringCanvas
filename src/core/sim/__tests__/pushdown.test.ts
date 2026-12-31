@@ -6,7 +6,7 @@ import { parseGrammar } from '../../grammar/Grammar';
 import { fromPda, toPda } from '../../model/adapters';
 import { createSimulation, runBatch, runToEnd } from '../engine';
 import { jflap } from './jflap';
-import { machine } from './machine';
+import { machine } from '../../../__tests__/helpers/machine';
 
 const outcomes = (doc: PdaDocument, words: string[]): string[] =>
   runBatch(doc, words).map((r) => r.outcome);
