@@ -281,3 +281,8 @@ Screenshots at 1440 and 820 px were looked at for the grammar, LL(1) and pumping
 - Below 1100 px only three recent files are listed before "Show all", so that the classes stay on the first screen.
 - An example that writes output or never stops has tests without an expected result, because accept and reject say nothing there.
 - Corrected tests: two tests that open a second file now wait for its address. They used to go on with the file that was still open, which failed once under load.
+
+### Task 5: Installable and offline: done
+
+- Evidence: `e2e/offline.spec.ts`. The icon test failed first (two manifest links, no icons), then passed, at `/` and at `/TuringCanvas/`. AC19 already passed when its test was written: the service worker worked before, only without icons. The test also draws a state, waits for it to be saved and checks that the font is there without a network.
+- `scripts/make-icons.mjs` draws the PNG files from `public/icons/icon.svg`; run it again only if the picture changes.

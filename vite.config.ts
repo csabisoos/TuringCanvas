@@ -28,44 +28,26 @@ export default defineConfig({
         // Ensure the SW takes control immediately without waiting for a reload
         clientsClaim: true,
         skipWaiting: true,
-        // Runtime caching for any dynamic requests (belt-and-suspenders)
-        runtimeCaching: [
-          {
-            urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
-            handler: 'CacheFirst',
-            options: {
-              cacheName: 'google-fonts-cache',
-              expiration: { maxEntries: 10, maxAgeSeconds: 60 * 60 * 24 * 365 },
-              cacheableResponse: { statuses: [0, 200] },
-            },
-          },
-        ],
       },
       // Web App Manifest — scope and start_url follow the base path on GH Pages
       manifest: {
-        name: 'TuringCanvas - Automata Editor',
+        name: 'TuringCanvas',
         short_name: 'TuringCanvas',
-        description:
-          'A modern, offline-capable PWA alternative to JFLAP for visualizing and simulating formal languages and finite automata.',
-        theme_color: '#0f172a',
-        background_color: '#0f172a',
+        description: 'Draw, run and convert automata and grammars in the browser.',
+        theme_color: '#FFFFFF',
+        background_color: '#FFFFFF',
         display: 'standalone',
-        orientation: 'landscape',
         scope: base,
         start_url: base,
-        // Icons are defined here as placeholders; drop real .png files into /public/icons/
+        // Relative to the manifest. Made by scripts/make-icons.mjs.
         icons: [
+          { src: 'icons/icon-192x192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: 'icons/icon-512x512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
           {
-            src: '/icons/icon-192x192.png',
-            sizes: '192x192',
-            type: 'image/png',
-            purpose: 'any maskable',
-          },
-          {
-            src: '/icons/icon-512x512.png',
+            src: 'icons/maskable-512x512.png',
             sizes: '512x512',
             type: 'image/png',
-            purpose: 'any maskable',
+            purpose: 'maskable',
           },
         ],
       },
