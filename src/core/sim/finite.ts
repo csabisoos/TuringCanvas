@@ -32,9 +32,11 @@ export function finiteFamily(doc: FaDocument, input: string[]): Family {
       if (finished.length > 1) {
         return `The input is read, but none of ${finished.join(', ')} is an accepting state.`;
       }
-      return isSingle
-        ? `No transition from ${name(last[0].stateId)} reads ${input[last[0].position]}.`
-        : 'Every branch is stuck before the input is read.';
+      if (!isSingle) return 'Every branch is stuck before the input is read.';
+      const [{ stateId, position }] = last;
+      return from(stateId).some(({ read }) => read[0] === input[position])
+        ? `No transition from ${name(stateId)} fits the rest of the input, ${input.slice(position).join('')}.`
+        : `No transition from ${name(stateId)} reads ${input[position]}.`;
     },
   };
 }

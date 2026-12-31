@@ -191,3 +191,41 @@ test.describe('AC10 many tests agree with single runs', () => {
     });
   }
 });
+
+test('a machine with very many branches stays usable', async ({ page }) => {
+  const app = new App(page);
+  await app.open();
+  await app.newFile('Pushdown automaton');
+  await app.addState(200, 200);
+  await app.connect('q0', 'q0', 'ε, ε; A | ε, ε; B');
+  await app.stepThrough('a');
+  await page.getByLabel('Simulation step scrubber').press('End');
+  await expect(app.result()).toContainText('No result yet');
+  const branches = page.getByLabel('Branch:');
+  await expect(branches.getByRole('option').last()).toHaveText('… and 16,284 more');
+  await expect(branches.getByRole('option')).toHaveCount(101);
+});
+
+test('the computation tree tells branches that join from dead ends', async ({ page }) => {
+  const app = new App(page);
+  await app.open();
+  await app.newFile('Finite automaton');
+  for (const [x, y] of [
+    [100, 200],
+    [300, 100],
+    [300, 300],
+    [500, 200],
+  ]) {
+    await app.addState(x, y);
+  }
+  await app.toggleAccepting('q3');
+  await app.connect('q0', 'q1', 'a');
+  await app.connect('q0', 'q2', 'a');
+  await app.connect('q1', 'q3', 'b');
+  await app.connect('q2', 'q3', 'b');
+  await page.getByRole('button', { name: 'Switch to Simulate' }).click();
+  await page.getByRole('button', { name: 'Open nondeterministic computation tree' }).click();
+  await expect(page.getByText('✓ Accept')).toBeVisible();
+  await expect(page.getByText('Continues like another branch')).toBeVisible();
+  await expect(page.getByText('Dead end')).toHaveCount(0);
+});

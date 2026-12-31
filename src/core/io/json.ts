@@ -316,10 +316,9 @@ function readOldFile(file: Fields, name: string, likely?: LikelyKind): ReadResul
   };
 
   // Only Moore machines have outputs in their states.
-  const wanted = nodes.some((node) => node.mooreOutput !== undefined)
-    ? { kind: 'moore', tapes: 1 }
-    : likely;
-  const matches = (k: MachineKind): boolean => k.kind === wanted?.kind && k.tapes === wanted.tapes;
+  if (nodes.some((node) => node.mooreOutput !== undefined))
+    return open({ kind: 'moore', tapes: 1 });
+  const matches = (k: MachineKind): boolean => k.kind === likely?.kind && k.tapes === likely.tapes;
   const symbols = edges.flatMap((edge) => edge.symbols);
   if (symbols.length === 0) {
     const known = OLD_KINDS.find(matches);

@@ -23,6 +23,9 @@ describe('finite automata', () => {
     );
     expect(run(line, 'aa')).toBe('rejected: Every branch is stuck before the input is read.');
     expect(run(line, 'b')).toBe('rejected: No transition from q0 reads b.');
+    expect(run(machine('fa', '>q0 *q1', ['q0 q1 ab']), 'aab')).toBe(
+      'rejected: No transition from q0 fits the rest of the input, aab.',
+    );
     expect(run(line, '')).toBe('rejected: The input is read, but q0 is not an accepting state.');
     expect(run(machine('fa', '>*q0', []), '')).toBe(
       'accepted: The input is read and q0 is an accepting state.',
@@ -158,5 +161,32 @@ describe('limits', () => {
   it('do not hide a rejection on the last allowed step', () => {
     const sim = createSimulation(doc, 'aac', { maxSteps: 2 });
     expect(runToEnd(sim).outcome).toBe('rejected');
+  });
+});
+
+describe('long words', () => {
+  it('never stop a machine that always ends', () => {
+    const word = 'a'.repeat(50_000);
+    expect(runBatch(machine('fa', '>*q0', ['q0 q0 a']), [word])[0].outcome).toBe('accepted');
+  });
+
+  it('are not kept in memory with their configurations', () => {
+    const [result] = runBatch(endsInA, ['ba']);
+    expect(result).toEqual({
+      outcome: 'accepted',
+      reason: 'The input is read and q1 is an accepting state.',
+      steps: 2,
+    });
+    const { path } = runToEnd(createSimulation(machine('pda', '>*q0', ['q0 q0 a, Z; AZ']), 'a'));
+    // No getter: a getter would keep the whole simulation.
+    expect(Object.getOwnPropertyDescriptor(path[1], 'stack')).toMatchObject({ value: ['A', 'Z'] });
+  });
+});
+
+describe('the empty word', () => {
+  it('can be written as ε', () => {
+    const sim = createSimulation(machine('fa', '>*q0', []), 'ε');
+    expect(sim.input).toBe('');
+    expect(runToEnd(sim).outcome).toBe('accepted');
   });
 });

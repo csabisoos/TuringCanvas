@@ -13,10 +13,10 @@ import {
   useDocumentStore,
 } from '../store/documentStore';
 import { deleteFile, listFiles, loadFile } from '../store/library';
-import { useAutomataStore } from '../store/useAutomataStore';
 import type { DocumentKind, GraphKind, TcDocument } from '../types/document';
 import type { AutomataEdge, AutomataNode } from '../types/ui';
 import { clearNotices, notify } from './components/notices';
+import { fromLegacyGraph } from '../core/model/adapters';
 import { navigate, parseRoute } from './shell/route';
 
 export const KIND_NAMES: Record<DocumentKind, string> = {
@@ -63,16 +63,17 @@ export function openConverted(
   nodes: AutomataNode[],
   edges: AutomataEdge[],
 ): boolean {
-  if (!mayLeaveDrawing()) return false;
-  const error = useAutomataStore.getState().openConverted(kind, nodes, edges);
-  clearNotices();
-  const { doc } = useDocumentStore.getState();
-  if (error !== null) {
-    notify({ kind: 'error', title: 'The result could not be opened', text: error });
-  } else if (doc) {
-    navigate({ view: 'file', id: doc.id });
+  const name = useDocumentStore.getState().doc?.name;
+  const { doc: converted, unreadable } = fromLegacyGraph(kind, { nodes, edges }, { name });
+  if (unreadable > 0) {
+    notify({
+      kind: 'error',
+      title: 'The result could not be opened',
+      text: 'The characters , ; / and | separate parts of labels and cannot be symbols.',
+    });
+    return false;
   }
-  return error === null;
+  return show(converted, null);
 }
 
 /** Opens the file, or shows the question or the error. */
@@ -142,6 +143,8 @@ export function followAddress(): void {
     navigate({ view: 'start' }, { replace: true });
   } else if (route.view !== 'file') {
     saveNow();
+    // What went wrong with a file says nothing about these screens.
+    if (route.view !== 'start') clearNotices();
   } else if (route.id !== useDocumentStore.getState().doc?.id) {
     openFromLibrary(route.id);
   }

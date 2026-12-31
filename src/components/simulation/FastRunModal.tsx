@@ -92,11 +92,12 @@ export function FastRunModal(): ReactElement | null {
 
         <div className="px-5 py-3 border-b border-gray-800 text-xs text-gray-200">
           <p>{fastRunResult.reason}</p>
-          {fastRunResult.tape !== undefined && (
-            <p>
-              Tape: <span className="font-mono">{fastRunResult.tape || '□'}</span>
+          {fastRunResult.tapes?.map((tape, i, { length }) => (
+            <p key={i}>
+              {length > 1 ? `Tape ${(i + 1).toString()}` : 'Tape'}:{' '}
+              <span className="font-mono">{tape || '□'}</span>
             </p>
-          )}
+          ))}
         </div>
 
         {/* Trace Table */}

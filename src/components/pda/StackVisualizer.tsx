@@ -2,6 +2,9 @@ import type React from 'react';
 import { useShownStep } from '../../store/sessionStore';
 import { BranchSelect } from '../simulation/BranchSelect';
 
+/** From the top; the rest is only counted. */
+const SHOWN = 100;
+
 export const StackVisualizer: React.FC = (): React.ReactElement => {
   const shown = useShownStep();
   const stack = shown?.configuration.stack ?? ['Z'];
@@ -37,7 +40,7 @@ export const StackVisualizer: React.FC = (): React.ReactElement => {
           {stack.length === 0 ? (
             <div className="my-auto text-[11px] text-slate-600 italic">⟨Empty Stack ∅⟩</div>
           ) : (
-            stack.map((sym, idx) => (
+            stack.slice(0, SHOWN).map((sym, idx) => (
               <div
                 key={idx}
                 className={`w-full py-1.5 rounded text-center font-mono font-bold text-xs transition-all duration-150 ${
@@ -49,6 +52,11 @@ export const StackVisualizer: React.FC = (): React.ReactElement => {
                 {sym}
               </div>
             ))
+          )}
+          {stack.length > SHOWN && (
+            <div className="text-[11px] text-slate-300">
+              … and {(stack.length - SHOWN).toLocaleString('en-US')} more
+            </div>
           )}
         </div>
 

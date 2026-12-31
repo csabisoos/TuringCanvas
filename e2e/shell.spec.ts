@@ -267,3 +267,11 @@ async function expectHeaderToFit(page: App['page'], width: number): Promise<void
   }
   expect(right).toBeLessThanOrEqual(width);
 }
+
+test('an error does not follow the user to another screen', async ({ page }) => {
+  await page.goto('./#/file/none');
+  await expect(page.getByRole('alert')).toContainText('This file is not in this browser');
+  await page.getByRole('link', { name: 'Settings' }).click();
+  await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible();
+  await expect(page.getByRole('alert')).toHaveCount(0);
+});

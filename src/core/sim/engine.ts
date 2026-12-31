@@ -22,7 +22,7 @@ export interface Family<N extends Node = Node> {
   successors(node: N): { transitionId: string; node: N }[];
   accepted(node: N): boolean;
   view(node: N): Pick<Configuration, 'stack' | 'tapes' | 'output'>;
-  result(node: N): { output?: string; tape?: string };
+  result(node: N): { output?: string; tapes?: string[] };
   acceptReason(node: N): string;
   /**
    * all: every configuration of the run; last: those of the last step.
@@ -41,15 +41,15 @@ const MAX_CONFIGURATIONS = 50_000;
 /** The document must have an initial state; see `firstError` in core/model/diagnose.ts. */
 export function createSimulation(
   doc: GraphDocument,
-  input: string,
+  text: string,
   options: Options = {},
 ): Simulation {
+  // ε is never a letter.
+  const input = /^[ελ]$/.test(text) ? '' : text;
   const letters = Array.from(input);
   // These always end by themselves within this many steps; the others may run for ever.
-  const everyConfiguration = {
-    maxSteps: (letters.length + 1) * (doc.states.length + 1),
-    ...options,
-  };
+  const all = (letters.length + 1) * (doc.states.length + 1);
+  const everyConfiguration = { maxSteps: all, maxConfigurations: all, ...options };
   const endless = { maxSteps: 1000 + 10 * letters.length, ...options };
   switch (doc.kind) {
     case 'fa':
@@ -79,6 +79,8 @@ function simulate<N extends Node>(
   let maxConfigurations = options.maxConfigurations ?? MAX_CONFIGURATIONS;
   const entries: Entry<N>[] = [];
   const known = new Set<string>();
+  /** Ids of the configurations another one came from. */
+  const parents = new Set<number>();
   const steps: SimStep[] = [];
   /** Ids of the configurations of the last step. */
   let last: number[] = [];
@@ -148,6 +150,7 @@ function simulate<N extends Node>(
 
   function addStep(added: Entry<N>[]): void {
     last = added.map((entry) => entries.push(entry) - 1);
+    for (const { parentId } of added) if (parentId !== null) parents.add(parentId);
     ahead = [];
     const configurations = last.map(configuration);
     steps.push({ index: steps.length, configurations, outcome: null, reason: null });
@@ -177,6 +180,13 @@ function simulate<N extends Node>(
       settle();
     },
     acceptedId: () => acceptedId,
+    fate: (id) => {
+      const { node } = entries[id];
+      if (family.accepted(node)) return 'accepts';
+      if (parents.has(id)) return 'continues';
+      if (family.successors(node).length === 0) return 'stuck';
+      return last.includes(id) && outcome() !== 'rejected' ? 'continues' : 'merged';
+    },
     result: (id) => family.result(entries[id].node),
   };
 }
@@ -193,25 +203,29 @@ export function pathTo(sim: Simulation, configurationId: number): Configuration[
   return path.reverse();
 }
 
-/**
- * The path leads to the configuration that accepts; without one, to the branch of the last step
- * that read most.
- */
-export function runToEnd(sim: Simulation): RunResult {
+/** The verdict, and the configuration that shows it: the accepting one or the one that read most. */
+function finish(sim: Simulation): { id: number; result: RunResult } {
   while (sim.next());
   const steps = sim.steps();
   const last = steps[steps.length - 1];
   const furthest = last.configurations.reduce((a, b) => (b.position > a.position ? b : a));
   const id = sim.acceptedId() ?? furthest.id;
-  return {
+  const result = {
     outcome: last.outcome ?? 'limit',
     reason: last.reason ?? '',
     steps: steps.length - 1,
     ...sim.result(id),
-    path: pathTo(sim, id),
   };
+  return { id, result };
+}
+
+/** With the path to the configuration that shows the verdict. */
+export function runToEnd(sim: Simulation): RunResult & { path: Configuration[] } {
+  const { id, result } = finish(sim);
+  // Copies, because the originals keep the whole simulation in memory.
+  return { ...result, path: pathTo(sim, id).map((configuration) => ({ ...configuration })) };
 }
 
 export function runBatch(doc: GraphDocument, inputs: string[]): RunResult[] {
-  return inputs.map((input) => runToEnd(createSimulation(doc, input)));
+  return inputs.map((input) => finish(createSimulation(doc, input)).result);
 }

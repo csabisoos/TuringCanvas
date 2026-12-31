@@ -1,10 +1,10 @@
 import { create } from 'zustand';
 import type { NodeChange, EdgeChange, Connection } from '@xyflow/react';
-import type { GraphDocument, GraphKind, TcDocument } from '../types/document';
+import type { GraphDocument, TcDocument } from '../types/document';
 import type { AutomataNode, AutomataEdge, CanvasAnnotation } from '../types/ui';
 import type { FastRunResult } from '../types/simulation';
 import type { Outcome } from '../core/sim/types';
-import { runBatch } from '../core/sim/engine';
+import { createSimulation, runBatch, runToEnd } from '../core/sim/engine';
 import type { TestCase } from '../types/batchTest';
 import { completeDFA } from '../core/trapStateGenerator';
 import { exportToTikZ } from '../core/io/TikZExporter';
@@ -26,7 +26,7 @@ import {
   setOutput,
 } from '../core/model/edit';
 import { parseLabels } from '../core/model/labels';
-import { edit, editGraph, openDocument, useDocumentStore } from './documentStore';
+import { edit, editGraph, useDocumentStore } from './documentStore';
 import {
   continueRun,
   isGraph,
@@ -36,6 +36,7 @@ import {
   showResult,
   showStep,
   startRun,
+  isSameMachine,
   stopRun,
   useSessionStore,
 } from './sessionStore';
@@ -210,8 +211,6 @@ interface AutomataActions {
   deleteAnnotation: (id: string) => void;
   /** Replaces the current canvas with the converted DFA nodes and edges. */
   applyConvertedDFA: (nodes: AutomataNode[], edges: AutomataEdge[]) => void;
-  /** Opens a converted machine as a new file, because its kind is another one. */
-  openConverted: (kind: GraphKind, nodes: AutomataNode[], edges: AutomataEdge[]) => string | null;
   /**
    * Clears all simulation state back to the "not started" baseline.
    */
@@ -428,13 +427,15 @@ export const useAutomataStore = create<AutomataStore>()((set, get) => ({
     set(SIMULATION_RESET);
   },
 
-  runFastSimulation: (input: string): void => {
+  runFastSimulation: (text: string): void => {
     const doc = runnable();
     if (typeof doc === 'string') {
       set({ fastRunResult: null, simulationError: doc });
       return;
     }
-    const { path, steps, ...result } = runBatch(doc, [input])[0];
+    const simulation = createSimulation(doc, text);
+    const { input } = simulation;
+    const { path, steps, ...result } = runToEnd(simulation);
     const names = new Map(doc.states.map((s) => [s.id, s.name]));
     const letters = Array.from(input);
     const consumed = (index: number): string | null => {
@@ -572,16 +573,6 @@ export const useAutomataStore = create<AutomataStore>()((set, get) => ({
     set(ALL_CLOSED);
   },
 
-  openConverted: (kind, nodes, edges): string | null => {
-    const name = useDocumentStore.getState().doc?.name;
-    const { doc, unreadable } = fromLegacyGraph(kind, { nodes, edges }, { name });
-    if (unreadable > 0) {
-      return 'The characters , ; / and | separate parts of labels and cannot be symbols.';
-    }
-    if (!openDocument(doc, null)) return 'The open drawing is not saved.';
-    return null;
-  },
-
   // ── Exports ──────────────────────────────────────────────────────────────
 
   exportImage: (format: 'png' | 'svg' = 'png'): void => {
@@ -638,15 +629,10 @@ useDocumentStore.subscribe(({ doc, openCount }, before) => {
     const kept = new Set(
       [...(next.nodes ?? []), ...(next.annotations ?? []), ...(next.edges ?? [])].map((i) => i.id),
     );
-    const isSameMachine =
-      isGraph(doc) &&
-      isGraph(before.doc) &&
-      doc.states === before.doc.states &&
-      doc.transitions === before.doc.transitions;
     return {
       ...next,
       // A run of the drawing as it was would be wrong now.
-      ...(isSameMachine
+      ...(isSameMachine(doc, before.doc)
         ? {}
         : {
             ...SIMULATION_RESET,

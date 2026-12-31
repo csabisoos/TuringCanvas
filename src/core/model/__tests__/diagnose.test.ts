@@ -102,6 +102,27 @@ const cases: [string, GraphKind, string, string[], string[]][] = [
     ['q0 q0 a; a, R', 'q0 q1 a; b, R'],
     ['info nondeterministic: Nondeterministic: q0 has two moves for a.'],
   ],
+  [
+    'moves of which only two fit the same input',
+    'fa',
+    '>q0 *q1',
+    ['q0 q1 a, ab, ac'],
+    ['info nondeterministic: Nondeterministic: q0 has 2 moves on a'],
+  ],
+  [
+    'three moves of a pushdown automaton',
+    'pda',
+    '>q0 *q1 q2',
+    ['q0 q0 a, Z; aZ', 'q0 q1 a, Z; Z', 'q0 q2 a, Z; Z'],
+    ['info nondeterministic: Nondeterministic: q0 has 3 moves for a.'],
+  ],
+  [
+    'letters read only together',
+    'fa',
+    '>*q0',
+    ['q0 q0 ab'],
+    [DETERMINISTIC, 'info incomplete: Incomplete: q0 reads a only as part of ab … and 1 more'],
+  ],
   ['a Turing machine', 'tm', '>q0 *q1', ['q0 q0 a; a, R', 'q0 q1 □; □, S'], [ONE_MOVE]],
   ['a Mealy machine', 'mealy', '>q0', ['q0 q0 a/1, b/0'], [DETERMINISTIC]],
   [

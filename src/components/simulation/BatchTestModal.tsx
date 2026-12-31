@@ -229,7 +229,11 @@ export function BatchTestModal(): ReactElement | null {
                       </span>
                     )}
                     {tc.actual === 'reject' && (
-                      <span className="text-red-400 font-semibold">Reject</span>
+                      <span className="text-red-400 font-semibold">
+                        {machineType === 'mealy' || machineType === 'moore'
+                          ? 'No transition'
+                          : 'Reject'}
+                      </span>
                     )}
                     {tc.actual === 'limit' && <span className="text-amber-400">No result yet</span>}
                     {tc.actual === 'error' && (

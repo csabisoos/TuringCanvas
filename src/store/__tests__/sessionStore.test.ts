@@ -91,7 +91,7 @@ describe('a run', () => {
     expect(useSessionStore.getState().run).toBeNull();
     startRun('a');
     editGraph((doc) => moveItems(doc, new Map([[id, { x: 5, y: 5 }]])));
-    expect(useSessionStore.getState().run).toBeNull();
+    expect(run().shown).toBe(0);
     const pda = machine('pda', '>q0', ['q0 q0 a, Z; ε']);
     open(pda);
     startRun('a');

@@ -217,6 +217,12 @@ describe('files of the old version', () => {
     expect(result.notice).toBeNull();
   });
 
+  it('keeps the outputs of a Moore machine whose labels cannot be read', () => {
+    const result = read(old(['10'], { mooreOutput: '1' }));
+    expect(result).toMatchObject({ status: 'ok', doc: { kind: 'moore' } });
+    expect(result.status === 'ok' && result.notice).toMatch(/note/);
+  });
+
   it('opens a pushdown automaton', () => {
     const result = read(fixture('old-pda.json'));
     expect(result).toMatchObject({ status: 'ok', doc: { kind: 'pda' }, notice: null });

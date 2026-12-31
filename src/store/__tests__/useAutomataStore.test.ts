@@ -1,10 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { machine } from '../../__tests__/helpers/machine';
 import { openGraph } from '../../__tests__/helpers/openGraph';
-import { addNote, connect, createDocument, setOutput } from '../../core/model/edit';
+import { connect, createDocument, moveItems, setOutput } from '../../core/model/edit';
 import type { GraphDocument, MooreDocument } from '../../types/document';
 import type { AutomataNode } from '../../types/ui';
-import { discardEdits, editGraph, openDocument, undo, useDocumentStore } from '../documentStore';
+import {
+  discardEdits,
+  edit,
+  editGraph,
+  openDocument,
+  undo,
+  useDocumentStore,
+} from '../documentStore';
 import { useAutomataStore } from '../useAutomataStore';
 
 const app = (): ReturnType<typeof useAutomataStore.getState> => useAutomataStore.getState();
@@ -24,28 +31,6 @@ describe('the store of the interface', () => {
   afterEach(() => {
     vi.restoreAllMocks();
     discardEdits();
-  });
-
-  it('does not replace a drawing that cannot be saved with a converted one', () => {
-    openGraph('mealy', [node('q0')]);
-    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
-      throw new DOMException('full', 'QuotaExceededError');
-    });
-    editGraph((d) => addNote(d, { x: 0, y: 0 }, 'mine').doc);
-    const mine = doc();
-    expect(app().openConverted('moore', [node('q0')], [])).toMatch(/not saved/);
-    expect(doc()).toBe(mine);
-    discardEdits();
-    expect(app().openConverted('moore', [node('q0')], [])).toBeNull();
-    expect(doc().kind).toBe('moore');
-  });
-
-  it('refuses a converted machine whose symbols do not fit into labels', () => {
-    openGraph('fa', [node('q0')]);
-    const before = doc();
-    const edge = { id: 'e', source: 'q0', target: 'q0', symbols: ['a', ','] };
-    expect(app().openConverted('fa', [node('q0')], [edge])).toMatch(/cannot be symbols/);
-    expect(doc()).toBe(before);
   });
 
   it('completes and converts finite automata only', () => {
@@ -82,6 +67,17 @@ describe('the store of the interface', () => {
     expect(app().testCases[0]).toMatchObject({ input: '', expected: 'reject' });
     expect(app().testCases[0].actual).toBeUndefined();
     expect(app().testCases[0].passed).toBeUndefined();
+  });
+
+  it('keeps the results when a state is moved, not when the acceptance changes', () => {
+    openDocument(machine('pda', '>*q0', []), null);
+    app().addTestCase('');
+    app().runAllTestCases();
+    const { id } = doc().states[0];
+    editGraph((d) => moveItems(d, new Map([[id, { x: 5, y: 5 }]])));
+    expect(app().testCases[0].actual).toBe('accept');
+    edit((d) => (d.kind === 'pda' ? { ...d, acceptance: 'emptyStack' } : d));
+    expect(app().testCases[0].actual).toBeUndefined();
   });
 
   it('joins the typing in a note to one step for undo', () => {
@@ -158,7 +154,7 @@ describe('the store of the interface', () => {
     it('with one branch of names and letters in the fast run', () => {
       open('tm', '>q0 *q1', ['q0 q0 a; b, R', 'q0 q1 □; □, S']);
       app().runFastSimulation('a');
-      expect(app().fastRunResult).toMatchObject({ tape: 'b', totalSteps: 2 });
+      expect(app().fastRunResult).toMatchObject({ tapes: ['b'], totalSteps: 2 });
       expect(app().fastRunResult?.trace).toEqual([
         { stepIndex: 0, symbolConsumed: null, state: 'q0' },
         { stepIndex: 1, symbolConsumed: 'a', state: 'q0' },

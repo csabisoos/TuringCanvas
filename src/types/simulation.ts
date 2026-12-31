@@ -8,7 +8,7 @@ export interface ExecutionTraceStep {
 }
 
 /** One finished run with the branch that decided it. */
-export interface FastRunResult extends Omit<RunResult, 'steps' | 'path'> {
+export interface FastRunResult extends Omit<RunResult, 'steps'> {
   input: string;
   trace: ExecutionTraceStep[];
   totalSteps: number;

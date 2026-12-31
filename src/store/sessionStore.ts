@@ -108,19 +108,22 @@ export function useShownStep(): {
   };
 }
 
+/** Whether results of the one are still true for the other: only places, notes or tests differ. */
+export function isSameMachine(a: TcDocument | null, b: TcDocument | null): boolean {
+  if (!isGraph(a) || !isGraph(b)) return false;
+  const machine = (d: GraphDocument): string =>
+    JSON.stringify([
+      d.id,
+      d.states.map((s) => ({ ...s, x: 0, y: 0 })),
+      d.transitions,
+      d.kind === 'pda' && d.acceptance,
+      d.kind === 'tm' && d.tapes,
+    ]);
+  return machine(a) === machine(b);
+}
+
 /** A run of the machine as it was would be wrong now. */
 useDocumentStore.subscribe(({ doc, openCount }, before) => {
   if (doc === before.doc && openCount === before.openCount) return;
-  const machineOf = (d: TcDocument | null): unknown[] =>
-    isGraph(d)
-      ? [
-          d.id,
-          d.states,
-          d.transitions,
-          d.kind === 'pda' && d.acceptance,
-          d.kind === 'tm' && d.tapes,
-        ]
-      : [];
-  const [now, then] = [machineOf(doc), machineOf(before.doc)];
-  if (now.length !== then.length || now.some((part, i) => part !== then[i])) stopRun();
+  if (!isSameMachine(doc, before.doc)) stopRun();
 });

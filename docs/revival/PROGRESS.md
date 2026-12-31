@@ -235,6 +235,18 @@ Screenshots at 1440 and 820 px were looked at for the grammar, LL(1) and pumping
 - Removed with the old engines: `src/types/tm.ts`, `multiTapeTM.ts` and `computationTree.ts`, which nothing used any more. The cases of the six deleted test files live in `src/core/sim/__tests__` and `src/store/__tests__`.
 - Batch window: another input or expectation clears the old result of its row, and `ε` in an imported list is the empty word.
 
+### Milestone 4: done
+
+- `cb05929` was pushed to `main` (the user allowed plain pushes of checked commits to `main`), deployed by the existing workflow, and the live page was opened: start screen and canvas appear, no page errors.
+- Design and accessibility pass on screenshots of the simulate panel: two defects fixed in Task 6 (tape head outside the visible part, branch list wider than its panel). Its contrast, names and keyboard order are not improved further, because Milestone 6 replaces the panel.
+- A fresh reviewer compared the engine with its own simulators on about 120,000 runs without a difference in a verdict, and reported 14 findings about what surrounds the engine. Every fix below had a failing test first, except the three marked "no test".
+  - Fixed, important: the computation tree called branches that join another one "Dead end"; a step with thousands of branches froze the page (at most 100 are listed now); batch results kept whole simulations in memory until the tab crashed; long words could stop a finite automaton or transducer with "It may never stop".
+  - Fixed, minor: Fast Run shows every tape (window: no test, engine tested); ε typed as input is the empty word everywhere; the batch window says "No transition" for transducers (no test); sentences about reads with several letters; results survive moving a state and disappear when the acceptance changes; a refused conversion no longer marks an unsaved drawing as saved; at most 100 stack symbols are drawn (no test); old Moore files keep their outputs even if a label cannot be read.
+  - Corrected test: moving a state used to be expected to end a run. The machine is the same, so the run stays.
+  - Deferred to Milestone 6, Task 6, whose plan has it: batch rows run in small portions so that the page stays usable. Until then very many undecided rows block it for seconds.
+  - Not changed: the step limit of 1000 + 10 per letter comes from the spec, so a slow Turing machine shows "No result yet" in a batch and can only go on in the stepper.
+- Found on the way and fixed: an error message stayed on screen and covered the title after going to Settings or Help.
+
 ## Milestone 5: Visual identity, shell and start screen
 
 ### Task 1: Tokens, fonts, settings: done

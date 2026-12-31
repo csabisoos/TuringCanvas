@@ -59,14 +59,15 @@ export function diagnose(doc: GraphDocument): Diagnostic[] {
     }
   } else if (choices.length > 0) {
     const [{ stateId, name, symbol, moves }] = choices;
-    const count = moves.length === 1 ? 'a move' : `${moves.length.toString()} moves`;
+    const number = moves.length.toString();
+    const count = moves.length === 1 ? 'a move' : `${number} moves`;
     facts.push({
       severity: 'info',
       code: 'nondeterministic',
       message:
         doc.kind === 'fa'
           ? `Nondeterministic: ${name} has ${count} on ${symbol}`
-          : `Nondeterministic: ${name} has two moves for ${symbol}.`,
+          : `Nondeterministic: ${name} has ${number === '2' ? 'two' : number} moves for ${symbol}.`,
       ids: [stateId, ...moves.map((m) => m.transitionId)],
     });
   }
@@ -124,7 +125,12 @@ function findChoices(
       if (silent.length > 0) return [{ stateId, name, symbol: 'ε', moves: silent }];
     }
     for (const move of moves) {
-      const rivals = moves.filter((m) => m === move || compete(m.label, move.label));
+      // Each of them competes with every other one, so that all fit the same input.
+      const rivals = moves.reduce(
+        (found, m) =>
+          found.every((r) => r !== m && compete(m.label, r.label)) ? [...found, m] : found,
+        [move],
+      );
       if (rivals.length < 2) continue;
       const reads = rivals.map(({ label }) =>
         typeof label.read === 'string' ? label.read : label.read.join(', '),
@@ -147,15 +153,24 @@ function completeness(doc: GraphDocument): Diagnostic[] {
   if (alphabet.length === 0) return [];
   const missing = doc.states.flatMap(({ id, name }) => {
     const known = reads(id);
-    return alphabet.filter((letter) => !known.has(letter)).map((letter) => ({ id, name, letter }));
+    return alphabet
+      .filter((letter) => !known.has(letter))
+      .map((letter) => {
+        const longer = [...known].find((read) => read.startsWith(letter));
+        const problem =
+          longer === undefined
+            ? `has no move on ${letter}`
+            : `reads ${letter} only as part of ${longer}`;
+        return { id, problem: `${name} ${problem}` };
+      });
   });
   if (missing.length === 0) {
     const message = 'Complete: no missing transitions';
     return [{ severity: 'ok', code: 'complete', message, ids: [] }];
   }
-  const [{ name, letter }] = missing;
+  const [{ problem }] = missing;
   const more = missing.length > 1 ? ` … and ${(missing.length - 1).toString()} more` : '';
-  const message = `Incomplete: ${name} has no move on ${letter}${more}`;
+  const message = `Incomplete: ${problem}${more}`;
   const ids = [...new Set(missing.map((m) => m.id))];
   return [{ severity: 'info', code: 'incomplete', message, ids }];
 }

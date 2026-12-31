@@ -19,19 +19,20 @@ function TreeCard({ node, sim, nameOf, onSelectNode }: TreeCardProps): ReactElem
   const rest = Array.from(sim.input).slice(position).join('');
 
   const isLast = sim.steps()[sim.steps().length - 1].configurations.some((c) => c.id === id);
-  const status =
-    id === sim.acceptedId()
-      ? 'accept'
-      : node.children.length === 0 && (!isLast || sim.outcome() === 'rejected')
-        ? 'reject'
-        : 'active';
+  const fate = sim.fate(id);
+  const status = fate === 'accepts' ? 'accept' : fate === 'stuck' ? 'reject' : 'active';
   const statusBg =
     status === 'accept'
       ? 'border-emerald-600 bg-emerald-950/60 text-emerald-200'
       : status === 'reject'
         ? 'border-rose-700 bg-rose-950/40 text-rose-300'
         : 'border-amber-600 bg-amber-950/40 text-amber-200';
-  const statusBadge = status === 'accept' ? '✓ Accept' : status === 'reject' ? '✕ Dead end' : '';
+  const statusBadge = {
+    accepts: '✓ Accept',
+    stuck: '✕ Dead end',
+    merged: 'Continues like another branch',
+    continues: node.children.length === 0 && !isLast ? 'Next steps not drawn' : '',
+  }[fate];
 
   return (
     <div className="flex flex-col items-center">
@@ -95,7 +96,12 @@ export function ComputationTreeDrawer(): ReactElement | null {
     if (typeof machine === 'string') return machine;
     // shortcut: 200 configurations are drawn, until Milestone 6 has a tree that can be moved
     const sim = createSimulation(machine, inputStr, { maxConfigurations: 5000 });
-    const { reason } = runToEnd(sim);
+    const { reason: why, outcome } = runToEnd(sim);
+    // These kinds always end; only this window stops them.
+    const reason =
+      outcome === 'limit' && machine.kind !== 'pda' && machine.kind !== 'tm'
+        ? 'Only the first 5,000 configurations were explored.'
+        : why;
     return { sim, reason, ...computationTree(sim.steps(), 200) };
   }, [isTreeModalOpen, doc, inputStr]);
   const names = new Map(

@@ -6,8 +6,8 @@ import { jflap } from './jflap';
 import { machine } from '../../../__tests__/helpers/machine';
 
 const run = (doc: GraphDocument, input: string): Omit<ReturnType<typeof runToEnd>, 'path'> => {
-  const { outcome, reason, steps, tape } = runToEnd(createSimulation(doc, input));
-  return { outcome, reason, steps, tape };
+  const { outcome, reason, steps, tapes } = runToEnd(createSimulation(doc, input));
+  return { outcome, reason, steps, tapes };
 };
 const accepted = (doc: GraphDocument, words: string[]): boolean[] =>
   runBatch(doc, words).map((r) => r.outcome === 'accepted');
@@ -40,7 +40,7 @@ describe('Turing machines', () => {
       ['101', '110'],
       ['11', '100'],
     ]) {
-      expect(run(increment, input)).toMatchObject({ outcome: 'accepted', tape });
+      expect(run(increment, input)).toMatchObject({ outcome: 'accepted', tapes: [tape] });
     }
     expect(run(increment, '1').reason).toBe('The machine reached halt, an accepting state.');
   });
@@ -67,7 +67,7 @@ describe('Turing machines', () => {
     const doc = machine('tm', '>q0 q1 q2 *q3', ['q0 q1 a; a, R', 'q0 q2 a; b, R', 'q2 q3 □; □, S']);
     const sim = createSimulation(doc, 'a');
     expect(sim.next()?.configurations).toHaveLength(2);
-    expect(runToEnd(sim)).toMatchObject({ outcome: 'accepted', tape: 'b' });
+    expect(runToEnd(sim)).toMatchObject({ outcome: 'accepted', tapes: ['b'] });
     expect(run(doc, 'aa').reason).toBe('No branch reaches an accepting state.');
   });
 
@@ -103,7 +103,7 @@ describe('Turing machines', () => {
       outcome: 'limit',
       steps: 1000,
       reason: 'The machine is still running after 1,000 steps. It may never stop.',
-      tape: '1'.repeat(1000),
+      tapes: ['1'.repeat(1000)],
     });
     expect(performance.now() - start).toBeLessThan(2000);
     sim.extend(10_000);
@@ -171,7 +171,7 @@ describe('Turing machines', () => {
       false,
       false,
     ]);
-    expect(run(jflap('TMPlusone'), 'I##')).toMatchObject({ outcome: 'accepted', tape: 'II#' });
+    expect(run(jflap('TMPlusone'), 'I##')).toMatchObject({ outcome: 'accepted', tapes: ['II#'] });
     expect(run(jflap('TMPlusone'), 'I').outcome).toBe('rejected');
   });
 });
@@ -184,9 +184,9 @@ describe('Turing machines with several tapes', () => {
       ['q0 q0 0, □; 0, 0, R, R|1, □; 1, 1, R, R', 'q0 q1 □, □; □, □, S, S'],
       2,
     );
-    const { outcome, path, tape } = runToEnd(createSimulation(copy, '011'));
+    const { outcome, path, tapes } = runToEnd(createSimulation(copy, '011'));
     expect(outcome).toBe('accepted');
-    expect(tape).toBe('011');
+    expect(tapes).toEqual(['011', '011']);
     expect(path[path.length - 1].tapes?.map(text)).toEqual(['□□□011□□□', '□□□011□□□']);
     expect(run(copy, '2').reason).toBe('q0 has no transition for reading 2, □.');
   });
@@ -208,5 +208,12 @@ describe('Turing machines with several tapes', () => {
     );
     const words = ['1001', '101', '1', '', '10', '1000'];
     expect(accepted(doc, words)).toEqual([true, true, true, true, false, false]);
+  });
+});
+
+describe('the result of a machine with two tapes', () => {
+  it('is what every tape holds', () => {
+    const doc = machine('tm', '>q0 *q1', ['q0 q0 a, □; a, a, R, R', 'q0 q1 □, □; □, □, S, S'], 2);
+    expect(runToEnd(createSimulation(doc, 'aa'))).toMatchObject({ tapes: ['aa', 'aa'] });
   });
 });

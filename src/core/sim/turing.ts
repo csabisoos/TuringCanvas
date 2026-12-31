@@ -119,7 +119,7 @@ export function turingFamily(doc: TmDocument, input: string[]): Family<TuringNod
     successors,
     accepted: ({ stateId }) => accepting.has(stateId),
     view: ({ tapes }) => ({ tapes: tapes.map(view) }),
-    result: ({ tapes }) => ({ tape: content(tapes[0]) }),
+    result: ({ tapes }) => ({ tapes: tapes.map(content) }),
     acceptReason: ({ stateId }) => `The machine reached ${name(stateId)}, an accepting state.`,
     rejectReason: (_all, [last], isSingle) => {
       if (!isSingle) return 'No branch reaches an accepting state.';
