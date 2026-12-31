@@ -28,6 +28,7 @@ async function parse(page: Page, method: string, input: string): Promise<Locator
   await tab(page, 'Parse').click();
   await page.getByRole('combobox', { name: 'Method' }).selectOption({ label: method });
   await page.getByRole('textbox', { name: 'Input' }).fill(input);
+  await expect(page.locator('[aria-busy=true]')).toHaveCount(0);
   const skip = page.getByRole('button', { name: 'Skip to result' });
   if (await skip.isEnabled()) await skip.click();
   return page.getByRole('status', { name: 'Result' });

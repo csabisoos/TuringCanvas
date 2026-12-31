@@ -522,3 +522,7 @@ menu item (it does now, and presses the menus Convert, Check and Help as well); 
 Changed expectation: a name of five emoji now stands below the circle, because it is wider than it.
 
 Not fixed: a name of many W or M may be cut a little in pictures; AC20 is not measured on GitHub.
+
+A run under `/TuringCanvas/` after these fixes failed once in `AC14 LL(1)` (316 passed). The test pressed
+"Skip to result" while the table still belonged to the input before; no fault for a person. The table is
+now `aria-busy` meanwhile, and the test waits for that.

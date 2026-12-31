@@ -11,6 +11,8 @@ export interface ParseSession {
   input: string;
   setInput: (input: string) => void;
   parse: Parse | null;
+  /** The parse still belongs to what was typed before. */
+  isLate: boolean;
   /** Index of the step on screen. */
   shown: number;
   show: (index: number) => void;
@@ -57,5 +59,6 @@ export function useParse(grammar: GrammarData | null): ParseSession {
   }, [setPlaying]);
   usePlayback(isPlaying, shown, playOn, pause);
 
-  return { method, setMethod, input, setInput, parse, shown, show, isPlaying, setPlaying };
+  const isLate = settled !== input;
+  return { method, setMethod, input, setInput, parse, isLate, shown, show, isPlaying, setPlaying };
 }

@@ -21,7 +21,7 @@ const configuration = ({ stack, unread }: ParseStep, index: number): string =>
   unread === '' ? `Length ${(index + 1).toString()}` : `(${stack}, ${unread})`;
 
 export function ParseTab({ session }: { session: ParseSession }): ReactElement {
-  const { method, setMethod, input, setInput, parse, shown } = session;
+  const { method, setMethod, input, setInput, parse, isLate, shown } = session;
   const step = parse?.steps[shown];
   const tree = useMemo(() => step?.tree() ?? [], [step]);
   return (
@@ -64,7 +64,10 @@ export function ParseTab({ session }: { session: ParseSession }): ReactElement {
             <span className="font-math text-xl">{configuration(step, shown)}</span>
             <span className="block text-soft">{step.action}</span>
           </p>
-          <div className="mt-7 grid grid-cols-[repeat(auto-fit,minmax(min(100%,400px),1fr))] gap-x-10 gap-y-8">
+          <div
+            aria-busy={isLate}
+            className="mt-7 grid grid-cols-[repeat(auto-fit,minmax(min(100%,400px),1fr))] gap-x-10 gap-y-8"
+          >
             <section className="min-w-0">
               <h2 className="mb-3 font-bold">Parse table</h2>
               <ParseTable table={parse.table} cell={step.tableCell} filled={step.rows} />
