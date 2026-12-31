@@ -12,14 +12,14 @@ test('AC04 a reload keeps the drawing', async ({ page }) => {
   await app.addState(500, 300);
   await app.toggleAccepting('q1');
   await app.connect('q0', 'q1', 'a, Z; aZ');
-  await page.getByRole('button', { name: 'Add Sticky Note Annotation' }).click();
+  await app.addNote(700, 300, 'remember');
   await expect(page.getByText('Saved in this browser')).toBeVisible();
 
   await page.reload();
   await expect(app.state('q0')).toHaveAccessibleName(/initial/);
   await expect(app.state('q1')).toHaveAccessibleName(/accepting/);
   await expect(app.transition('q0', 'q1')).toHaveText('a, Z; aZ');
-  await expect(page.locator('.react-flow__node-annotationNode')).toHaveCount(1);
+  await expect(app.notes()).toHaveText('remember');
   await app.stepThrough('a');
   await app.nextStep();
   await expect(app.result()).toContainText('Accepted');
@@ -36,8 +36,7 @@ test.describe('AC06 files of the old version', () => {
         .getByRole('button', { name: /^Transition .*;/ })
         .first(),
     ).toBeVisible();
-    await page.getByRole('button', { name: 'Switch to Simulate' }).click();
-    await expect(page.getByText('PDA Stack Visualizer')).toBeVisible();
+    await expect(app.definition()).toContainText('Pushdown automaton');
   });
 
   test('ask for the kind if it is not clear', async ({ page }) => {
@@ -54,7 +53,7 @@ test.describe('AC06 files of the old version', () => {
     const app = new App(page);
     await app.open();
     await app.openFile(`${JSON_FILES}/old-fa.json`);
-    const states = app.canvas().getByRole('img', { name: /state/ });
+    const states = app.states();
     const names = await states.evaluateAll((all) => all.map((s) => s.ariaLabel));
     expect(names.length).toBeGreaterThan(0);
     await app.openFile(`${JSON_FILES}/junk.json`);
@@ -69,7 +68,7 @@ test('a JFLAP pushdown automaton opens and can be saved as .jff again', async ({
   const app = new App(page);
   await app.open();
   await app.openFile('tests/fixtures/jflap/opendsa/WwrPDA.jff');
-  const states = app.canvas().getByRole('img', { name: /state/ });
+  const states = app.states();
   await expect(states.first()).toBeInViewport();
   const names = await states.evaluateAll((all) => all.map((s) => s.ariaLabel));
 
@@ -88,7 +87,7 @@ test('a JFLAP pushdown automaton opens and can be saved as .jff again', async ({
   expect(await states.evaluateAll((all) => all.map((s) => s.ariaLabel))).toEqual(names);
 });
 
-test('every edit can be undone', async ({ page }) => {
+test('AC03 every edit can be undone and done again', async ({ page }) => {
   const app = new App(page);
   await app.open();
   await app.newFile('Finite automaton');
@@ -102,18 +101,17 @@ test('every edit can be undone', async ({ page }) => {
       .canvas()
       .evaluate((canvas) => [
         ...[...canvas.querySelectorAll<HTMLElement>('.react-flow__node')].map(
-          (n) =>
-            `${n.style.transform} ${n.querySelector('[role=img]')?.ariaLabel ?? ''} ${n.innerText}`,
+          (n) => `${n.style.transform} ${n.querySelector('[role=button]')?.ariaLabel ?? ''}`,
         ),
         ...[...canvas.querySelectorAll('[aria-label^=Transition]')].map((t) => t.ariaLabel ?? ''),
       ]);
 
   const edits: [string, () => Promise<void>][] = [
-    ['add', () => page.getByRole('button', { name: 'Add State', exact: true }).click()],
+    ['add', () => app.addState(350, 500)],
     [
       'rename',
       async () => {
-        await q0.getByText('q0').dblclick();
+        await q0.dblclick();
         await app.canvas().getByRole('textbox').fill('start');
         await page.keyboard.press('Enter');
       },
@@ -122,18 +120,29 @@ test('every edit can be undone', async ({ page }) => {
     [
       'connect',
       async () => {
-        await app.drawTransition('q0', 'q1');
+        await app.connect('q0', 'q1', 'a');
       },
     ],
     ['drag', () => app.drag(app.state('q1'), { x: 900, y: 500 })],
-    ['note', () => page.getByRole('button', { name: 'Add Sticky Note Annotation' }).click()],
+    ['note', () => app.addNote(700, 200, 'text')],
+    [
+      'arrange',
+      async () => {
+        await page.getByRole('button', { name: 'Arrange' }).click();
+        await page.getByRole('menuitem', { name: 'Layers' }).click();
+      },
+    ],
   ];
   for (const [name, change] of edits) {
     const before = await drawing();
     await change();
     await expect.poll(drawing, name).not.toEqual(before);
+    const after = await drawing();
     await undo.click();
     await expect.poll(drawing, name).toEqual(before);
+    await page.getByRole('button', { name: 'Redo', exact: true }).click();
+    await expect.poll(drawing, name).toEqual(after);
+    await undo.click();
   }
 
   await app.connect('q0', 'q1', 'a');
@@ -142,8 +151,8 @@ test('every edit can be undone', async ({ page }) => {
     [
       'relabel',
       async () => {
-        await app.transition('q0', 'q1').click();
-        await app.canvas().getByRole('textbox').fill('a, b');
+        await app.transition('q0', 'q1').dblclick();
+        await app.labelField().fill('a, b');
         await page.keyboard.press('Enter');
       },
     ],
@@ -154,7 +163,14 @@ test('every edit can be undone', async ({ page }) => {
         await page.keyboard.press('Delete');
       },
     ],
-    ['clear', () => page.getByRole('button', { name: 'Clear all states and transitions' }).click()],
+    [
+      'delete several',
+      async () => {
+        await q0.click();
+        await app.state('q1').click({ modifiers: ['Shift'] });
+        await page.getByRole('button', { name: 'Delete', exact: true }).click();
+      },
+    ],
   ];
   for (const [name, change] of later) {
     await change();
@@ -170,10 +186,10 @@ test('a label that cannot be read stays open with an explanation', async ({ page
   await app.newFile('Mealy machine');
   await app.addState(300, 300);
   await app.drawTransition('q0', 'q0');
-  const field = app.canvas().getByRole('textbox');
+  const field = app.labelField();
   await field.fill('a');
   await field.press('Enter');
-  await expect(app.canvas().getByRole('alert')).toContainText('Add the output after a slash');
+  await expect(app.canvas()).toContainText('Add the output after a slash');
   await field.fill('a/x');
   await field.press('Enter');
   await expect(app.transition('q0', 'q0')).toHaveText('a/x');
@@ -208,7 +224,7 @@ test('a conversion asks before it replaces a drawing that is not saved', async (
   await app.connect('q0', 'q0', 'a/1');
   await expect(page.getByText('Not saved')).toBeVisible();
   const convert = async (answer: 'accept' | 'dismiss'): Promise<void> => {
-    await page.getByRole('button', { name: 'Open Transducer Conversion Modal' }).click();
+    await app.menu('Convert', 'To a Moore machine');
     page.once('dialog', (dialog) => void dialog[answer]());
     await page.getByRole('button', { name: /^Apply/ }).click();
   };
@@ -222,8 +238,7 @@ test('a conversion asks before it replaces a drawing that is not saved', async (
 test('an expression with a comma is not turned into a wrong automaton', async ({ page }) => {
   const app = new App(page);
   await app.open();
-  await app.newFile('Finite automaton');
-  await page.getByRole('button', { name: /Regular Expression to NFA/ }).click();
+  await app.newFile('Regular expression');
   await page.getByLabel('Regular Expression').fill('a,b');
   await page.getByRole('button', { name: /Generate|Compile/ }).click();
   await expect(page.getByRole('alert')).toContainText('cannot be symbols');
@@ -233,10 +248,10 @@ test('text in a note is saved while it is typed', async ({ page }) => {
   const app = new App(page);
   await app.open();
   await app.newFile('Finite automaton');
-  await page.getByRole('button', { name: 'Add Sticky Note Annotation' }).click();
-  const note = page.locator('.react-flow__node-annotationNode');
-  await note.getByText('Click to write note...').click();
-  await note.getByRole('textbox').pressSequentially('long text');
+  await app.tool('Note').click();
+  await app.canvas().click({ position: { x: 300, y: 300 } });
+  const note = app.notes();
+  await app.canvas().getByRole('textbox', { name: 'Note' }).pressSequentially('long text');
   await expect(page.getByText('Saved in this browser')).toBeVisible();
   await page.reload();
   await expect(note).toContainText('long text');
@@ -250,11 +265,11 @@ test('labels of an opened file are not covered by states', async ({ page }) => {
   await expect(labels.first()).toBeVisible();
   /** Labels whose box touches the circle of a state. */
   const covered = await app.canvas().evaluate((canvas) => {
-    const circles = [...canvas.querySelectorAll('.react-flow__node')].map((node) => {
+    const circles = [...canvas.querySelectorAll('[data-state-id]')].map((node) => {
       const { x, y, width, height } = node.getBoundingClientRect();
       return { x: x + width / 2, y: y + height / 2, radius: width / 2 };
     });
-    return [...canvas.querySelectorAll('[aria-label^=Transition]')]
+    return [...canvas.querySelectorAll('[data-transition-id] tspan')]
       .filter((label) => {
         const { left, right, top, bottom } = label.getBoundingClientRect();
         return circles.some(({ x, y, radius }) => {
@@ -263,18 +278,10 @@ test('labels of an opened file are not covered by states', async ({ page }) => {
           return Math.hypot(dx, dy) < radius;
         });
       })
-      .map((label) => label.ariaLabel);
+      .map((label) => label.textContent);
   });
   expect(covered).toEqual([]);
 
-  await labels.first().click();
-  const hint = app.canvas().getByText(/^Read, pop; push/);
-  expect(
-    await hint.evaluate((el) => {
-      const { left, right, top, height } = el.getBoundingClientRect();
-      return [left + 2, right - 2].every((x) =>
-        el.contains(document.elementFromPoint(x, top + height / 2)),
-      );
-    }),
-  ).toBe(true);
+  await labels.first().dblclick();
+  await expect(app.labelField()).toBeInViewport({ ratio: 1 });
 });

@@ -27,18 +27,25 @@ export class App {
     return this.page.locator('.react-flow');
   }
 
+  tool(name: 'Select' | 'State' | 'Transition' | 'Note'): Locator {
+    return this.page.getByRole('toolbar', { name: 'Tools' }).getByRole('button', { name });
+  }
+
   /** x and y are canvas pixels; the state's centre ends up there. */
   async addState(x: number, y: number): Promise<void> {
-    const states = this.canvas().getByRole('img', { name: /^\S+: .*state/ });
-    const count = await states.count();
-    await this.page.getByRole('button', { name: 'Add State', exact: true }).click();
-    await expect(states).toHaveCount(count + 1);
-    const canvas = await box(this.canvas());
-    await this.drag(this.state(`q${String(count)}`), { x: canvas.x + x, y: canvas.y + y });
+    const count = await this.states().count();
+    await this.tool('State').click();
+    await this.canvas().click({ position: { x, y } });
+    await expect(this.states()).toHaveCount(count + 1);
+    await this.tool('Select').click();
+  }
+
+  states(): Locator {
+    return this.canvas().locator('[data-state-id]');
   }
 
   state(name: string): Locator {
-    return this.canvas().getByRole('img', { name: new RegExp(`^${name}: `) });
+    return this.canvas().getByRole('button', { name: new RegExp(`^${name}(,|$)`) });
   }
 
   transition(from: string, to: string): Locator {
@@ -47,32 +54,50 @@ export class App {
     });
   }
 
-  async toggleAccepting(name: string): Promise<void> {
-    await this.state(name).click();
-    await this.page.locator('#sidebar-mark-accepting-btn').click();
+  notes(): Locator {
+    return this.canvas().getByRole('button', { name: /^Note: / });
   }
 
-  /** Draws the arrow only. from === to makes a self-loop. */
+  async addNote(x: number, y: number, text: string): Promise<void> {
+    await this.tool('Note').click();
+    await this.canvas().click({ position: { x, y } });
+    const field = this.canvas().getByRole('textbox', { name: 'Note' });
+    await field.fill(text);
+    await field.press('Escape');
+  }
+
+  /** The buttons at a selected state. */
+  stateBar(name: string): Locator {
+    return this.page.getByRole('toolbar', { name: `State ${name}` });
+  }
+
+  async toggleAccepting(name: string): Promise<void> {
+    await this.state(name).click();
+    await this.stateBar(name).getByRole('button', { name: 'Accepting' }).click();
+  }
+
+  /** Draws the arrow only; its label field opens. from === to makes a self-loop. */
   async drawTransition(from: string, to: string): Promise<void> {
-    const tool = this.page.locator('#sidebar-add-transition-btn');
-    await this.canvas()
-      .locator('.react-flow__pane')
-      .click({ position: { x: 5, y: 5 } });
-    if (!(await this.page.getByText(/^Connect mode —/).isVisible())) await tool.click();
-    const target = await centre(this.handle(to, 'target'));
-    await this.drag(this.handle(from, 'source'), target);
+    await this.tool('Transition').click();
+    if (from === to) {
+      await this.state(from).click();
+      await this.state(from).click();
+    } else {
+      await this.drag(this.state(from), await centre(this.state(to)));
+    }
+    await expect(this.labelField()).toBeFocused();
+  }
+
+  labelField(): Locator {
+    return this.canvas().getByRole('textbox', { name: / on .* to / });
   }
 
   async connect(from: string, to: string, label: string): Promise<void> {
     await this.drawTransition(from, to);
-    const field = this.canvas().getByRole('textbox');
-    // A finite automaton starts with ε; other machines ask for the label at once.
-    await expect(field.or(this.transition(from, to))).toBeVisible();
-    if (!(await field.isVisible())) await this.transition(from, to).click();
-    await field.fill(label);
-    await field.press('Enter');
-    await expect(field).toHaveCount(0);
-    await this.page.locator('#sidebar-add-transition-btn').click();
+    await this.labelField().fill(label);
+    await this.labelField().press('Enter');
+    await expect(this.labelField()).toHaveCount(0);
+    await this.tool('Select').click();
   }
 
   /** Chooses a file in the browser's own dialog. */
@@ -89,14 +114,20 @@ export class App {
     await (await chooser).setFiles(path);
   }
 
+  fileMenu(item: string): Promise<void> {
+    return this.menu('File', item);
+  }
+
   /** On a narrow screen all menus are one. */
-  async fileMenu(item: string): Promise<void> {
+  async menu(name: 'File' | 'Convert' | 'Check' | 'Help', item: string): Promise<void> {
     const stop = this.page.getByRole('button', { name: 'Stop and edit' });
-    const menu = this.page.getByRole('button', { name: /^(File|Menu)$/ });
+    const menu = this.page
+      .getByRole('button', { name: new RegExp(`^(${name}|Menu)$`) })
+      .filter({ visible: true });
     // A run hides the menus.
-    await stop.or(menu.filter({ visible: true })).waitFor();
+    await stop.or(menu).waitFor();
     if (await stop.isVisible()) await stop.click();
-    await menu.filter({ visible: true }).click();
+    await menu.click();
     await this.page.getByRole('menuitem', { name: item }).click();
   }
 
@@ -114,40 +145,41 @@ export class App {
 
   /** Starts a run at step 0. An earlier run is ended first. */
   async stepThrough(input: string): Promise<void> {
-    await this.simulate();
-    const reset = this.page.locator('#simulate-reset-btn');
-    if (await reset.isEnabled()) await reset.click();
-    await this.page.locator('#simulate-input').fill(input);
-    await this.page.locator('#simulate-start-btn').click();
+    await this.edit();
+    await this.page.getByRole('textbox', { name: 'Input' }).fill(input);
+    await this.page.getByRole('button', { name: 'Step through' }).click();
   }
 
   async nextStep(): Promise<void> {
-    await this.page.locator('#simulate-step-btn').click();
+    await this.page.getByRole('button', { name: 'Next step' }).click();
   }
 
   /** Steps to the last step, whatever it is. */
   async stepToEnd(): Promise<void> {
-    const next = this.page.locator('#simulate-step-btn');
+    const next = this.page.getByRole('button', { name: 'Next step' });
     while (await next.isEnabled()) await next.click();
   }
 
-  /** Runs without stepping and returns the window with the result. */
-  async runFast(input: string): Promise<Locator> {
-    await this.simulate();
-    const result = this.page.getByRole('dialog');
-    if (await result.isVisible()) {
-      await result.getByRole('button', { name: 'Close', exact: true }).click();
-    }
-    const reset = this.page.locator('#simulate-reset-btn');
-    if (await reset.isEnabled()) await reset.click();
-    await this.page.locator('#simulate-input').fill(input);
-    await this.page.getByRole('button', { name: 'Fast run trace' }).click();
-    return result;
+  /** Shows the result at once and returns the element that says it. */
+  async run(input: string): Promise<Locator> {
+    await this.edit();
+    await this.page.getByRole('textbox', { name: 'Input' }).fill(input);
+    await this.page.getByRole('button', { name: 'Run', exact: true }).click();
+    return this.result();
   }
 
   /** The element that says Accepted or Rejected. */
   result(): Locator {
-    return this.page.getByLabel('Editor panel').getByRole('status');
+    return this.page.getByRole('status', { name: 'Result' });
+  }
+
+  /** The configuration of the step on screen, as in the margin. */
+  configuration(): Locator {
+    return this.page.locator('[aria-current=step]').getByRole('button');
+  }
+
+  definition(): Locator {
+    return this.page.getByRole('complementary', { name: 'Definition' });
   }
 
   async drag(from: Locator, to: { x: number; y: number }): Promise<void> {
@@ -159,18 +191,12 @@ export class App {
     await this.page.mouse.up();
   }
 
-  private async simulate(): Promise<void> {
-    const start = this.page.getByRole('button', { name: 'Switch to Simulate' });
-    // The editor may still be opening, so wait for one of the two buttons.
-    await start.or(this.page.getByRole('button', { name: 'Switch to Edit' })).waitFor();
-    if (await start.isVisible()) await start.click();
-  }
-
-  private handle(name: string, type: 'source' | 'target'): Locator {
-    return this.canvas()
-      .locator('.react-flow__node')
-      .filter({ has: this.page.getByRole('img', { name: new RegExp(`^${name}: `) }) })
-      .locator(`.react-flow__handle.${type}`);
+  /** Ends a run if there is one. */
+  private async edit(): Promise<void> {
+    const stop = this.page.getByRole('button', { name: 'Stop and edit' });
+    // The editor may still be opening.
+    await stop.or(this.page.getByRole('button', { name: 'Step through' })).waitFor();
+    if (await stop.isVisible()) await stop.click();
   }
 }
 

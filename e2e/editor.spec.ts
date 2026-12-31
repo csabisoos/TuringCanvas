@@ -1,4 +1,5 @@
 import { App, box } from './app';
+import type { Locator } from '@playwright/test';
 import { expect, test } from './fixtures';
 
 test.beforeEach(async ({ page }) => {
@@ -36,8 +37,8 @@ test('Backspace in a label field only edits text', async ({ page }) => {
   await app.addState(500, 300);
   await app.connect('q0', 'q1', 'ab');
   await app.state('q0').click();
-  await app.transition('q0', 'q1').click();
-  const field = app.canvas().getByRole('textbox');
+  await app.transition('q0', 'q1').dblclick();
+  const field = app.labelField();
   await field.press('End');
   await field.press('Backspace');
   await field.press('Enter');
@@ -47,8 +48,8 @@ test('Backspace in a label field only edits text', async ({ page }) => {
 
 test('a note can be dragged', async ({ page }) => {
   const app = new App(page);
-  await page.getByRole('button', { name: 'Add Sticky Note Annotation' }).click();
-  const note = page.locator('.react-flow__node-annotationNode');
+  await app.addNote(300, 200, 'a note');
+  const note = app.notes();
   const before = await box(note);
   await app.drag(note, { x: before.x + 300, y: before.y + 200 });
   const after = await box(note);
@@ -64,9 +65,9 @@ test('loops and opposite transitions are readable', async ({ page }) => {
   await app.connect('q0', 'q1', '1');
   await app.connect('q1', 'q0', '1');
   const boxes = [
-    await box(app.transition('q0', 'q0')),
-    await box(app.transition('q0', 'q1')),
-    await box(app.transition('q1', 'q0')),
+    await box(app.transition('q0', 'q0').locator('tspan')),
+    await box(app.transition('q0', 'q1').locator('tspan')),
+    await box(app.transition('q1', 'q0').locator('tspan')),
     await box(app.state('q0')),
     await box(app.state('q1')),
   ];
@@ -87,29 +88,28 @@ test('the selected state and transition look different', async ({ page }) => {
   await app.addState(200, 300);
   await app.addState(500, 300);
   await app.connect('q0', 'q1', 'a');
-  const pane = app.canvas().locator('.react-flow__pane');
-  const circle = app.state('q0').locator('.rounded-full').first();
-  const outline = (): Promise<string> => circle.evaluate((el) => getComputedStyle(el).outlineStyle);
-  const line = app.canvas().locator('.react-flow__edge-path');
-  const stroke = (): Promise<string> => line.evaluate((el) => getComputedStyle(el).stroke);
-
-  await pane.click({ position: { x: 5, y: 5 } });
-  await expect.poll(outline).toBe('none');
-  const plain = await stroke();
+  const look = (part: Locator): Promise<string> =>
+    part.evaluate((el) =>
+      [...el.querySelectorAll('circle, path')].map((p) => getComputedStyle(p).stroke).join(),
+    );
+  const empty = { position: { x: 20, y: 500 } };
+  await app.canvas().click(empty);
+  const plain = [await look(app.state('q0')), await look(app.transition('q0', 'q1'))];
   await app.state('q0').click();
-  await expect.poll(outline).toBe('solid');
-  const from = await box(app.state('q0'));
-  await page.mouse.click(from.x + from.width + 40, from.y + from.height / 2);
-  await expect.poll(stroke).not.toBe(plain);
+  expect(await look(app.state('q0'))).not.toBe(plain[0]);
+  await app.transition('q0', 'q1').click();
+  expect(await look(app.transition('q0', 'q1'))).not.toBe(plain[1]);
+  await app.canvas().click(empty);
+  expect(await look(app.state('q0'))).toBe(plain[0]);
 });
 
 test('a note stays visible while the selection changes', async ({ page }) => {
   const app = new App(page);
   await app.addState(200, 300);
-  await page.getByRole('button', { name: 'Add Sticky Note Annotation' }).click();
-  const note = page.locator('.react-flow__node-annotationNode');
+  await app.addNote(300, 200, 'a note');
+  const note = app.notes();
   await expect(note).toBeVisible();
-  await note.evaluate((el) => {
+  await page.locator('.react-flow__node-note').evaluate((el) => {
     new MutationObserver(() => {
       if (getComputedStyle(el).visibility === 'hidden') el.dataset.blinked = 'yes';
     }).observe(el, { attributes: true, attributeFilter: ['style'] });
@@ -117,17 +117,17 @@ test('a note stays visible while the selection changes', async ({ page }) => {
   await app
     .canvas()
     .locator('.react-flow__pane')
-    .click({ position: { x: 5, y: 5 } });
+    .click({ position: { x: 20, y: 500 } });
   await app.state('q0').click();
   await expect(note).toBeVisible();
-  await expect(note).not.toHaveAttribute('data-blinked');
+  await expect(page.locator('.react-flow__node-note')).not.toHaveAttribute('data-blinked');
 });
 
 test('selecting text in a note does not move it', async ({ page }) => {
   const app = new App(page);
-  await page.getByRole('button', { name: 'Add Sticky Note Annotation' }).click();
-  const note = page.locator('.react-flow__node-annotationNode');
-  await note.locator('.cursor-text').click();
+  await app.addNote(300, 200, 'a note');
+  const note = app.notes();
+  await note.dblclick();
   const field = note.getByRole('textbox');
   await field.fill('some longer text');
   const before = await box(note);

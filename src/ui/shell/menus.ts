@@ -1,5 +1,6 @@
 import { useAutomataStore } from '../../store/useAutomataStore';
-import { isGraph } from '../../store/sessionStore';
+import { diagnose } from '../../core/model/diagnose';
+import { isGraph, useSessionStore } from '../../store/sessionStore';
 import type { TcDocument } from '../../types/document';
 import type { MenuItem } from '../components/Menu';
 import { openFromDisk, saveCopy, saveJff } from '../files';
@@ -68,29 +69,60 @@ export function fileMenus(
             },
           },
         ].map((item) => ({ ...item, disabled: isEmpty ? 'Draw a state first' : undefined }))
-      : doc.kind === 'grammar'
+      : doc.kind === 'mealy' || doc.kind === 'moore'
         ? [
             {
-              label: 'To a pushdown automaton',
-              disabled: doc.rules.length === 0 ? 'Write a rule first' : undefined,
+              label: doc.kind === 'mealy' ? 'To a Moore machine' : 'To a Mealy machine',
+              disabled: isEmpty ? 'Draw a state first' : undefined,
               onSelect: () => {
-                old.setCfgPdaModalOpen(true);
+                useSessionStore.setState({ dialog: 'transducer' });
               },
             },
           ]
-        : [];
-  const check: MenuItem[] =
-    doc.kind === 'fa'
-      ? [
-          {
-            label: 'Compare with another automaton',
-            disabled: isEmpty ? 'Draw a state first' : undefined,
-            onSelect: () => {
-              old.setCompareModalOpen(true);
-            },
+        : doc.kind === 'grammar'
+          ? [
+              {
+                label: 'To a pushdown automaton',
+                disabled: doc.rules.length === 0 ? 'Write a rule first' : undefined,
+                onSelect: () => {
+                  old.setCfgPdaModalOpen(true);
+                },
+              },
+            ]
+          : [];
+  const check: MenuItem[] = isGraph(doc)
+    ? [
+        {
+          label: 'Test many',
+          hint: 'Run a list of inputs',
+          disabled: isEmpty ? 'Draw a state first' : undefined,
+          onSelect: () => {
+            useSessionStore.setState({ dialog: 'tests' });
           },
-        ]
-      : [];
+        },
+      ]
+    : [];
+  if (doc.kind === 'fa') {
+    const codes = new Set(diagnose(doc).map((d) => d.code));
+    check.push(
+      {
+        label: 'Complete with a trap state',
+        disabled: codes.has('nondeterministic')
+          ? 'Only for a deterministic automaton'
+          : codes.has('incomplete')
+            ? undefined
+            : 'No transition is missing',
+        onSelect: old.completeDFAWithTrap,
+      },
+      {
+        label: 'Compare with another automaton',
+        disabled: isEmpty ? 'Draw a state first' : undefined,
+        onSelect: () => {
+          old.setCompareModalOpen(true);
+        },
+      },
+    );
+  }
 
   return [
     {

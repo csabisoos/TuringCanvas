@@ -306,12 +306,16 @@ Screenshots at 1440 and 820 px were looked at for the grammar, LL(1) and pumping
 
 - The test "agree with grammars turned into automata" ran out of its 5 s twice more, also without the browser tests beside it. Profiling showed pure computation (80 grammars with 31 words each in one case), 1.3 s alone and about 3 s in the full suite while other programs kept the computer busy. It is now four cases of 20 grammars with the same seeds and checks; each block must decide at least 10, which is stricter than 40 in all. The time limit is unchanged. The local check runs the unit tests before the browser tests.
 
-### Tasks 2 to 4: in progress, not reachable in the app yet
+### Tasks 2 to 7: done, switched over together
 
-- Done, with unit tests that failed first: `connect.ts` (drawing a transition), `definition.ts` (rows of the definition and the transition table), `setTapes`, and the editing state in `sessionStore.ts`.
-- Written, but **never run in a browser**: `Canvas`, `StateNode`, `TransitionEdge`, `NoteNode`, `Anchored`, `LabelPopover`, `StatePopover`, `shortcuts.ts`. They only pass the type check and lint. No screen uses them, so the app still shows the old editor. Expect defects.
+- Evidence: unit tests of `connect`, `definition`, `setTapes`, `movesAfter`, the session store, configuration texts and test lists failed first. The new browser specs `labels`, `definition`, `keyboard`, `run`, `test-many` and `layout` were written after the components; they found these defects, which are fixed: a new note needed two undos; Enter in the input field also pressed "Next step"; Space did not start playback while the canvas listened to it; the conversion between Mealy and Moore machines had no menu entry.
+- AC01, AC02, AC03, AC07 to AC10 and AC17 pass in the browser, AC18 for the homework flow. The layout tests run the homework at 1440 × 900, 1024 × 768, 768 × 1024 and, with taps, at 390 × 844.
+- Compared with the mockups on screenshots at 1440 and 820 px, also dark and in the presentation view. Fixed: the "…" of a long tape was cut off, tape titles were not counted in its width, a grey box behind "React Flow" in the dark theme.
+- Decision: no hidden route `?editor=new`. The new editor replaced the old one in one step, because every push goes live and two editors would have needed two page objects.
 - Decision: transitions are not edges of React Flow. They are drawn in one own `<svg>` in the viewport, because they then need no handles and come after the states in Tab order.
-- Next: `EditorScreen` behind the hidden route `#/file/<id>?editor=new`, a subclass of `App` in `e2e/app.ts` for the new editor, `e2e/labels.spec.ts`, then `ToolPalette`, `DefinitionPanel`, `TransitionTable`, `RunBar`, `EmptyCanvas`, `e2e/definition.spec.ts`, `e2e/keyboard.spec.ts`. Tasks 5 to 7 follow.
+- Decision: a tape shows as many cells as fit instead of always 15, and the number of tapes is a select from 1 to 5 instead of a number field.
+- Changed browser tests: `e2e/app.ts` drives the new editor, and older specs use its names. None was removed. "Clear all" does not exist any more, so its undo case became "delete several"; every case also checks Redo now. The comma test starts from the regular expression file, because the window in the old side bar is gone.
+- Removed: the files the plan names, `types/simulation.ts` and `types/batchTest.ts` with the simulation half of `useAutomataStore`. The tests of that half went with it; the engine, session store and browser tests cover the behaviour. Its editing actions stay until Milestone 10, Task 5.
 
 ### Review of Milestone 5: handled
 

@@ -268,12 +268,10 @@ describe('useAutomataStore', () => {
       expect(useDocumentStore.getState().doc?.kind).toBe('moore');
     });
 
-    it('ends a run and forgets removed selections when the drawing changes', () => {
+    it('forgets removed selections when the drawing changes', () => {
       openGraph('fa', [node('q0', { isInitial: true }), node('q1')]);
-      getState().startSimulation('');
       getState().setSelectedElements(['q0', 'q1'], []);
       getState().markAccepting('q0');
-      expect(getState().currentStepIndex).toBe(-1);
       getState().setSelectedElements(['q0', 'q1'], []);
       undo();
       expect(getState().selectedNodeIds).toEqual(['q0', 'q1']);

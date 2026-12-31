@@ -49,6 +49,8 @@ export interface Simulation {
   outcome(): Outcome | null;
   /** After 'limit': clears the outcome and raises the limit. */
   extend(extraSteps: number): void;
+  /** The transitions that lead from the step to the one after it. */
+  movesAfter(stepIndex: number): string[];
   /** The configuration that accepts, if there is one. */
   acceptedId(): number | null;
   /** What became of a branch as far as the simulation went. */

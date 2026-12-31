@@ -6,9 +6,12 @@ import { closeDocument, edit, editGraph, openDocument } from '../documentStore';
 import {
   continueRun,
   nextStep,
+  playOn,
   previousStep,
   showResult,
+  setPlaying,
   showStep,
+  startEditing,
   startRun,
   stopRun,
   useSessionStore,
@@ -108,6 +111,45 @@ describe('a run', () => {
     continueRun(10_000);
     expect(run().simulation.outcome()).toBe('limit');
     expect(run().shown).toBe(11_000);
+  });
+
+  it('plays step by step and pauses at the result', () => {
+    startRun('a');
+    setPlaying(true);
+    playOn();
+    expect(run()).toMatchObject({ shown: 1 });
+    expect(useSessionStore.getState().playing).toBe(false);
+    showStep(0);
+    setPlaying(true);
+    expect(useSessionStore.getState().playing).toBe(true);
+    nextStep();
+    expect(useSessionStore.getState().playing).toBe(false);
+  });
+
+  it('pauses at the step limit too', () => {
+    open(endless);
+    startRun('');
+    showStep(999);
+    setPlaying(true);
+    playOn();
+    expect(run().simulation.steps()[run().shown].outcome).toBe('limit');
+    expect(useSessionStore.getState().playing).toBe(false);
+  });
+
+  it('closes open fields and keeps the input and the selection', () => {
+    const [{ id }] = endsInA.states;
+    useSessionStore.setState({ input: 'a', selection: new Set([id]) });
+    startEditing(id, 'name');
+    startRun('a');
+    expect(useSessionStore.getState().editing).toBeNull();
+    useSessionStore.setState({ presenting: true });
+    stopRun();
+    const { input, selection, presenting } = useSessionStore.getState();
+    expect({ input, selection, presenting }).toEqual({
+      input: 'a',
+      selection: new Set([id]),
+      presenting: false,
+    });
   });
 
   it('does nothing without a run', () => {

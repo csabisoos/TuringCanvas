@@ -16,3 +16,20 @@ export function StateName({ name }: { name: string }): ReactElement {
     </span>
   );
 }
+
+/** A sentence or a set in which every word that names a state is set like one. */
+export function WithNames({
+  text,
+  names,
+}: {
+  text: string;
+  names: ReadonlySet<string>;
+}): ReactElement {
+  return (
+    <>
+      {text
+        .split(/([^\s(){},]+)/)
+        .map((word, i) => (names.has(word) ? <StateName key={i} name={word} /> : word))}
+    </>
+  );
+}

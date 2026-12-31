@@ -179,6 +179,11 @@ function simulate<N extends Node>(
       for (const entry of ahead) known.delete(entry.node.key);
       settle();
     },
+    movesAfter: (stepIndex) => {
+      const next = stepIndex + 1 < steps.length ? steps[stepIndex + 1].configurations : ahead;
+      const ids = next.map((c) => c.transitionId).filter((id) => id !== null);
+      return [...new Set(ids)];
+    },
     acceptedId: () => acceptedId,
     fate: (id) => {
       const { node } = entries[id];

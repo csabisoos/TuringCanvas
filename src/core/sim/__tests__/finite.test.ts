@@ -190,3 +190,15 @@ describe('the empty word', () => {
     expect(runToEnd(sim).outcome).toBe('accepted');
   });
 });
+
+describe('movesAfter', () => {
+  it('names the transitions of the next step, computed or not', () => {
+    const doc = machine('fa', '>q0 *q1', ['q0 q0 a', 'q0 q1 a']);
+    const both = doc.transitions.map((t) => t.id);
+    const simulation = createSimulation(doc, 'a');
+    expect(simulation.movesAfter(0).sort()).toEqual([...both].sort());
+    simulation.next();
+    expect(simulation.movesAfter(0).sort()).toEqual([...both].sort());
+    expect(simulation.movesAfter(1)).toEqual([]);
+  });
+});

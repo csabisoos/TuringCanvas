@@ -42,9 +42,8 @@ test('one undo keypress undoes one change', async ({ page }) => {
   const app = new App(page);
   await app.open();
   await app.newFile('Finite automaton');
-  const add = page.getByRole('button', { name: 'Add State', exact: true });
-  await add.click();
-  await add.click();
+  await app.addState(200, 300);
+  await app.addState(400, 300);
   await expect(app.state('q1')).toBeVisible();
   await page.keyboard.press('ControlOrMeta+z');
   await expect(app.state('q1')).toHaveCount(0);
@@ -185,7 +184,7 @@ test('the menus work with the keyboard alone', async ({ page }) => {
   await page.keyboard.press('Escape');
   for (const [menu, item] of [
     ['Convert', 'NFA to DFA'],
-    ['Check', 'Compare with another automaton'],
+    ['Check', 'Test many'],
     ['Help', 'Guide'],
   ]) {
     await page.keyboard.press('Tab');

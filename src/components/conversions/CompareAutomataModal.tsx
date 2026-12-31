@@ -13,14 +13,13 @@ import {
   completePowerset,
   SUBSET_LIMIT_MESSAGE,
 } from '../../core/powersetStepEngine';
+import { startRun } from '../../store/sessionStore';
 import type { DFAData } from '../../types/automata';
 import type { AutomataNode, AutomataEdge } from '../../types/ui';
 
 export const CompareAutomataModal: React.FC = (): React.ReactElement | null => {
   const isOpen = useAutomataStore((s) => s.isCompareModalOpen);
   const setOpen = useAutomataStore((s) => s.setCompareModalOpen);
-  const startSimulation = useAutomataStore((s) => s.startSimulation);
-  const setEditorMode = useAutomataStore((s) => s.setEditorMode);
   const nodes = useAutomataStore((s) => s.nodes);
   const edges = useAutomataStore((s) => s.edges);
 
@@ -139,8 +138,7 @@ export const CompareAutomataModal: React.FC = (): React.ReactElement | null => {
 
   const handleLoadCounterexample = (ce: string): void => {
     setOpen(false);
-    setEditorMode('simulate');
-    startSimulation(ce);
+    startRun(ce);
   };
 
   return (

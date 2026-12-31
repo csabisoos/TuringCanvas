@@ -10,7 +10,16 @@ export interface MenuItem {
   onSelect(): void;
 }
 
-export function Menu({ label, items }: { label: string; items: MenuItem[] }): ReactElement {
+export function Menu({
+  label,
+  items,
+  className = '',
+}: {
+  label: string;
+  items: MenuItem[];
+  /** Of the list, to open it at another side. */
+  className?: string;
+}): ReactElement {
   /** The item that gets the focus when the menu opens; null while it is closed. */
   const [start, setStart] = useState<number | null>(null);
   const root = useRef<HTMLDivElement>(null);
@@ -78,7 +87,7 @@ export function Menu({ label, items }: { label: string; items: MenuItem[] }): Re
         <div
           role="menu"
           aria-label={label}
-          className="absolute top-full right-0 z-40 mt-1 max-h-[calc(100dvh-72px)] w-72 max-w-[calc(100vw-16px)] overflow-y-auto rounded-md border border-line bg-paper py-1 shadow-float"
+          className={`absolute top-full right-0 z-40 mt-1 max-h-[calc(100dvh-72px)] w-72 max-w-[calc(100vw-16px)] overflow-y-auto rounded-md border border-line bg-paper py-1 shadow-float ${className}`}
         >
           {items.map((item) => (
             <button

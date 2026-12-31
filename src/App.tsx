@@ -1,13 +1,13 @@
 import { useEffect, useRef, type ReactElement } from 'react';
 import { useDocumentStore } from './store/documentStore';
-import { useAutomataStore } from './store/useAutomataStore';
-import { EditorView } from './components/views/EditorView';
+import { useSessionStore } from './store/sessionStore';
 import { GrammarEditorView } from './components/views/GrammarEditorView';
 import { HelpView } from './components/views/HelpView';
 import { PumpingGameView } from './components/views/PumpingGameView';
 import { RegexEditorView } from './components/views/RegexEditorView';
 import { SettingsView } from './components/views/SettingsView';
 import { NoticeArea } from './ui/components/Notice';
+import { EditorScreen } from './ui/editor/EditorScreen';
 import { ErrorBoundary } from './ui/ErrorBoundary';
 import { followAddress } from './ui/files';
 import { FileDrop } from './ui/FileDrop';
@@ -20,7 +20,8 @@ import { StartScreen } from './ui/start/StartScreen';
 function App(): ReactElement {
   const route = useRoute();
   const address = formatRoute(route);
-  const isRunning = useAutomataStore((s) => s.editorMode === 'simulate');
+  const isRunning = useSessionStore((s) => s.run !== null);
+  const isPresenting = useSessionStore((s) => s.presenting);
 
   useEffect(() => {
     followAddress();
@@ -42,7 +43,7 @@ function App(): ReactElement {
         : 'plain';
   return (
     <>
-      <Shell header={<Header key={address} mode={mode} />}>
+      <Shell header={isPresenting ? null : <Header key={address} mode={mode} />}>
         <ErrorBoundary resetKey={address}>
           <View route={route} />
         </ErrorBoundary>
@@ -90,7 +91,7 @@ function View({ route }: { route: Route }): ReactElement | null {
       if (kind === null) return null; // It opens, or the address changes.
       if (kind === 'grammar') return old(<GrammarEditorView />);
       if (kind === 'regex') return old(<RegexEditorView />);
-      return old(<EditorView />);
+      return <EditorScreen />;
   }
 }
 

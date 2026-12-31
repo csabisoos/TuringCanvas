@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactElement } from 'react';
 import { redo, undo, useDocumentStore, edit } from '../../store/documentStore';
-import { useAutomataStore } from '../../store/useAutomataStore';
+import { stopRun, useSessionStore } from '../../store/sessionStore';
 import { Button } from '../components/Button';
 import { Dialog } from '../components/Dialog';
 import { Field } from '../components/Field';
@@ -91,15 +91,20 @@ function FileControls({ isRunning }: { isRunning: boolean }): ReactElement | nul
       <SaveState />
       <span className="flex-1" />
       {isRunning ? (
-        <Button
-          variant="outline"
-          icon="close"
-          onClick={() => {
-            useAutomataStore.getState().setEditorMode('edit');
-          }}
-        >
-          Stop and edit
-        </Button>
+        <>
+          <Button
+            icon="fit"
+            title="Presentation view"
+            onClick={() => {
+              useSessionStore.setState({ presenting: true });
+            }}
+          >
+            <span className="max-[699px]:sr-only">Presentation view</span>
+          </Button>
+          <Button variant="outline" icon="close" onClick={stopRun}>
+            Stop and edit
+          </Button>
+        </>
       ) : (
         <>
           <Button icon="undo" label="Undo" disabled={!canUndo} onClick={undo} />

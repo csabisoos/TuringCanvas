@@ -30,11 +30,11 @@ export const NoteNode = memo(function NoteNode({
   );
 });
 
-/** Every opening of a note is one step for undo. */
+/** Every opening of a note is one step for undo; for a new one together with adding it. */
 let openings = 0;
 
 function NoteField({ id, text }: { id: string; text: string }): ReactElement {
-  const [merge] = useState(() => `note ${(++openings).toString()}`);
+  const [merge] = useState(() => (text === '' ? `note ${id}` : `text ${(++openings).toString()}`));
   return (
     <textarea
       autoFocus

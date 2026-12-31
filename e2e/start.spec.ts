@@ -87,7 +87,7 @@ test('every example opens', async ({ page }) => {
     await example.click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(title);
     await expect(
-      page.locator('.react-flow__node').first().or(page.getByRole('main').getByRole('textbox')),
+      page.locator('[data-state-id]').or(page.getByRole('main').getByRole('textbox')).first(),
     ).toBeVisible();
     await page.getByRole('link', { name: 'TuringCanvas' }).click();
   }

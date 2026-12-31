@@ -28,11 +28,13 @@ test('AC01 a student draws the DFA for multiples of 3 and runs it', async ({ pag
   await drawMultiplesOfThree(app);
   await run(app, '110');
   await expect(app.result()).toContainText('Accepted');
+  await expect(app.result()).toContainText('The input is read and q0 is an accepting state.');
   await run(app, '101');
   await expect(app.result()).toContainText('Rejected');
+  await expect(app.result()).toContainText('q2 is not an accepting state');
 });
 
-test('the drawing survives switching between simulate and edit', async ({ page }) => {
+test('the drawing survives a run', async ({ page }) => {
   const app = new App(page);
   await drawMultiplesOfThree(app);
   const labels = (): Promise<string[]> =>
@@ -42,9 +44,9 @@ test('the drawing survives switching between simulate and edit', async ({ page }
       .evaluateAll((all) => all.map((e) => e.getAttribute('aria-label') ?? '').sort());
   const before = await labels();
   expect(before).toHaveLength(6);
-  await page.getByRole('button', { name: 'Switch to Simulate' }).click();
-  await page.getByRole('button', { name: 'Switch to Edit' }).click();
+  await app.stepThrough('110');
+  await page.getByRole('button', { name: 'Stop and edit' }).click();
   expect(await labels()).toEqual(before);
   for (const name of ['q0', 'q1', 'q2']) await expect(app.state(name)).toBeVisible();
-  await expect(app.state('q0')).toHaveAccessibleName(/initial and accepting/);
+  await expect(app.state('q0')).toHaveAccessibleName('q0, initial, accepting');
 });

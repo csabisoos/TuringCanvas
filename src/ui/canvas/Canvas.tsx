@@ -24,9 +24,10 @@ import {
   type Viewport,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
-import { addNote, addState, moveItems } from '../../core/model/edit';
+import type { LayoutAlgorithm } from '../../core/layout/graphLayout';
+import { addNote, addState, arrange, moveItems } from '../../core/model/edit';
 import { drawingBounds, STATE_RADIUS, transitionLayout } from '../../core/model/notation';
-import { editGraph, useDocumentStore } from '../../store/documentStore';
+import { edit, editGraph, useDocumentStore } from '../../store/documentStore';
 import {
   isGraph,
   select,
@@ -38,6 +39,8 @@ import {
 import { useSettings } from '../../store/settingsStore';
 import type { GraphDocument, Point } from '../../types/document';
 import { Button } from '../components/Button';
+import { Menu, type MenuItem } from '../components/Menu';
+import { EmptyCanvas } from '../editor/EmptyCanvas';
 import { LabelPopover } from '../editor/LabelPopover';
 import { StatePopover } from '../editor/StatePopover';
 import { useEditorKeys } from '../shell/shortcuts';
@@ -56,6 +59,8 @@ export interface Marks {
   transitions: ReadonlyMap<string, TransitionMark>;
 }
 const NO_MARKS: Marks = { states: new Map(), transitions: new Map() };
+
+const NO_SELECTION: ReadonlySet<string> = new Set();
 
 const NODE_TYPES = { state: StateNode, note: NoteNode };
 const SIZE = 2 * STATE_RADIUS;
@@ -77,10 +82,11 @@ interface Props {
 export function Canvas(props: Props): ReactElement | null {
   const doc = useDocumentStore((s) => (isGraph(s.doc) ? s.doc : null));
   const openCount = useDocumentStore((s) => s.openCount);
+  const isPresenting = useSessionStore((s) => s.presenting);
   if (!doc) return null;
   return (
-    <ReactFlowProvider key={openCount}>
-      <Drawing doc={doc} {...props} />
+    <ReactFlowProvider key={`${openCount.toString()} ${isPresenting.toString()}`}>
+      <Drawing doc={doc} isPresenting={isPresenting} {...props} />
     </ReactFlowProvider>
   );
 }
@@ -88,12 +94,14 @@ export function Canvas(props: Props): ReactElement | null {
 function Drawing({
   doc,
   readOnly,
+  isPresenting,
   marks = NO_MARKS,
   children,
-}: Props & { doc: GraphDocument }): ReactElement {
+}: Props & { doc: GraphDocument; isPresenting: boolean }): ReactElement {
   const flow = useReactFlow();
   const tool = useSessionStore((s) => s.tool);
-  const selection = useSessionStore((s) => s.selection);
+  // A run marks states of its own.
+  const selection = useSessionStore((s) => (readOnly ? NO_SELECTION : s.selection));
   const showGrid = useSettings((s) => s.showGrid);
   const [isDragging, setIsDragging] = useState(false);
   const isConnecting = !readOnly && tool === 'transition';
@@ -128,13 +136,12 @@ function Drawing({
 
   /** Adds what the tool draws. */
   const place = useCallback((at: Point) => {
-    let id = '';
+    const { doc: current } = useDocumentStore.getState();
+    if (!isGraph(current)) return;
     const isNote = useSessionStore.getState().tool === 'note';
-    editGraph((d) => {
-      const added = isNote ? addNote(d, at) : addState(d, at);
-      id = added.id;
-      return added.doc;
-    });
+    const { doc: next, id } = isNote ? addNote(current, at) : addState(current, at);
+    // The text typed into a new note belongs to the same step for undo.
+    edit(() => next, { merge: isNote ? `note ${id}` : undefined });
     select([id]);
     if (!isNote) return;
     startEditing(id, 'note');
@@ -173,6 +180,7 @@ function Drawing({
         elementsSelectable={!readOnly && !isConnecting}
         disableKeyboardA11y
         deleteKeyCode={null}
+        panActivationKeyCode={null}
         nodeDragThreshold={3}
         paneClickDistance={4}
         nodeClickDistance={4}
@@ -206,16 +214,19 @@ function Drawing({
           else if (event.detail < 2) placeAtPointer(event);
         }}
         onViewportChange={(viewport) => {
-          viewports.set(doc.id, viewport);
+          if (!isPresenting) viewports.set(doc.id, viewport);
         }}
       >
-        <FirstView doc={doc} />
+        <FirstView id={doc.id} isPresenting={isPresenting} />
         {showGrid && (
           <Background variant={BackgroundVariant.Dots} gap={20} size={1.5} color="var(--edge)" />
         )}
         <Transitions doc={doc} nodes={nodes} marks={marks} readOnly={readOnly} />
         <PendingLine doc={doc} />
-        <ZoomBox doc={doc} />
+        {!isPresenting && <ZoomBox canArrange={!readOnly && doc.states.length > 1} />}
+        {!readOnly && doc.states.length + doc.notes.length === 0 && (
+          <EmptyCanvas addState={placeHere} />
+        )}
         {!readOnly && !isDragging && (
           <>
             <StatePopover doc={doc} />
@@ -316,7 +327,7 @@ function Transitions({
   marks: Marks;
   readOnly: boolean;
 }): ReactElement {
-  const selection = useSessionStore((s) => s.selection);
+  const selection = useSessionStore((s) => (readOnly ? NO_SELECTION : s.selection));
   const at = useMemo(() => new Map(nodes.map((node) => [node.id, node.position])), [nodes]);
   const idAt = (target: EventTarget): string | undefined =>
     target instanceof Element
@@ -476,10 +487,13 @@ function Target({ doc }: { doc: GraphDocument }): ReactElement {
 
 // ── The view ─────────────────────────────────────────────────────────────────
 
-function useFit(doc: GraphDocument): () => void {
+/** `most`: a small drawing is not made larger than this. */
+function useFit(most = 1): () => void {
   const { setViewport } = useReactFlow();
   const store = useStoreApi();
   return useCallback(() => {
+    const { doc } = useDocumentStore.getState();
+    if (!isGraph(doc)) return;
     const { width, height } = store.getState();
     const notes = doc.notes.map(({ x, y }) => ({ x, y, width: 224, height: 60 }));
     const parts = doc.states.length > 0 ? [drawingBounds(doc), ...notes] : notes;
@@ -492,22 +506,22 @@ function useFit(doc: GraphDocument): () => void {
     const right = Math.max(...parts.map((p) => p.x + p.width));
     const bottom = Math.max(...parts.map((p) => p.y + p.height));
     const bounds = { x, y, width: right - x, height: bottom - y };
-    void setViewport(getViewportForBounds(bounds, width, height, ZOOM.min, 1, PADDING));
-  }, [doc, setViewport, store]);
+    void setViewport(getViewportForBounds(bounds, width, height, ZOOM.min, most, PADDING));
+  }, [most, setViewport, store]);
 }
 
 /** The view of the last time, or the whole drawing at 100 % or less. */
-function FirstView({ doc }: { doc: GraphDocument }): null {
+function FirstView({ id, isPresenting }: { id: string; isPresenting: boolean }): null {
   const { setViewport, viewportInitialized } = useReactFlow();
-  const fit = useFit(doc);
+  const fit = useFit(isPresenting ? 1.7 : 1);
   const isDone = useRef(false);
   useEffect(() => {
     if (!viewportInitialized || isDone.current) return;
     isDone.current = true;
-    const last = viewports.get(doc.id);
+    const last = isPresenting ? undefined : viewports.get(id);
     if (last) void setViewport(last);
     else fit();
-  }, [doc.id, fit, setViewport, viewportInitialized]);
+  }, [id, isPresenting, fit, setViewport, viewportInitialized]);
   return null;
 }
 
@@ -531,12 +545,30 @@ function usePlaceHere(place: (at: Point) => void): () => void {
   }, [place, screenToFlowPosition, store]);
 }
 
-function ZoomBox({ doc }: { doc: GraphDocument }): ReactElement {
+function ZoomBox({ canArrange }: { canArrange: boolean }): ReactElement {
   const { zoomIn, zoomOut, zoomTo } = useReactFlow();
   const { zoom } = useViewport();
-  const fit = useFit(doc);
+  const fit = useFit();
+  const arrangeAs = (label: string, algorithm: LayoutAlgorithm): MenuItem => ({
+    label,
+    onSelect: () => {
+      editGraph((d) => arrange(d, algorithm));
+      fit();
+    },
+  });
   return (
-    <div className="absolute top-5 right-6 z-5 flex gap-0.5 rounded-md border border-line bg-paper p-1 max-[1099px]:top-auto max-[1099px]:right-4 max-[1099px]:bottom-4">
+    <div className="absolute top-5 right-6 z-5 flex gap-0.5 rounded-md border border-line bg-paper p-1 max-[1279px]:top-auto max-[1279px]:right-4 max-[1279px]:bottom-3">
+      {canArrange && (
+        <Menu
+          label="Arrange"
+          className="max-[1279px]:top-auto max-[1279px]:bottom-full max-[1279px]:mb-1"
+          items={[
+            arrangeAs('Circle', 'circular'),
+            arrangeAs('Layers', 'hierarchical'),
+            arrangeAs('Spring', 'force'),
+          ]}
+        />
+      )}
       <Button icon="minus" label="Zoom out" onClick={() => void zoomOut()} />
       <Button
         title="Zoom to 100%"

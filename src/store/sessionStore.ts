@@ -38,8 +38,12 @@ export interface SessionState {
   connecting: Connecting | null;
   /** A transition that waits for its first label; it is not in the document yet. */
   newTransition: { from: string; to: string } | null;
-  dialog: string | null;
+  dialog: 'tests' | 'examples' | 'tree' | 'transducer' | null;
   presenting: boolean;
+  /** The run goes on by itself. */
+  playing: boolean;
+  /** On narrow screens the margin is only shown when asked for. */
+  marginOpen: boolean;
   /** Input of the run bar. */
   input: string;
 }
@@ -53,6 +57,8 @@ const AT_REST = {
   newTransition: null,
   dialog: null,
   presenting: false,
+  playing: false,
+  marginOpen: false,
   input: '',
 } as const;
 
@@ -98,12 +104,19 @@ export function startRun(input: string): string | null {
     return doc;
   }
   const simulation = createSimulation(doc, input);
-  setState({ run: { simulation, shown: 0, selectedId: null, version: 0 } });
+  setState({
+    run: { simulation, shown: 0, selectedId: null, version: 0 },
+    editing: null,
+    newTransition: null,
+    connecting: null,
+    playing: false,
+  });
   return null;
 }
 
 /** Computes as far as needed; stays at the last step if there are not that many. */
 export function showStep(index: number): void {
+  setPlaying(false);
   const { run } = getState();
   if (!run) return;
   const { simulation } = run;
@@ -114,6 +127,17 @@ export function showStep(index: number): void {
   if (shown === run.shown && count === before) return;
   const version = count === before ? run.version : run.version + 1;
   setState({ run: { simulation, shown, selectedId: null, version } });
+}
+
+export function setPlaying(playing: boolean): void {
+  if (getState().playing !== playing) setState({ playing });
+}
+
+/** One step of a run that plays. It pauses when there is an outcome. */
+export function playOn(): void {
+  nextStep();
+  const { run } = getState();
+  setPlaying(run?.simulation.steps()[run.shown].outcome === null);
 }
 
 export function nextStep(): void {
@@ -137,7 +161,7 @@ export function continueRun(extraSteps: number): void {
 }
 
 export function stopRun(): void {
-  if (getState().run) setState({ run: null });
+  if (getState().run) setState({ run: null, playing: false, presenting: false });
 }
 
 export function selectConfiguration(id: number): void {

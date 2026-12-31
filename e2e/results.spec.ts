@@ -22,9 +22,7 @@ test('a Turing machine that never halts has no result yet', async ({ page }) => 
   await app.newFile('Turing machine');
   await app.addState(300, 300);
   await app.connect('q0', 'q0', '□; 1, R');
-  await app.stepThrough('');
-  await page.getByRole('button', { name: 'Fast run trace' }).click();
-  await expect(page.getByRole('dialog')).toContainText('No result yet');
+  await expect(await app.run('')).toContainText('No result yet');
 });
 
 const OPENDSA = 'tests/fixtures/jflap/opendsa';
@@ -50,12 +48,11 @@ test.describe('AC05 a JFLAP file gives the same results after saving it again', 
       await app.open();
       const check = async (): Promise<void> => {
         for (const word of accepted) {
-          await expect(await app.runFast(word), `"${word}"`).toContainText('Accepted');
+          await expect(await app.run(word), `"${word}"`).toContainText('Accepted');
         }
         for (const word of rejected) {
-          await expect(await app.runFast(word), `"${word}"`).toContainText('Rejected');
+          await expect(await app.run(word), `"${word}"`).toContainText('Rejected');
         }
-        await page.getByRole('dialog').getByRole('button', { name: 'Close', exact: true }).click();
       };
       await app.openFile(`${OPENDSA}/${name}.jff`);
       await check();
@@ -84,8 +81,8 @@ test('AC07 aⁿbⁿ accepts 200 letters', async ({ page }) => {
   await app.connect('q0', 'q1', 'b, a; ε');
   await app.connect('q1', 'q1', 'b, a; ε');
   await app.connect('q1', 'q2', 'ε, Z; Z');
-  await expect(await app.runFast('a'.repeat(100) + 'b'.repeat(100))).toContainText('Accepted');
-  await expect(await app.runFast('aab')).toContainText('Rejected');
+  await expect(await app.run('a'.repeat(100) + 'b'.repeat(100))).toContainText('Accepted');
+  await expect(await app.run('aab')).toContainText('Rejected');
 });
 
 test('AC08 a Turing machine adds one', async ({ page }) => {
@@ -93,11 +90,11 @@ test('AC08 a Turing machine adds one', async ({ page }) => {
   await app.open();
   await app.openFile(`${JSON_FILES}/increment.json`);
   await app.stepThrough('1011');
-  await expect(page.getByRole('group', { name: 'Tape 1: □□□1011□□□, head at 0' })).toBeVisible();
+  await expect(page.getByRole('img', { name: 'Tape 1: □□□1011□□□, head at 0' })).toBeVisible();
   await app.stepToEnd();
   await expect(app.result()).toContainText('The machine reached q2, an accepting state.');
-  await expect(page.getByRole('group', { name: /^Tape 1: □□□1100□+, head at 1$/ })).toBeVisible();
-  await expect(await app.runFast('111')).toContainText('Tape: 1000');
+  await expect(page.getByRole('img', { name: /^Tape 1: □□□1100□+, head at 1$/ })).toBeVisible();
+  await expect(await app.run('111')).toContainText('Tape: 1000');
 });
 
 test('AC08 a machine with two tapes copies its input', async ({ page }) => {
@@ -105,12 +102,12 @@ test('AC08 a machine with two tapes copies its input', async ({ page }) => {
   await app.open();
   await app.openFile(`${JSON_FILES}/copy-two-tapes.json`);
   await app.stepThrough('01');
-  await expect(page.getByRole('group', { name: /^Tape 2: □+, head at 0$/ })).toBeVisible();
+  await expect(page.getByRole('img', { name: /^Tape 2: □+, head at 0$/ })).toBeVisible();
   await app.stepToEnd();
   await expect(app.result()).toContainText('Accepted');
   for (const tape of ['1', '2']) {
     await expect(
-      page.getByRole('group', { name: new RegExp(`^Tape ${tape}: □+01□+, head at 2$`) }),
+      page.getByRole('img', { name: new RegExp(`^Tape ${tape}: □+01□+, head at 2$`) }),
     ).toBeVisible();
   }
 });
@@ -120,13 +117,13 @@ test('AC08 a machine that never stops has no result yet and can go on', async ({
   await app.open();
   await app.openFile(`${JSON_FILES}/never-stops.json`);
   await app.stepThrough('');
-  await page.getByLabel('Simulation step scrubber').press('End');
+  await page.getByRole('button', { name: 'Skip to result' }).click();
   await expect(app.result()).toContainText('No result yet');
   await expect(app.result()).toContainText('still running after 1,000 steps');
   await page.getByRole('button', { name: 'Run 10,000 more steps' }).click();
   await expect(app.result()).toContainText('still running after 11,000 steps');
   // The head is far to the right of what fits into the panel.
-  await expect(page.getByText('▲', { exact: true })).toBeInViewport({ ratio: 1 });
+  await expect(page.locator('[data-head]')).toBeInViewport({ ratio: 1 });
 });
 
 test.describe('AC09 step to the end and show the output', () => {
@@ -142,7 +139,7 @@ test.describe('AC09 step to the end and show the output', () => {
       await app.stepToEnd();
       await expect(app.result()).toContainText('Finished');
       await expect(app.result()).toContainText(`The output is ${output}.`);
-      const result = await app.runFast(`${input}2`);
+      const result = await app.run(`${input}2`);
       await expect(result).toContainText('No transition');
       await expect(result).toContainText(`The output so far is ${output}.`);
       await expect(result).not.toContainText('Rejected');
@@ -163,30 +160,27 @@ test.describe('AC10 many tests agree with single runs', () => {
       await app.openFile(file);
       const single: string[] = [];
       for (const word of words) {
-        const dialog = await app.runFast(word);
+        const dialog = await app.run(word);
         await expect(dialog).toContainText(/Accepted|Rejected|No result yet/);
         const text = await dialog.innerText();
         single.push(/Accepted|Rejected|No result yet/.exec(text)?.[0] ?? '');
       }
-      await page.getByRole('dialog').getByRole('button', { name: 'Close', exact: true }).click();
 
-      await page.getByRole('button', { name: 'Open multiple run batch test table' }).click();
-      await page
-        .getByRole('button', { name: /Import/ })
-        .first()
-        .click();
+      await page.getByRole('button', { name: 'Stop and edit' }).click();
+      await page.getByRole('button', { name: 'Test many' }).click();
+      const dialog = page.getByRole('dialog');
+      await dialog.getByRole('button', { name: 'Paste list' }).click();
       // Everything is expected to be accepted, so a rejected word differs.
-      await page.locator('textarea').fill(words.map((w) => `${w || 'ε'},accept`).join('\n'));
-      await page.getByRole('button', { name: 'Import', exact: true }).click();
-      await page.getByRole('button', { name: /Run All/ }).click();
-      const rows = page
-        .getByRole('row')
-        .filter({ has: page.getByRole('combobox') })
-        .filter({ hasNot: page.getByRole('button', { name: 'Add', exact: true }) });
+      await dialog
+        .getByLabel('Inputs to add')
+        .fill(words.map((w) => `${w || 'ε'}\taccept`).join('\n'));
+      await dialog.getByRole('button', { name: 'Add to the list' }).click();
+      await dialog.getByRole('button', { name: 'Run all' }).click();
+      const rows = dialog.getByRole('row').filter({ has: page.getByRole('combobox') });
       await expect(rows).toHaveCount(words.length);
-      const shown = { Accepted: 'Pass', Rejected: 'Fail', 'No result yet': 'No result yet' };
       for (const [i, outcome] of single.entries()) {
-        await expect(rows.nth(i)).toContainText(shown[outcome as keyof typeof shown]);
+        await expect(rows.nth(i)).toContainText(outcome);
+        await expect(rows.nth(i).getByText('Differs')).toHaveCount(outcome === 'Accepted' ? 0 : 1);
       }
     });
   }
@@ -199,11 +193,10 @@ test('a machine with very many branches stays usable', async ({ page }) => {
   await app.addState(200, 200);
   await app.connect('q0', 'q0', 'ε, ε; A | ε, ε; B');
   await app.stepThrough('a');
-  await page.getByLabel('Simulation step scrubber').press('End');
+  await page.getByRole('button', { name: 'Skip to result' }).click();
   await expect(app.result()).toContainText('No result yet');
-  const branches = page.getByLabel('Branch:');
-  await expect(branches.getByRole('option').last()).toHaveText('… and 16,284 more');
-  await expect(branches.getByRole('option')).toHaveCount(101);
+  await expect(page.getByText('Showing the first 200 of 16,384 branches')).toBeVisible();
+  await expect(page.getByRole('list', { name: 'Branches' }).getByRole('button')).toHaveCount(200);
 });
 
 test('the computation tree tells branches that join from dead ends', async ({ page }) => {
@@ -223,9 +216,9 @@ test('the computation tree tells branches that join from dead ends', async ({ pa
   await app.connect('q0', 'q2', 'a');
   await app.connect('q1', 'q3', 'b');
   await app.connect('q2', 'q3', 'b');
-  await page.getByRole('button', { name: 'Switch to Simulate' }).click();
-  await page.getByRole('button', { name: 'Open nondeterministic computation tree' }).click();
-  await expect(page.getByText('✓ Accept')).toBeVisible();
+  await expect(await app.run('ab')).toContainText('Accepted');
+  await page.getByRole('button', { name: 'Show tree' }).click();
+  await expect(page.getByText('✓ Accepts')).toBeVisible();
   await expect(page.getByText('Continues like another branch')).toBeVisible();
-  await expect(page.getByText('Dead end')).toHaveCount(0);
+  await expect(page.getByText('✗ Stuck')).toHaveCount(0);
 });
