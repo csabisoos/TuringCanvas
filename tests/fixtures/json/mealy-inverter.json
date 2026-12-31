@@ -1,0 +1,38 @@
+{
+  "format": "turingcanvas",
+  "version": 2,
+  "document": {
+    "id": "mealy-inverter",
+    "name": "mealy-inverter",
+    "states": [
+      {
+        "id": "s0",
+        "name": "q0",
+        "x": 250,
+        "y": 200,
+        "initial": true,
+        "accepting": false
+      }
+    ],
+    "transitions": [
+      {
+        "id": "t1",
+        "from": "s0",
+        "to": "s0",
+        "labels": [
+          {
+            "read": "0",
+            "write": "1"
+          },
+          {
+            "read": "1",
+            "write": "0"
+          }
+        ]
+      }
+    ],
+    "notes": [],
+    "tests": [],
+    "kind": "mealy"
+  }
+}

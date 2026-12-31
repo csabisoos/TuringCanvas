@@ -3,12 +3,10 @@ import { persist, createJSONStorage, type StateStorage } from 'zustand/middlewar
 import type { NodeChange, EdgeChange, Connection } from '@xyflow/react';
 import type { DocumentKind, GraphDocument, GraphKind, TcDocument } from '../types/document';
 import type { AutomataNode, AutomataEdge, CanvasAnnotation } from '../types/ui';
-import type { FastRunResult, RunOutcome } from '../types/simulation';
+import type { FastRunResult } from '../types/simulation';
+import type { Outcome } from '../core/sim/types';
+import { runBatch } from '../core/sim/engine';
 import type { TestCase } from '../types/batchTest';
-import type { PDASimulationStep } from '../types/pda';
-import type { TMStep } from '../types/tm';
-import type { TransducerStep } from '../types/transducers';
-import { runLegacy } from './legacyRun';
 import { completeDFA } from '../core/trapStateGenerator';
 import { exportToTikZ } from '../core/io/TikZExporter';
 import { generateAutomataSVG, exportSVGFile, exportPNGFile } from '../core/io/imageExporter';
@@ -31,6 +29,18 @@ import {
 } from '../core/model/edit';
 import { parseLabels } from '../core/model/labels';
 import { edit, editGraph, openDocument, saveNow, useDocumentStore } from './documentStore';
+import {
+  continueRun,
+  isGraph,
+  nextStep,
+  previousStep,
+  runnable,
+  showResult,
+  showStep,
+  startRun,
+  stopRun,
+  useSessionStore,
+} from './sessionStore';
 
 // ── Store types ───────────────────────────────────────────────────────────────
 
@@ -113,11 +123,7 @@ interface AutomataState {
   // ── Simulation state ──────────────────────────────────────────────────────
   /** The set of node ids currently highlighted as "active" in the simulation. */
   activeNodeIds: Set<string>;
-  /**
-   * Pre-computed traversal: one Set<string> per input symbol consumed.
-   * Index 0 is the initial ε-closure (before any symbol).
-   * Index 1..n map to symbols[0..n-1].
-   */
+  /** The states of each step; one transition per step, step 0 is the start. */
   simulationSteps: Set<string>[];
   /** Points into simulationSteps; -1 means "not started". */
   currentStepIndex: number;
@@ -126,15 +132,7 @@ interface AutomataState {
   /** Set to true/false after the last step is reached; null while in-progress. */
   simulationAccepted: boolean | null;
   /** The engine's verdict for the whole run, known from the start; null when nothing runs. */
-  simulationOutcome: RunOutcome | null;
-  /** Pushdown Automata simulation steps with stack contents; null for standard FA. */
-  pdaSteps: PDASimulationStep[] | null;
-  /** Index of the selected non-deterministic configuration branch in current PDA step. */
-  selectedPdaConfigIndex: number;
-  /** 1-Tape Turing Machine simulation steps with tape ribbon; null for other machines. */
-  tmSteps: TMStep[] | null;
-  /** Transducer (Mealy / Moore) simulation steps; null for standard FA. */
-  transducerSteps: TransducerStep[] | null;
+  simulationOutcome: Outcome | null;
   /** Result of instant fast simulation and trace modal; null when not run. */
   fastRunResult: FastRunResult | null;
   /** Test cases for multiple run batch testing. */
@@ -195,14 +193,11 @@ interface AutomataActions {
 
   // ── Simulation actions ────────────────────────────────────────────────────
   /**
-   * Builds an NFA from the current visual graph, computes the full step-by-step
-   * traversal for `input`, and initialises simulation state at step 0
-   * (the initial ε-closure, before any symbol is consumed).
-   *
-   * On success:  activeNodeIds = initial ε-closure, currentStepIndex = 0.
-   * On failure:  simulationError is populated, no other state changes.
+   * Runs the machine on `input` and shows step 0. If it cannot run, simulationError says why.
    */
   startSimulation: (input: string) => void;
+  /** After the step limit: 10,000 more steps. */
+  continueSimulation: () => void;
   /**
    * Advances the simulation by one step (one input symbol).
    * No-ops if we are already past the last step.
@@ -217,10 +212,6 @@ interface AutomataActions {
    * Jumps directly to any step index in the active simulation.
    */
   jumpToStep: (stepIndex: number) => void;
-  /**
-   * Sets the active configuration branch index for PDA simulation.
-   */
-  setSelectedPdaConfigIndex: (index: number) => void;
   /**
    * Runs an instant fast simulation on the input string and records the execution trace.
    */
@@ -301,8 +292,8 @@ type AutomataStore = AutomataState & AutomataActions;
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
-const isGraph = (doc: TcDocument | null): doc is GraphDocument =>
-  doc !== null && doc.kind !== 'grammar' && doc.kind !== 'regex';
+/** Without a result that belongs to another input or machine. */
+const untested = ({ id, input, expected }: TestCase): TestCase => ({ id, input, expected });
 
 /** Puts states and transitions of the old shape into a finite automaton. */
 function withGraph<D extends GraphDocument>(
@@ -343,12 +334,8 @@ const SIMULATION_RESET = {
   currentStepIndex: -1,
   simulationError: null,
   simulationAccepted: null,
-  simulationOutcome: null as RunOutcome | null,
+  simulationOutcome: null as Outcome | null,
   fastRunResult: null as FastRunResult | null,
-  pdaSteps: null as PDASimulationStep[] | null,
-  selectedPdaConfigIndex: 0,
-  tmSteps: null as TMStep[] | null,
-  transducerSteps: null as TransducerStep[] | null,
 } as const;
 
 const INITIAL_STATE: AutomataState = {
@@ -511,70 +498,52 @@ export const useAutomataStore = create<AutomataStore>()(
       // ── Simulation actions ──────────────────────────────────────────────────
 
       startSimulation: (input): void => {
-        const { nodes, edges, machineType } = get();
-        const run = runLegacy(machineType, nodes, edges, input);
-        set({
-          ...SIMULATION_RESET,
-          simulationError: run.message,
-          simulationOutcome: run.outcome,
-          simulationSteps: run.steps,
-          pdaSteps: run.pdaSteps,
-          tmSteps: run.tmSteps,
-          transducerSteps: run.transducerSteps,
-        });
-        get().jumpToStep(0);
+        const problem = startRun(input);
+        set({ simulationError: problem });
+        // The old interface shows the number of steps, so all of them are computed.
+        showResult();
+        showStep(0);
       },
 
-      stepForward: (): void => {
-        const { currentStepIndex, jumpToStep } = get();
-        if (currentStepIndex >= 0) jumpToStep(currentStepIndex + 1);
+      continueSimulation: (): void => {
+        continueRun(10_000);
       },
 
-      stepBack: (): void => {
-        const { currentStepIndex, jumpToStep } = get();
-        if (currentStepIndex > 0) jumpToStep(currentStepIndex - 1);
-      },
-
-      jumpToStep: (stepIndex: number): void => {
-        const { simulationSteps, simulationOutcome } = get();
-        if (stepIndex < 0 || stepIndex >= simulationSteps.length) return;
-        const finished = stepIndex === simulationSteps.length - 1 && simulationOutcome !== 'limit';
-        set({
-          currentStepIndex: stepIndex,
-          activeNodeIds: new Set(simulationSteps[stepIndex]),
-          simulationAccepted: finished ? simulationOutcome === 'accepted' : null,
-          selectedPdaConfigIndex: 0,
-        });
-      },
-
-      setSelectedPdaConfigIndex: (index: number): void => {
-        set({ selectedPdaConfigIndex: index });
-      },
+      stepForward: nextStep,
+      stepBack: previousStep,
+      jumpToStep: showStep,
 
       resetSimulation: (): void => {
+        stopRun();
         set(SIMULATION_RESET);
       },
 
       runFastSimulation: (input: string): void => {
-        const { nodes, edges, machineType } = get();
-        const run = runLegacy(machineType, nodes, edges, input);
-        if (run.outcome === 'error') {
-          set({ fastRunResult: null, simulationError: run.message });
+        const doc = runnable();
+        if (typeof doc === 'string') {
+          set({ fastRunResult: null, simulationError: doc });
           return;
         }
-        const labels = new Map(nodes.map((n) => [n.id, n.label]));
+        const { path, steps, ...result } = runBatch(doc, [input])[0];
+        const names = new Map(doc.states.map((s) => [s.id, s.name]));
+        const letters = Array.from(input);
+        const consumed = (index: number): string | null => {
+          if (index === 0) return null;
+          const { tapes, position } = path[index - 1];
+          return tapes
+            ? tapes.map((t) => t.cells.find((c) => c.index === t.head)?.symbol).join(', ')
+            : letters.slice(position, path[index].position).join('') || 'ε';
+        };
         set({
           fastRunResult: {
+            ...result,
             input,
-            accepted: run.outcome === 'accepted',
-            outcome: run.outcome,
-            trace: run.steps.map((step, index) => ({
+            totalSteps: steps,
+            trace: path.map(({ stateId }, index) => ({
               stepIndex: index,
-              symbolConsumed: run.consumed[index],
-              activeStateIds: [...step],
-              activeStateLabels: [...step].map((id) => labels.get(id) ?? ''),
+              symbolConsumed: consumed(index),
+              state: names.get(stateId) ?? '',
             })),
-            totalSteps: run.steps.length,
           },
           simulationError: null,
         });
@@ -599,7 +568,9 @@ export const useAutomataStore = create<AutomataStore>()(
 
       updateTestCase: (id: string, updates: Partial<TestCase>): void => {
         set((state) => ({
-          testCases: state.testCases.map((tc) => (tc.id === id ? { ...tc, ...updates } : tc)),
+          testCases: state.testCases.map((tc) =>
+            tc.id === id ? { ...untested(tc), ...updates } : tc,
+          ),
         }));
       },
 
@@ -608,24 +579,30 @@ export const useAutomataStore = create<AutomataStore>()(
       },
 
       runAllTestCases: (): void => {
-        const { nodes, edges, machineType, testCases } = get();
-        const actualOf = {
-          accepted: 'accept',
-          rejected: 'reject',
-          limit: 'limit',
-          error: 'error',
-        } as const;
-        set({
-          testCases: testCases.map((tc) => {
-            const { outcome, message } = runLegacy(machineType, nodes, edges, tc.input);
-            const actual = actualOf[outcome];
-            const hasVerdict = outcome === 'accepted' || outcome === 'rejected';
-            return {
+        const doc = runnable();
+        const { testCases } = get();
+        if (typeof doc === 'string') {
+          set({
+            testCases: testCases.map((tc) => ({
               ...tc,
-              actual,
-              passed: hasVerdict && (tc.expected === undefined || tc.expected === actual),
-              errorMessage: message ?? undefined,
-            };
+              actual: 'error',
+              passed: false,
+              errorMessage: doc,
+            })),
+          });
+          return;
+        }
+        const results = runBatch(
+          doc,
+          testCases.map((tc) => tc.input),
+        );
+        const actualOf = { accepted: 'accept', rejected: 'reject', limit: 'limit' } as const;
+        set({
+          testCases: testCases.map((tc, i) => {
+            const actual = actualOf[results[i].outcome];
+            const passed =
+              actual !== 'limit' && (tc.expected === undefined || tc.expected === actual);
+            return { ...tc, actual, passed, errorMessage: undefined };
           }),
         });
       },
@@ -831,10 +808,34 @@ useDocumentStore.subscribe(({ doc, openCount }, before) => {
         ? {}
         : {
             ...SIMULATION_RESET,
-            testCases: state.testCases.map(({ id, input, expected }) => ({ id, input, expected })),
+            testCases: state.testCases.map(untested),
           }),
       selectedNodeIds: state.selectedNodeIds.filter((id) => kept.has(id)),
       selectedEdgeIds: state.selectedEdgeIds.filter((id) => kept.has(id)),
     };
+  });
+});
+
+/** The old interface reads the run from these fields. */
+useSessionStore.subscribe(({ run }, before) => {
+  if (run === before.run) return;
+  if (!run) {
+    // The result of a fast run and an error message are no part of the run.
+    const { fastRunResult, simulationError } = useAutomataStore.getState();
+    useAutomataStore.setState({ ...SIMULATION_RESET, fastRunResult, simulationError });
+    return;
+  }
+  const { simulation, shown, version } = run;
+  const isSame = simulation === before.run?.simulation && version === before.run.version;
+  const simulationSteps = isSame
+    ? useAutomataStore.getState().simulationSteps
+    : simulation.steps().map((step) => new Set(step.configurations.map((c) => c.stateId)));
+  const { outcome } = simulation.steps()[shown];
+  useAutomataStore.setState({
+    simulationSteps,
+    currentStepIndex: shown,
+    activeNodeIds: simulationSteps[shown],
+    simulationOutcome: simulation.outcome(),
+    simulationAccepted: outcome === null || outcome === 'limit' ? null : outcome === 'accepted',
   });
 });

@@ -48,7 +48,7 @@ export function BatchTestModal(): ReactElement | null {
       const line = rawLine.trim();
       if (!line) continue;
       const parts = line.split(',');
-      const input = (parts[0] ?? '').trim();
+      const input = (parts[0] ?? '').trim().replace(/^ε$/, '');
       const expectedRaw = (parts[1] ?? '').trim().toLowerCase();
       const expected =
         expectedRaw === 'accept' ? 'accept' : expectedRaw === 'reject' ? 'reject' : undefined;

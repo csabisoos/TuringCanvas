@@ -1,0 +1,50 @@
+{
+  "format": "turingcanvas",
+  "version": 2,
+  "document": {
+    "id": "never-stops",
+    "name": "never-stops",
+    "states": [
+      {
+        "id": "s0",
+        "name": "q0",
+        "x": 160,
+        "y": 250,
+        "initial": true,
+        "accepting": false
+      },
+      {
+        "id": "s1",
+        "name": "q1",
+        "x": 440,
+        "y": 250,
+        "initial": false,
+        "accepting": true
+      }
+    ],
+    "transitions": [
+      {
+        "id": "t2",
+        "from": "s0",
+        "to": "s0",
+        "labels": [
+          {
+            "read": [
+              "□"
+            ],
+            "write": [
+              "1"
+            ],
+            "move": [
+              "R"
+            ]
+          }
+        ]
+      }
+    ],
+    "notes": [],
+    "tests": [],
+    "kind": "tm",
+    "tapes": 1
+  }
+}

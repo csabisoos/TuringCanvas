@@ -1,0 +1,88 @@
+{
+  "format": "turingcanvas",
+  "version": 2,
+  "document": {
+    "id": "copy-two-tapes",
+    "name": "copy-two-tapes",
+    "states": [
+      {
+        "id": "s0",
+        "name": "q0",
+        "x": 160,
+        "y": 250,
+        "initial": true,
+        "accepting": false
+      },
+      {
+        "id": "s1",
+        "name": "q1",
+        "x": 440,
+        "y": 250,
+        "initial": false,
+        "accepting": true
+      }
+    ],
+    "transitions": [
+      {
+        "id": "t2",
+        "from": "s0",
+        "to": "s0",
+        "labels": [
+          {
+            "read": [
+              "0",
+              "□"
+            ],
+            "write": [
+              "0",
+              "0"
+            ],
+            "move": [
+              "R",
+              "R"
+            ]
+          },
+          {
+            "read": [
+              "1",
+              "□"
+            ],
+            "write": [
+              "1",
+              "1"
+            ],
+            "move": [
+              "R",
+              "R"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "t3",
+        "from": "s0",
+        "to": "s1",
+        "labels": [
+          {
+            "read": [
+              "□",
+              "□"
+            ],
+            "write": [
+              "□",
+              "□"
+            ],
+            "move": [
+              "S",
+              "S"
+            ]
+          }
+        ]
+      }
+    ],
+    "notes": [],
+    "tests": [],
+    "kind": "tm",
+    "tapes": 2
+  }
+}

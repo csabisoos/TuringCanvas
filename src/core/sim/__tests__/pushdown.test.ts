@@ -49,6 +49,16 @@ describe('pushdown automata', () => {
     expect(outcomes(loop, ['a'.repeat(101), 'a'.repeat(1000)])).toEqual(['accepted', 'accepted']);
   });
 
+  it('follow a long chain of ε-moves to its end', () => {
+    const names = Array.from({ length: 131 }, (_, i) => `q${i.toString()}`);
+    const states = names.map((n, i) => (i === 0 ? `>${n}` : i === 130 ? `*${n}` : n)).join(' ');
+    const doc = pda(
+      states,
+      names.slice(1).map((n, i) => `${names[i]} ${n} ε, ε; ε`),
+    );
+    expect(outcomes(doc, ['', 'a'])).toEqual(['accepted', 'rejected']);
+  });
+
   it('show the stack with its top first', () => {
     const sim = createSimulation(anbn, 'aab');
     const stacks = [sim.steps()[0], sim.next(), sim.next(), sim.next()];

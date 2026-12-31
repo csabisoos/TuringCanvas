@@ -110,6 +110,27 @@ export class App {
     await this.page.locator('#simulate-step-btn').click();
   }
 
+  /** Steps to the last step, whatever it is. */
+  async stepToEnd(): Promise<void> {
+    const next = this.page.locator('#simulate-step-btn');
+    while (await next.isEnabled()) await next.click();
+  }
+
+  /** Runs without stepping and returns the window with the result. */
+  async runFast(input: string): Promise<Locator> {
+    const start = this.page.getByRole('button', { name: 'Switch to Simulate' });
+    if (await start.isVisible()) await start.click();
+    const result = this.page.getByRole('dialog');
+    if (await result.isVisible()) {
+      await result.getByRole('button', { name: 'Close', exact: true }).click();
+    }
+    const reset = this.page.locator('#simulate-reset-btn');
+    if (await reset.isEnabled()) await reset.click();
+    await this.page.locator('#simulate-input').fill(input);
+    await this.page.getByRole('button', { name: 'Fast run trace' }).click();
+    return result;
+  }
+
   /** The element that says Accepted or Rejected. */
   result(): Locator {
     return this.page.getByLabel('Editor panel').getByRole('status');

@@ -223,3 +223,14 @@ Screenshots at 1440 and 820 px were looked at for the grammar, LL(1) and pumping
 - Evidence: the test file failed first (module missing); 25 cases cover every code and all five kinds.
 - Decision: pushdown automata and Turing machines are "Deterministic: never more than one possible move". "One move for each symbol" would be wrong for them, as they may have none.
 - Decision: missing transitions are listed for deterministic automata only, and the plan's code `no-accepting` got the sentence "No state is accepting, so no input is accepted".
+
+### Task 6: Old interface on the new engine, old engines removed: done
+
+- Evidence: the store, tree and browser tests failed first. AC05 (nine OpenDSA files, each also saved as `.jff` and opened again), AC07, AC08, AC09 and AC10 pass in the browser. Screenshots at both widths showed two defects, now fixed: the tape's head was outside the visible part, and the branch list stuck out of its panel.
+- AC07 is still open in one point: the acceptance of a pushdown automaton can be stored and is respected, but there is no control for it until Milestone 6, Task 4.
+- Corrected expectation: a Turing machine that runs along an empty tape (`□; □, R`) used to have "no result yet". The spec rejects a machine that only repeats configurations, so that browser test now uses a machine that writes.
+- Corrected expectation: a transducer without a transition for the next letter is "No transition" with its output so far, not an error.
+- Decision: a step is now one transition, ε-moves included, as the spec says. The fast run lists the branch that decided the result instead of sets of states.
+- Decision: the old interface computes all steps at the start because it shows their number. The new one in Milestone 6 can compute them one at a time.
+- Removed with the old engines: `src/types/tm.ts`, `multiTapeTM.ts` and `computationTree.ts`, which nothing used any more. The cases of the six deleted test files live in `src/core/sim/__tests__` and `src/store/__tests__`.
+- Batch window: another input or expectation clears the old result of its row, and `ε` in an imported list is the empty word.

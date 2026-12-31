@@ -1,47 +1,52 @@
 import { useState, useMemo, type ReactElement } from 'react';
 import { useAutomataStore } from '../../store/useAutomataStore';
-import { buildComputationTree } from '../../core/computationTreeBuilder';
-import type { TreeNode } from '../../types/computationTree';
+import { createSimulation, runToEnd } from '../../core/sim/engine';
+import { computationTree, type TreeNode } from '../../core/sim/tree';
+import type { Simulation } from '../../core/sim/types';
+import { useDocumentStore } from '../../store/documentStore';
+import { runnable } from '../../store/sessionStore';
 
 interface TreeCardProps {
   node: TreeNode;
+  sim: Simulation;
+  nameOf: (stateId: string) => string;
   onSelectNode: (stateId: string) => void;
 }
 
-function TreeCard({ node, onSelectNode }: TreeCardProps): ReactElement {
+function TreeCard({ node, sim, nameOf, onSelectNode }: TreeCardProps): ReactElement {
   const [collapsed, setCollapsed] = useState(false);
+  const { id, stateId, position, tapes } = node.configuration;
+  const rest = Array.from(sim.input).slice(position).join('');
 
+  const isLast = sim.steps()[sim.steps().length - 1].configurations.some((c) => c.id === id);
+  const status =
+    id === sim.acceptedId()
+      ? 'accept'
+      : node.children.length === 0 && (!isLast || sim.outcome() === 'rejected')
+        ? 'reject'
+        : 'active';
   const statusBg =
-    node.status === 'accept'
+    status === 'accept'
       ? 'border-emerald-600 bg-emerald-950/60 text-emerald-200'
-      : node.status === 'reject'
+      : status === 'reject'
         ? 'border-rose-700 bg-rose-950/40 text-rose-300'
         : 'border-amber-600 bg-amber-950/40 text-amber-200';
-
-  const statusBadge =
-    node.status === 'accept' ? '✓ Accept' : node.status === 'reject' ? '✕ Dead End' : '⋯ Active';
+  const statusBadge = status === 'accept' ? '✓ Accept' : status === 'reject' ? '✕ Dead end' : '';
 
   return (
     <div className="flex flex-col items-center">
       {/* Node Card */}
       <div
         onClick={() => {
-          onSelectNode(node.stateId);
+          onSelectNode(stateId);
         }}
         className={`flex items-center gap-2 px-3 py-1.5 rounded-lg border shadow-sm cursor-pointer hover:brightness-125 transition-all text-xs ${statusBg}`}
       >
-        {node.consumedSymbol !== undefined && (
-          <span className="px-1.5 py-0.5 rounded bg-black/40 font-mono text-[10px] text-gray-300 border border-gray-700">
-            {node.consumedSymbol}
-          </span>
+        <span className="font-bold text-white">{nameOf(stateId)}</span>
+        {!tapes && <span className="font-mono text-gray-400 text-[11px]">[{rest || 'ε'}]</span>}
+        {statusBadge && (
+          <span className="text-[10px] font-semibold px-1 rounded bg-black/30">{statusBadge}</span>
         )}
-        <span className="font-bold text-white">{node.stateLabel}</span>
-        <span className="font-mono text-gray-400 text-[11px]">
-          [{node.remainingInput !== '' ? node.remainingInput : 'ε'}]
-        </span>
-        <span className="text-[10px] uppercase font-semibold px-1 rounded bg-black/30">
-          {statusBadge}
-        </span>
         {node.children.length > 0 && (
           <button
             onClick={(e) => {
@@ -61,7 +66,13 @@ function TreeCard({ node, onSelectNode }: TreeCardProps): ReactElement {
           <div className="w-px h-3 bg-gray-700" />
           <div className="flex gap-4 pt-1 border-t border-gray-800">
             {node.children.map((child) => (
-              <TreeCard key={child.id} node={child} onSelectNode={onSelectNode} />
+              <TreeCard
+                key={child.configuration.id}
+                node={child}
+                sim={sim}
+                nameOf={nameOf}
+                onSelectNode={onSelectNode}
+              />
             ))}
           </div>
         </div>
@@ -73,34 +84,23 @@ function TreeCard({ node, onSelectNode }: TreeCardProps): ReactElement {
 export function ComputationTreeDrawer(): ReactElement | null {
   const isTreeModalOpen = useAutomataStore((s) => s.isTreeModalOpen);
   const setTreeModalOpen = useAutomataStore((s) => s.setTreeModalOpen);
-  const nodes = useAutomataStore((s) => s.nodes);
-  const edges = useAutomataStore((s) => s.edges);
+  const doc = useDocumentStore((s) => s.doc);
   const setActiveNodeIds = useAutomataStore((s) => s.setActiveNodeIds);
 
   const [inputStr, setInputStr] = useState('ab');
 
-  const tree = useMemo(() => {
-    return buildComputationTree(nodes, edges, inputStr);
-  }, [nodes, edges, inputStr]);
-
-  // Statistics
-  const stats = useMemo(() => {
-    let acceptCount = 0;
-    let rejectCount = 0;
-    let totalNodes = 0;
-
-    function count(n: TreeNode): void {
-      totalNodes++;
-      if (n.status === 'accept') acceptCount++;
-      if (n.status === 'reject') rejectCount++;
-      for (const child of n.children) {
-        count(child);
-      }
-    }
-
-    if (tree) count(tree);
-    return { acceptCount, rejectCount, totalNodes };
-  }, [tree]);
+  const result = useMemo(() => {
+    if (!isTreeModalOpen || !doc) return null;
+    const machine = runnable();
+    if (typeof machine === 'string') return machine;
+    // shortcut: 200 configurations are drawn, until Milestone 6 has a tree that can be moved
+    const sim = createSimulation(machine, inputStr, { maxConfigurations: 5000 });
+    const { reason } = runToEnd(sim);
+    return { sim, reason, ...computationTree(sim.steps(), 200) };
+  }, [isTreeModalOpen, doc, inputStr]);
+  const names = new Map(
+    doc && 'states' in doc ? doc.states.map((s) => [s.id, s.name] as const) : [],
+  );
 
   if (!isTreeModalOpen) return null;
 
@@ -142,40 +142,25 @@ export function ComputationTreeDrawer(): ReactElement | null {
           </div>
         </div>
 
-        {/* Metrics Banner */}
-        <div className="px-6 py-2 bg-gray-950/80 border-b border-gray-800 flex items-center gap-6 text-xs font-mono">
-          <div className="flex items-center gap-1.5">
-            <span className="w-2 h-2 rounded-full bg-emerald-400" />
-            <span className="text-gray-400">Accepting Configurations:</span>
-            <span className="font-bold text-emerald-400">{stats.acceptCount}</span>
-          </div>
-          <div className="flex items-center gap-1.5">
-            <span className="w-2 h-2 rounded-full bg-rose-400" />
-            <span className="text-gray-400">Dead Ends:</span>
-            <span className="font-bold text-rose-400">{stats.rejectCount}</span>
-          </div>
-          <div className="flex items-center gap-1.5">
-            <span className="text-gray-400">Total Tree Nodes:</span>
-            <span className="font-bold text-indigo-400">{stats.totalNodes}</span>
-          </div>
-          <span className="text-[11px] text-gray-500 font-sans ml-auto">
-            Click any node to highlight on canvas
-          </span>
-        </div>
+        <p className="px-6 py-2 bg-gray-950/80 border-b border-gray-800 text-xs text-gray-200">
+          {typeof result === 'string' ? result : result?.reason}
+          {result !== null &&
+            typeof result !== 'string' &&
+            result.total > 200 &&
+            ` Showing the first 200 of ${result.total.toLocaleString('en-US')} configurations.`}
+        </p>
 
         {/* Tree Render Canvas */}
         <div className="flex-1 overflow-auto p-8 bg-gray-950 flex justify-center items-start">
-          {tree ? (
+          {result !== null && typeof result !== 'string' && (
             <TreeCard
-              node={tree}
+              node={result.root}
+              sim={result.sim}
+              nameOf={(id) => names.get(id) ?? ''}
               onSelectNode={(stateId) => {
                 setActiveNodeIds([stateId]);
               }}
             />
-          ) : (
-            <div className="text-center text-gray-500 py-16">
-              No initial state defined on the canvas. Design an automaton with a start state first.
-            </div>
           )}
         </div>
       </div>

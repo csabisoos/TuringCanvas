@@ -1,0 +1,134 @@
+{
+  "format": "turingcanvas",
+  "version": 2,
+  "document": {
+    "id": "increment",
+    "name": "increment",
+    "states": [
+      {
+        "id": "s0",
+        "name": "q0",
+        "x": 160,
+        "y": 250,
+        "initial": true,
+        "accepting": false
+      },
+      {
+        "id": "s1",
+        "name": "q1",
+        "x": 370,
+        "y": 129,
+        "initial": false,
+        "accepting": false
+      },
+      {
+        "id": "s2",
+        "name": "q2",
+        "x": 370,
+        "y": 371,
+        "initial": false,
+        "accepting": true
+      }
+    ],
+    "transitions": [
+      {
+        "id": "t3",
+        "from": "s0",
+        "to": "s0",
+        "labels": [
+          {
+            "read": [
+              "0"
+            ],
+            "write": [
+              "0"
+            ],
+            "move": [
+              "R"
+            ]
+          },
+          {
+            "read": [
+              "1"
+            ],
+            "write": [
+              "1"
+            ],
+            "move": [
+              "R"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "t4",
+        "from": "s0",
+        "to": "s1",
+        "labels": [
+          {
+            "read": [
+              "□"
+            ],
+            "write": [
+              "□"
+            ],
+            "move": [
+              "L"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "t5",
+        "from": "s1",
+        "to": "s1",
+        "labels": [
+          {
+            "read": [
+              "1"
+            ],
+            "write": [
+              "0"
+            ],
+            "move": [
+              "L"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "t6",
+        "from": "s1",
+        "to": "s2",
+        "labels": [
+          {
+            "read": [
+              "0"
+            ],
+            "write": [
+              "1"
+            ],
+            "move": [
+              "S"
+            ]
+          },
+          {
+            "read": [
+              "□"
+            ],
+            "write": [
+              "1"
+            ],
+            "move": [
+              "S"
+            ]
+          }
+        ]
+      }
+    ],
+    "notes": [],
+    "tests": [],
+    "kind": "tm",
+    "tapes": 1
+  }
+}

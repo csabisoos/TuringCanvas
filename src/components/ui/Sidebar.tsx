@@ -1,6 +1,7 @@
 import { useState, useEffect, type ReactElement } from 'react';
 import { addState } from '../../core/model/edit';
 import { editGraph } from '../../store/documentStore';
+import { useShownStep } from '../../store/sessionStore';
 import { useAutomataStore } from '../../store/useAutomataStore';
 import { StackVisualizer } from '../pda/StackVisualizer';
 import { TapeVisualizer } from '../tm/TapeVisualizer';
@@ -311,6 +312,7 @@ function SimulatePanel(): ReactElement {
   const runFastSimulation = useAutomataStore((s) => s.runFastSimulation);
   const setBatchModalOpen = useAutomataStore((s) => s.setBatchModalOpen);
   const setTreeModalOpen = useAutomataStore((s) => s.setTreeModalOpen);
+  const continueSimulation = useAutomataStore((s) => s.continueSimulation);
   const stepForward = useAutomataStore((s) => s.stepForward);
   const stepBack = useAutomataStore((s) => s.stepBack);
   const jumpToStep = useAutomataStore((s) => s.jumpToStep);
@@ -320,12 +322,11 @@ function SimulatePanel(): ReactElement {
   const simulationError = useAutomataStore((s) => s.simulationError);
   const simulationAccepted = useAutomataStore((s) => s.simulationAccepted);
   const machineType = useAutomataStore((s) => s.machineType);
-  const pdaSteps = useAutomataStore((s) => s.pdaSteps);
-  const tmSteps = useAutomataStore((s) => s.tmSteps);
-  const transducerSteps = useAutomataStore((s) => s.transducerSteps);
   // Disable simulation controls when no automaton has been drawn yet
   const hasNodes = useAutomataStore((s) => s.nodes.length > 0);
 
+  const isTransducer = machineType === 'mealy' || machineType === 'moore';
+  const reason = useShownStep()?.step.reason;
   const isRunning = currentStepIndex >= 0;
   const simulationOutcome = useAutomataStore((s) => s.simulationOutcome);
   const isFinished = isRunning && currentStepIndex === simulationSteps.length - 1;
@@ -427,7 +428,7 @@ function SimulatePanel(): ReactElement {
         <SidebarButton
           id="simulate-step-back-btn"
           icon={<StepBackIcon />}
-          aria-label="Step back one symbol"
+          aria-label="Step back one move"
           onClick={stepBack}
           disabled={!canStepBack}
         >
@@ -436,7 +437,7 @@ function SimulatePanel(): ReactElement {
         <SidebarButton
           id="simulate-step-btn"
           icon={<StepIcon />}
-          aria-label="Step forward one symbol"
+          aria-label="Step forward one move"
           onClick={stepForward}
           disabled={!canStep}
         >
@@ -504,16 +505,19 @@ function SimulatePanel(): ReactElement {
             ⚠ {simulationError}
           </div>
         ) : simulationAccepted === true ? (
-          <div className="rounded-md bg-emerald-950 border border-emerald-700 px-3 py-2 text-xs text-emerald-300 text-center select-none font-semibold">
-            {transducerSteps ? '✓ Finished' : '✓ Accepted'}
+          <div className="rounded-md bg-emerald-950 border border-emerald-700 px-3 py-2 text-xs text-emerald-300 text-center">
+            <p className="font-semibold">{isTransducer ? '✓ Finished' : '✓ Accepted'}</p>
+            <p>{reason}</p>
           </div>
         ) : simulationAccepted === false ? (
-          <div className="rounded-md bg-red-950 border border-red-800 px-3 py-2 text-xs text-red-300 text-center select-none font-semibold">
-            ✗ Rejected
+          <div className="rounded-md bg-red-950 border border-red-800 px-3 py-2 text-xs text-red-300 text-center">
+            <p className="font-semibold">{isTransducer ? '✗ No transition' : '✗ Rejected'}</p>
+            <p>{reason}</p>
           </div>
         ) : isFinished && simulationOutcome === 'limit' ? (
-          <div className="rounded-md bg-amber-950 border border-amber-800 px-3 py-2 text-xs text-amber-300 text-center select-none font-semibold">
-            No result yet
+          <div className="rounded-md bg-amber-950 border border-amber-800 px-3 py-2 text-xs text-amber-300 text-center">
+            <p className="font-semibold">No result yet</p>
+            <p>{reason}</p>
           </div>
         ) : (
           <div className="rounded-md bg-gray-800 border border-gray-700 px-3 py-2 text-xs text-gray-500 text-center select-none">
@@ -522,25 +526,32 @@ function SimulatePanel(): ReactElement {
         )}
       </div>
 
-      {(machineType === 'pda' || pdaSteps !== null) && (
+      {isFinished && simulationOutcome === 'limit' && (
+        <SidebarButton
+          id="simulate-continue-btn"
+          icon={<FastForwardIcon />}
+          aria-label="Run 10,000 more steps"
+          onClick={continueSimulation}
+        >
+          Run 10,000 more steps
+        </SidebarButton>
+      )}
+
+      {machineType === 'pda' && (
         <div className="pt-2">
           <StackVisualizer />
         </div>
       )}
 
-      {(machineType === 'tm' || tmSteps !== null) && (
+      {(machineType === 'tm' || machineType === 'mtm') && (
         <div className="pt-2">
           <TapeVisualizer />
         </div>
       )}
 
-      {(machineType === 'mealy' || machineType === 'moore' || transducerSteps !== null) && (
+      {isTransducer && (
         <div className="pt-2">
-          <OutputStreamRibbon
-            steps={transducerSteps ?? []}
-            currentStepIndex={currentStepIndex}
-            machineType={machineType === 'moore' ? 'moore' : 'mealy'}
-          />
+          <OutputStreamRibbon />
         </div>
       )}
     </div>

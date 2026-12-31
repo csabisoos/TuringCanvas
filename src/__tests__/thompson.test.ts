@@ -1,16 +1,14 @@
 import { describe, it, expect } from 'vitest';
 import { parseRegex } from '../core/regex/RegexParser';
 import { ThompsonCompiler } from '../core/regex/ThompsonCompiler';
-import { buildAndSimulate } from '../store/simulationAdapter';
+import { fromLegacyGraph } from '../core/model/adapters';
+import { runBatch } from '../core/sim/engine';
 
 function matches(regexStr: string, input: string): boolean {
   const ast = parseRegex(regexStr);
   const { nodes, edges } = ThompsonCompiler.compile(ast);
-  const result = buildAndSimulate(nodes, edges, input);
-  if ('kind' in result) {
-    throw new Error(`Simulation error: ${result.kind}`);
-  }
-  return result.accepted;
+  const { doc } = fromLegacyGraph('fa', { nodes, edges });
+  return runBatch(doc, [input])[0].outcome === 'accepted';
 }
 
 describe('ThompsonCompiler (Task 2.4)', () => {

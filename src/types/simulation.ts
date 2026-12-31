@@ -1,17 +1,15 @@
-/** `limit`: the engine stopped at its step limit without a verdict. */
-export type RunOutcome = 'accepted' | 'rejected' | 'limit' | 'error';
+import type { RunResult } from '../core/sim/types';
 
 export interface ExecutionTraceStep {
   stepIndex: number;
-  symbolConsumed: string | null; // null for step 0
-  activeStateIds: string[];
-  activeStateLabels: string[];
+  /** What was read on the way here; null for step 0. */
+  symbolConsumed: string | null;
+  state: string;
 }
 
-export interface FastRunResult {
+/** One finished run with the branch that decided it. */
+export interface FastRunResult extends Omit<RunResult, 'steps' | 'path'> {
   input: string;
-  accepted: boolean;
-  outcome: RunOutcome;
   trace: ExecutionTraceStep[];
   totalSteps: number;
 }

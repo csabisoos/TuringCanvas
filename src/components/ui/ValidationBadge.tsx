@@ -1,9 +1,12 @@
 import { useState, useMemo, type ReactElement } from 'react';
+import { diagnose } from '../../core/model/diagnose';
+import { useDocumentStore } from '../../store/documentStore';
 import { useAutomataStore } from '../../store/useAutomataStore';
 import { validateAutomaton } from '../../core/validation';
 
 export function ValidationBadge(): ReactElement | null {
   const isFinite = useAutomataStore((s) => s.machineType === 'fa');
+  const doc = useDocumentStore((s) => s.doc);
   const nodes = useAutomataStore((s) => s.nodes);
   const edges = useAutomataStore((s) => s.edges);
   const completeDFAWithTrap = useAutomataStore((s) => s.completeDFAWithTrap);
@@ -15,6 +18,11 @@ export function ValidationBadge(): ReactElement | null {
     return validateAutomaton(nodes, edges);
   }, [isFinite, nodes, edges]);
 
+  if (!isFinite) {
+    if (!doc || doc.kind === 'grammar' || doc.kind === 'regex') return null;
+    const [first] = diagnose(doc);
+    return <span className="text-xs text-gray-300">{first.message}</span>;
+  }
   if (!validation) return null;
 
   const nodeMap = new Map(nodes.map((n) => [n.id, n.label || n.id]));

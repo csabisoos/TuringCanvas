@@ -3,7 +3,9 @@ import { useAutomataStore } from '../../store/useAutomataStore';
 
 export function FastRunModal(): ReactElement | null {
   const fastRunResult = useAutomataStore((s) => s.fastRunResult);
-  const machineType = useAutomataStore((s) => s.machineType);
+  const isTransducer = useAutomataStore(
+    (s) => s.machineType === 'mealy' || s.machineType === 'moore',
+  );
   const clearFastRun = useAutomataStore((s) => s.clearFastRun);
   const startSimulation = useAutomataStore((s) => s.startSimulation);
   const setEditorMode = useAutomataStore((s) => s.setEditorMode);
@@ -46,7 +48,7 @@ export function FastRunModal(): ReactElement | null {
             </h2>
             <span
               className={`px-2.5 py-0.5 rounded-full text-xs font-semibold ${
-                fastRunResult.accepted
+                fastRunResult.outcome === 'accepted'
                   ? 'bg-emerald-950 text-emerald-300 border border-emerald-700'
                   : fastRunResult.outcome === 'limit'
                     ? 'bg-amber-950 text-amber-300 border border-amber-800'
@@ -55,11 +57,13 @@ export function FastRunModal(): ReactElement | null {
             >
               {fastRunResult.outcome === 'limit'
                 ? 'No result yet'
-                : fastRunResult.accepted
-                  ? machineType === 'mealy' || machineType === 'moore'
+                : fastRunResult.outcome === 'accepted'
+                  ? isTransducer
                     ? '✓ Finished'
                     : '✓ Accepted'
-                  : '✗ Rejected'}
+                  : isTransducer
+                    ? '✗ No transition'
+                    : '✗ Rejected'}
             </span>
           </div>
           <button
@@ -86,6 +90,15 @@ export function FastRunModal(): ReactElement | null {
           </div>
         </div>
 
+        <div className="px-5 py-3 border-b border-gray-800 text-xs text-gray-200">
+          <p>{fastRunResult.reason}</p>
+          {fastRunResult.tape !== undefined && (
+            <p>
+              Tape: <span className="font-mono">{fastRunResult.tape || '□'}</span>
+            </p>
+          )}
+        </div>
+
         {/* Trace Table */}
         <div className="flex-1 overflow-y-auto p-5">
           <table className="w-full text-left text-xs border-collapse">
@@ -93,7 +106,7 @@ export function FastRunModal(): ReactElement | null {
               <tr className="border-b border-gray-800 text-gray-400">
                 <th className="pb-2 font-medium w-16">Step</th>
                 <th className="pb-2 font-medium w-24">Consumed</th>
-                <th className="pb-2 font-medium">Active States</th>
+                <th className="pb-2 font-medium">State</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-800/60 font-mono">
@@ -109,22 +122,7 @@ export function FastRunModal(): ReactElement | null {
                       </span>
                     )}
                   </td>
-                  <td className="py-2">
-                    {step.activeStateLabels.length === 0 ? (
-                      <span className="text-red-400 italic">∅ (dead configuration)</span>
-                    ) : (
-                      <div className="flex flex-wrap gap-1">
-                        {step.activeStateLabels.map((lbl, idx) => (
-                          <span
-                            key={idx}
-                            className="px-1.5 py-0.5 rounded bg-indigo-950 border border-indigo-700/60 text-indigo-200 text-xs"
-                          >
-                            {lbl}
-                          </span>
-                        ))}
-                      </div>
-                    )}
-                  </td>
+                  <td className="py-2">{step.state}</td>
                 </tr>
               ))}
             </tbody>

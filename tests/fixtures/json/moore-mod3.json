@@ -1,0 +1,102 @@
+{
+  "format": "turingcanvas",
+  "version": 2,
+  "document": {
+    "id": "moore-mod3",
+    "name": "moore-mod3",
+    "states": [
+      {
+        "id": "s0",
+        "name": "q0",
+        "x": 160,
+        "y": 250,
+        "initial": true,
+        "accepting": false,
+        "output": "0"
+      },
+      {
+        "id": "s1",
+        "name": "q1",
+        "x": 370,
+        "y": 129,
+        "initial": false,
+        "accepting": false,
+        "output": "1"
+      },
+      {
+        "id": "s2",
+        "name": "q2",
+        "x": 370,
+        "y": 371,
+        "initial": false,
+        "accepting": false,
+        "output": "2"
+      }
+    ],
+    "transitions": [
+      {
+        "id": "t3",
+        "from": "s0",
+        "to": "s0",
+        "labels": [
+          {
+            "read": "0"
+          }
+        ]
+      },
+      {
+        "id": "t4",
+        "from": "s0",
+        "to": "s1",
+        "labels": [
+          {
+            "read": "1"
+          }
+        ]
+      },
+      {
+        "id": "t5",
+        "from": "s1",
+        "to": "s2",
+        "labels": [
+          {
+            "read": "0"
+          }
+        ]
+      },
+      {
+        "id": "t6",
+        "from": "s1",
+        "to": "s0",
+        "labels": [
+          {
+            "read": "1"
+          }
+        ]
+      },
+      {
+        "id": "t7",
+        "from": "s2",
+        "to": "s1",
+        "labels": [
+          {
+            "read": "0"
+          }
+        ]
+      },
+      {
+        "id": "t8",
+        "from": "s2",
+        "to": "s2",
+        "labels": [
+          {
+            "read": "1"
+          }
+        ]
+      }
+    ],
+    "notes": [],
+    "tests": [],
+    "kind": "moore"
+  }
+}
