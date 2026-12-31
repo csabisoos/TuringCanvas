@@ -18,7 +18,7 @@ export type ReadResult =
   | {
       status: 'ask';
       kinds: { kind: GraphKind; tapes: number }[];
-      choose(index: number): ReadResult;
+      choose: (index: number) => ReadResult;
     }
   | { status: 'error'; message: string };
 

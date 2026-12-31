@@ -149,3 +149,11 @@ Screenshots at 1440 and 820 px were looked at for the grammar, LL(1) and pumping
 - Decision: a drawing in which two states are closer than 18 px is arranged on a circle instead of being scaled up more than five times.
 - Decision: two more losses are named when saving as `.jff`: grammar symbols with several letters, and escaped operators in a regular expression.
 - The old parser and serializer go in Task 6, together with their test.
+
+### Task 5: Document store, library and autosave: done
+
+- Evidence: both test files failed first (modules missing). Full and blocked storage are simulated by a `localStorage` that throws.
+- Decision: `closeDocument` returns false and keeps the file open if its last edits cannot be saved, so that leaving the editor never drops them silently.
+- Decision: after a conflict between two tabs the whole undo history moves to the copy. Otherwise undo would lead back to the other tab's file and overwrite it.
+- Decision: old recent files for which only the kind is unclear use the kind the old list recorded. Entries that cannot be read stay in the old list, the others leave it, so nothing is imported twice.
+- `savedAsCopy` is an extra field for the message that the spec asks for in 4.5.
