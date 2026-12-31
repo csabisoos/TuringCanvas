@@ -108,3 +108,22 @@ for (const [width, height] of [
     });
   });
 }
+
+for (const width of [1440, 1280, 1024, 768, 390]) {
+  test(`AC17 a notice does not cover an open menu at ${String(width)} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 720 });
+    const app = new App(page);
+    await app.open();
+    await app.openFile('tests/fixtures/jflap/opendsa/EmptyStack.jff');
+    await app.fileMenu('Save as JFLAP');
+    await expect(page.getByRole('status').filter({ hasText: 'empty stack' })).toBeVisible();
+    await page
+      .getByRole('button', { name: /^(File|Menu)$/ })
+      .filter({ visible: true })
+      .click();
+    // A trial click fails if something else would get it.
+    const items = await page.getByRole('menuitem', { disabled: false }).all();
+    expect(items.length).toBeGreaterThan(5);
+    for (const item of items) await item.click({ trial: true });
+  });
+}

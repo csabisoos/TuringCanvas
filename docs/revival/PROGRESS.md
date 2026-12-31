@@ -531,3 +531,12 @@ The run of `3de0c0f` on GitHub failed in the browser tests, so it was not publis
 passed. Its log needs a sign-in; the likely cause is the test that presses every control of an open
 drawing: 71 s of its 90 s even here, since it also waits for saving. It is now shared by four tests (21 s
 at most) that press the same controls; the limit is unchanged. Failures on GitHub now show next to the run.
+
+Confirmed with the log: that test ran out of time at its 33rd control; nothing else failed. `290ab72` passed
+on GitHub and was published.
+
+### Live page
+
+80 browser tests against https://csabisoos.github.io/TuringCanvas/ in a window of 1280 px: 79 passed. One
+found a real fault: below about 1400 px a notice lay over an open menu, so after "Save as JFLAP" the item
+Open could not be clicked until the notice was closed. Menus now lie above notices (tested at five widths).

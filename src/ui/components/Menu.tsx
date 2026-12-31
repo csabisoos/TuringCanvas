@@ -87,7 +87,7 @@ export function Menu({
         <div
           role="menu"
           aria-label={label}
-          className={`absolute top-full right-0 z-40 mt-1 max-h-[calc(100dvh-72px)] w-72 max-w-[calc(100vw-16px)] overflow-y-auto rounded-md border border-line bg-paper py-1 shadow-float ${className}`}
+          className={`absolute top-full right-0 z-60 mt-1 max-h-[calc(100dvh-72px)] w-72 max-w-[calc(100vw-16px)] overflow-y-auto rounded-md border border-line bg-paper py-1 shadow-float ${className}`}
         >
           {items.map((item) => (
             <button
