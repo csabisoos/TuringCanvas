@@ -13,6 +13,8 @@ type Props = {
   onChange: (value: string) => void;
   error?: string | null;
   hint?: string;
+  /** The id of a text elsewhere that says what is wrong. */
+  describedBy?: string;
   /** For words, labels and names of states. */
   math?: boolean;
   multiline?: boolean;
@@ -22,7 +24,7 @@ type Props = {
   selectOnFocus?: boolean;
 } & Pick<
   InputHTMLAttributes<HTMLInputElement>,
-  'id' | 'disabled' | 'autoFocus' | 'onBlur' | 'onKeyDown' | 'inputMode'
+  'id' | 'disabled' | 'placeholder' | 'autoFocus' | 'onBlur' | 'onKeyDown' | 'inputMode'
 >;
 
 export function Field({
@@ -32,6 +34,7 @@ export function Field({
   onChange,
   error,
   hint,
+  describedBy: elsewhere,
   math,
   multiline,
   rows = 6,
@@ -43,7 +46,7 @@ export function Field({
 }: Props): ReactElement {
   const ownId = useId();
   const fieldId = id ?? ownId;
-  const describedBy = [error && `${fieldId}-error`, hint && `${fieldId}-hint`]
+  const describedBy = [error && `${fieldId}-error`, hint && `${fieldId}-hint`, elsewhere]
     .filter(Boolean)
     .join(' ');
   const shared = {
@@ -56,10 +59,10 @@ export function Field({
     spellCheck: false,
     autoComplete: 'off',
     autoCapitalize: 'off',
-    'aria-invalid': error ? true : undefined,
+    'aria-invalid': error || elsewhere ? true : undefined,
     'aria-describedby': describedBy || undefined,
-    className: `w-full rounded bg-paper px-3 text-ink disabled:opacity-60 ${
-      error ? 'border-2 border-no' : 'border border-edge'
+    className: `w-full rounded bg-paper px-3 text-ink placeholder:text-soft disabled:opacity-60 ${
+      error || elsewhere ? 'border-2 border-no' : 'border border-edge'
     } ${math ? 'font-math text-xl' : 'font-ui text-base'}`,
   };
   return (

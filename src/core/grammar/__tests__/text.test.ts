@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest';
+import type { GrammarRule } from '../../../types/document';
 import { rulesFromText, rulesToText } from '../text';
 
 it('reads one rule from each line and writes it back', () => {
@@ -16,6 +17,11 @@ it('writes an empty right side as ε', () => {
   expect(rulesToText(rulesFromText('S ->\nA -> '))).toBe('S -> ε\nA -> ε');
 });
 
-it('does not turn a line without an arrow into a rule', () => {
-  expect(rulesToText(rulesFromText('S -> a\nhello'))).toBe('S -> a\nhello');
+it('leaves out lines without an arrow, which are reported before', () => {
+  expect(rulesToText(rulesFromText('S -> a\nhello'))).toBe('S -> a');
+});
+
+it('writes a rule for every row with a left side', () => {
+  const row = (left: string, right: string): GrammarRule => ({ id: left, left, right });
+  expect(rulesToText([row('S', 'a'), row('A', ''), row('', '')])).toBe('S -> a\nA -> ε');
 });

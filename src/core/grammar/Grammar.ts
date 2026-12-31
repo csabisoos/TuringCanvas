@@ -35,6 +35,10 @@ function readSymbols(text: string, names: Iterable<string>): string[] {
   return text.match(new RegExp([...known, COMPACT].join('|'), 'gu')) ?? [];
 }
 
+/** The symbols of a left side. */
+export const symbolsOf = (left: string, variables: Iterable<string>): string[] =>
+  readSymbols(left, variables);
+
 /** Splits an input word into terminals, longest first; unknown characters stay single. */
 export function readWord(word: string, terminals: Iterable<string>): string[] {
   const known = [...terminals].sort((a, b) => b.length - a.length).map(escapeRegExp);
@@ -91,6 +95,14 @@ export function parseGrammar(
     rules.push({ lhs, alternatives: right.split('|').map((part) => part.trim()) });
   }
 
+  return { grammar: grammarFromRules(rules, defaultStart), errors };
+}
+
+/** Decides which symbols the texts consist of; '' is ε. */
+export function grammarFromRules(
+  rules: { lhs: string; alternatives: string[] }[],
+  defaultStart?: string,
+): Grammar {
   const alternatives = rules.flatMap((rule) => rule.alternatives);
   const withSpaces = alternatives.filter((alternative) => /\s/.test(alternative));
   const isSpaced = withSpaces.length > 0;
@@ -152,10 +164,7 @@ export function parseGrammar(
       ? defaultStart
       : (productions.find((p) => variables.has(p.lhs))?.lhs ?? 'S');
 
-  return {
-    grammar: new Grammar({ variables, terminals, startVariable, productions }),
-    errors,
-  };
+  return new Grammar({ variables, terminals, startVariable, productions });
 }
 
 export class Grammar {

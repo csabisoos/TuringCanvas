@@ -28,7 +28,11 @@ test('every link on the start screen opens a working screen', async ({ page }) =
       .click();
     if (content === 'canvas') await expect(app.canvas()).toBeVisible();
     else if (content.startsWith('S ->')) {
-      await expect(page.getByRole('main').getByRole('textbox')).toHaveValue(content);
+      const [variable, right] = content.split(' -> ');
+      const fields = page.getByRole('tabpanel').getByRole('textbox');
+      await expect(fields).toHaveCount(2);
+      await expect(fields.first()).toHaveValue(variable);
+      await expect(fields.last()).toHaveValue(right);
     } else await expect(page.getByRole('main')).toContainText(content);
     await page.getByRole('link', { name: 'TuringCanvas' }).click();
   }

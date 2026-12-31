@@ -35,6 +35,16 @@ export function capitalLetters(doc: FaDocument | PdaDocument): string | null {
     : `The automaton reads ${capital}, but capital letters are variables in a grammar. Use small letters in the automaton.`;
 }
 
+/** Why these cannot be letters of a drawing, or null. */
+export function unusableLetter(letters: Iterable<string>): string | null {
+  for (const letter of letters) {
+    if (/[,;/|\sελ]/.test(letter)) {
+      return `The letter ${letter.trim() || '“space”'} has another meaning in the labels of a drawing, so the editor cannot show this automaton.`;
+    }
+  }
+  return null;
+}
+
 interface Move {
   from: string;
   to: string;

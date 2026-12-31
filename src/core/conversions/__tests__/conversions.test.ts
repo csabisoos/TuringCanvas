@@ -22,6 +22,7 @@ import type {
 import { fromLegacyGraph, toLegacyGraph } from '../../model/adapters';
 import { parseRegex } from '../../regex/RegexParser';
 import { compileRegex } from '../../regex/ThompsonCompiler';
+import { grammarOf } from '../../grammar/fromDocument';
 import { createSimulation, runBatch, runToEnd } from '../../sim/engine';
 import { compareLanguages } from '../compare';
 import { completeDfa } from '../complete';
@@ -393,8 +394,11 @@ describe('Mealy and Moore machines', () => {
 
 describe('PDA to grammar', () => {
   const check = (doc: PdaDocument, letters: string[]): void => {
-    const rules = (done(pdaToGrammar(doc)).result as GrammarDocument).rules;
-    const text = rules.map((r) => `${r.left} -> ${r.right}`).join('\n');
+    const { grammar } = grammarOf(done(pdaToGrammar(doc)).result as GrammarDocument);
+    // With spaces, because the rows have none where every symbol is one character.
+    const text = (grammar?.productions ?? [])
+      .map(({ lhs, rhs }) => `${lhs} -> ${rhs.join(' ')}`)
+      .join('\n');
     const words = wordsUpTo(letters, 5);
     const outcomes = runBatch(doc, words).map((r) => r.outcome);
     expect(words.map((w) => (derives(text, w) ? 'accepted' : 'rejected'))).toEqual(outcomes);

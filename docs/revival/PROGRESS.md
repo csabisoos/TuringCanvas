@@ -377,3 +377,18 @@ A fresh reviewer read `76d53fe..8459f29`, compared 1,500 random automata and 400
 - Decision: what a test word should give is typed after two spaces, as in "Test many", because the margin has no room for another field.
 - Decision: an expression with a letter such as `,` can be tested but not opened in the editor, because labels use it as a separator.
 - Removed: `RegexEditorView.tsx`, as planned, with its four presets.
+
+### Tasks 2 to 5: grammar editor, simplify, parse, conversions: done
+
+- Evidence: the 11 tests of `e2e/grammar.spec.ts` all failed on a copy of the commit before and pass now. New unit tests: `fromDocument`, `simplifySteps`, `parseSteps`, `grammars`. Each was seen failing first, except that `grammars.test.ts` was first run together with its code. Screenshots at 1440 and 820 px compared with `definition-screens-grammar-rules.png` and `definition-screens-grammar-parse.png`; the only difference found, a narrower left field, is corrected.
+- Decision: the four tasks are one commit, because the screen, its tabs and the menus only work together.
+- Decision: `rowsFromText` is the existing `rulesFromText`; a second function would do the same.
+- Decision: the tabs Simplify and Parse stay selectable for a grammar that is not context-free, and show the reason. A disabled tab cannot be reached with the keyboard, so nobody would hear why.
+- Decision: a parse follows the input while it is typed; there is no Run button, as in the mockup.
+- Decision: results that say why there is none ("limit") are used for SLR(1) with more than 300 rules, for CYK with very long input and for ε-removal with more than 20,000 rules.
+- Decision: the buttons with preset grammars are gone with the old view. The examples on the start screen replace them.
+- Changed tests: the grammar tests of `shell.spec`, `start.spec` and `grammar.spec` use the new fields. `conversions.test` reads the grammar through `grammarOf`, because rows no longer have spaces between symbols of one character. `text.test` no longer expects a line without an arrow to be kept: it is reported before.
+- Found: the test of 60 grammars took 16 s, because left recursion runs to the limit of 50,000 configurations. It now uses a limit of 2,000; the words without a result were left out before too.
+- Deleted (named by the plan): `src/components/grammar/`, `src/components/views/GrammarEditorView.tsx`.
+- Changed meaning: in files saved before, a line of a grammar without an arrow was kept as a row with an empty right side. Such a row now means ε. Only unfinished rules are concerned.
+- Changed test: "a line without an arrow is still reported after a reload" became "a rule without a variable …", because rows have no arrow to forget.

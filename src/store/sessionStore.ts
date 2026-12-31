@@ -17,7 +17,16 @@ export interface RunState {
 }
 
 export type ConversionName =
-  'toNfa' | 'toDfa' | 'minimise' | 'complete' | 'toRegex' | 'toMoore' | 'toMealy' | 'toGrammar';
+  | 'toNfa'
+  | 'toDfa'
+  | 'minimise'
+  | 'complete'
+  | 'toRegex'
+  | 'toMoore'
+  | 'toMealy'
+  | 'toGrammar'
+  | 'toFa'
+  | 'toPda';
 export type Tool = 'select' | 'state' | 'transition' | 'note';
 export type EditableField = 'name' | 'label' | 'note' | 'output';
 

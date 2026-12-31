@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactElement } from 'react';
+import type { ReactElement } from 'react';
 import {
   nextStep,
   playOn,
@@ -9,14 +9,19 @@ import {
   useSessionStore,
   useShownStep,
 } from '../../store/sessionStore';
-import { useSettings } from '../../store/settingsStore';
 import type { GraphDocument } from '../../types/document';
-import { Button } from '../components/Button';
 import { MarginButton } from '../editor/Margin';
-import { isForThePage } from '../shell/shortcuts';
 import { ConfigurationView } from './ConfigurationView';
 import { configurationText } from './configurationText';
+import { StepButtons, usePlayback } from './StepButtons';
 import { Tape } from './Tape';
+
+const goToStart = (): void => {
+  showStep(0);
+};
+const pause = (): void => {
+  setPlaying(false);
+};
 
 /** Tape and steps of a run. `isBig`: for the presentation view. */
 export function RunControls({
@@ -28,18 +33,9 @@ export function RunControls({
 }): ReactElement | null {
   const shown = useShownStep();
   const isPlaying = useSessionStore((s) => s.playing);
-  const buttons = useRef<HTMLDivElement>(null);
+  const index = useSessionStore((s) => s.run?.shown);
   const isOver = shown?.step.outcome !== null;
-  usePlayback();
-  useRunKeys(isOver);
-
-  // The button that was just used may be off now, and with it the keyboard would be lost.
-  useEffect(() => {
-    const { activeElement } = document;
-    if (activeElement?.matches('body, :disabled') !== false) {
-      buttons.current?.querySelector<HTMLElement>(isOver ? '[data-back]' : '[data-next]')?.focus();
-    }
-  }, [isOver]);
+  usePlayback(isPlaying, index, playOn, pause);
 
   if (!shown) return null;
   const { step, configuration, input } = shown;
@@ -97,92 +93,22 @@ export function RunControls({
             <ConfigurationView doc={doc} configuration={configuration} input={input.join('')} />
           </span>
         )}
-        <div
-          ref={buttons}
-          role="toolbar"
-          aria-label="Steps"
-          className="flex flex-wrap items-center gap-2.5 max-[699px]:w-full max-[699px]:gap-1.5"
+        <StepButtons
+          isFirst={step.index === 0}
+          isOver={isOver}
+          isPlaying={isPlaying}
+          onStart={goToStart}
+          onBack={previousStep}
+          onNext={nextStep}
+          onPlay={setPlaying}
+          onSkip={showResult}
         >
           {!isBig && <MarginButton>Computation</MarginButton>}
-          <Button
-            icon="first"
-            disabled={step.index === 0}
-            onClick={() => {
-              showStep(0);
-            }}
-          >
-            <span className="max-[699px]:sr-only">Start</span>
-          </Button>
-          <Button
-            data-back
-            variant="outline"
-            icon="back"
-            disabled={step.index === 0}
-            onClick={previousStep}
-          >
-            <span className="max-[699px]:sr-only">Back</span>
-          </Button>
-          <Button data-next variant="primary" icon="step" disabled={isOver} onClick={nextStep}>
-            Next step
-          </Button>
-          <Button
-            variant="outline"
-            icon={isPlaying ? 'pause' : 'play'}
-            disabled={isOver}
-            onClick={() => {
-              setPlaying(!isPlaying);
-            }}
-          >
-            {isPlaying ? 'Pause' : 'Play'}
-          </Button>
-          <Button disabled={isOver} onClick={showResult}>
-            Skip to result
-          </Button>
-        </div>
+        </StepButtons>
       </div>
       <p aria-live="polite" className="sr-only">
         {`Step ${step.index.toString()}: ${configurationText(doc, configuration, input.join('')).replace(/\n/g, ' and ')}`}
       </p>
     </div>
   );
-}
-
-function usePlayback(): void {
-  const isPlaying = useSessionStore((s) => s.playing);
-  const shown = useSessionStore((s) => s.run?.shown);
-  const playbackMs = useSettings((s) => s.playbackMs);
-  useEffect(() => {
-    if (!isPlaying) return;
-    const timer = setTimeout(playOn, playbackMs);
-    const onHide = (): void => {
-      if (document.hidden) setPlaying(false);
-    };
-    document.addEventListener('visibilitychange', onHide);
-    return () => {
-      clearTimeout(timer);
-      document.removeEventListener('visibilitychange', onHide);
-    };
-  }, [isPlaying, shown, playbackMs]);
-}
-
-/** Left and Right step, Space plays and pauses. */
-function useRunKeys(isOver: boolean): void {
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent): void => {
-      if (!isForThePage(event)) return;
-      if (event.key === 'ArrowLeft') previousStep();
-      else if (event.key === 'ArrowRight') {
-        if (!isOver) nextStep();
-      } else if (event.key === ' ') {
-        // On a button the key presses the button.
-        if (event.target instanceof Element && event.target.closest('button, summary')) return;
-        if (!isOver) setPlaying(!useSessionStore.getState().playing);
-      } else return;
-      event.preventDefault();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => {
-      window.removeEventListener('keydown', onKeyDown);
-    };
-  }, [isOver]);
 }

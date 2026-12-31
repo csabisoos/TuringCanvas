@@ -1,0 +1,61 @@
+import { useCallback, useDeferredValue, useMemo, useState } from 'react';
+import { parseWith, type Method, type Parse } from '../../core/grammar/parseSteps';
+import type { GrammarData } from '../../types/grammar';
+import { usePlayback } from '../run/StepButtons';
+
+export interface ParseSession {
+  method: Method;
+  setMethod: (method: Method) => void;
+  input: string;
+  setInput: (input: string) => void;
+  parse: Parse | null;
+  /** Index of the step on screen. */
+  shown: number;
+  show: (index: number) => void;
+  isPlaying: boolean;
+  setPlaying: (isPlaying: boolean) => void;
+}
+
+/** Method, input and step stay while another tab is open. `grammar` is null there. */
+export function useParse(grammar: GrammarData | null): ParseSession {
+  const [method, setMethod] = useState<Method>('ll1');
+  const [input, setInput] = useState('');
+  // Typing goes first; a large table can wait.
+  const settled = useDeferredValue(input);
+  const parse = useMemo(
+    () => grammar && parseWith(grammar, method, settled),
+    [grammar, method, settled],
+  );
+  const [place, setPlace] = useState<{ parse: Parse | null; shown: number; isPlaying: boolean }>({
+    parse: null,
+    shown: 0,
+    isPlaying: false,
+  });
+  // Another parse begins at its start.
+  const isSame = place.parse === parse;
+  const last = Math.max(0, (parse?.steps.length ?? 0) - 1);
+  const shown = isSame ? place.shown : 0;
+  const isPlaying = isSame && place.isPlaying;
+
+  const show = useCallback(
+    (index: number) => {
+      setPlace({ parse, shown: Math.max(0, Math.min(index, last)), isPlaying: false });
+    },
+    [parse, last],
+  );
+  const setPlaying = useCallback(
+    (next: boolean) => {
+      setPlace({ parse, shown, isPlaying: next });
+    },
+    [parse, shown],
+  );
+  const playOn = useCallback(() => {
+    setPlace({ parse, shown: Math.min(shown + 1, last), isPlaying: shown + 1 < last });
+  }, [parse, shown, last]);
+  const pause = useCallback(() => {
+    setPlaying(false);
+  }, [setPlaying]);
+  usePlayback(isPlaying, shown, playOn, pause);
+
+  return { method, setMethod, input, setInput, parse, shown, show, isPlaying, setPlaying };
+}

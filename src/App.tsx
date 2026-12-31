@@ -1,7 +1,6 @@
 import { useEffect, useRef, type ReactElement } from 'react';
 import { useDocumentStore } from './store/documentStore';
 import { useSessionStore } from './store/sessionStore';
-import { GrammarEditorView } from './components/views/GrammarEditorView';
 import { HelpView } from './components/views/HelpView';
 import { PumpingGameView } from './components/views/PumpingGameView';
 import { SettingsView } from './components/views/SettingsView';
@@ -11,6 +10,7 @@ import { EditorScreen } from './ui/editor/EditorScreen';
 import { ErrorBoundary } from './ui/ErrorBoundary';
 import { followAddress } from './ui/files';
 import { FileDrop } from './ui/FileDrop';
+import { GrammarScreen } from './ui/grammar/GrammarScreen';
 import { KindQuestion } from './ui/KindQuestion';
 import { RegexScreen } from './ui/regex/RegexScreen';
 import { Header } from './ui/shell/Header';
@@ -91,7 +91,7 @@ function View({ route }: { route: Route }): ReactElement | null {
       return old(<PumpingGameView key={route.family} family={route.family} />);
     case 'file':
       if (kind === null) return null; // It opens, or the address changes.
-      if (kind === 'grammar') return old(<GrammarEditorView />);
+      if (kind === 'grammar') return <GrammarScreen />;
       if (kind === 'regex') return <RegexScreen />;
       return <EditorScreen />;
   }

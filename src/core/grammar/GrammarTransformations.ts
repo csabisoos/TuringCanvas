@@ -12,14 +12,8 @@
 import type { GrammarData, ProductionRule } from '../../types/grammar';
 import { freshName } from './Grammar';
 
-/**
- * Removes lambda/epsilon productions (A -> ε).
- * If start symbol derives ε, S -> ε is retained or S0 -> S | ε added.
- */
-export function removeLambdaProductions(g: GrammarData): GrammarData {
-  const { variables, terminals, startVariable, productions } = g;
-
-  // 1. Identify all nullable variables
+/** The variables that derive ε. */
+export function nullableVariables({ productions }: GrammarData): Set<string> {
   const nullable = new Set<string>();
   let changed = true;
   while (changed) {
@@ -36,8 +30,25 @@ export function removeLambdaProductions(g: GrammarData): GrammarData {
       }
     }
   }
+  return nullable;
+}
 
-  // 2. Expand rules omitting subsets of nullable variables
+/** How many rules `removeLambdaProductions` writes: 2 to the power of the variables to leave out. */
+export function rulesWithoutLambda(g: GrammarData): number {
+  const nullable = nullableVariables(g);
+  return g.productions.reduce((n, p) => n + 2 ** p.rhs.filter((x) => nullable.has(x)).length, 0);
+}
+
+/**
+ * Removes lambda/epsilon productions (A -> ε).
+ * If start symbol derives ε, S -> ε is retained or S0 -> S | ε added.
+ */
+export function removeLambdaProductions(g: GrammarData): GrammarData {
+  const { variables, terminals, startVariable, productions } = g;
+
+  const nullable = nullableVariables(g);
+
+  // Expand rules omitting subsets of nullable variables
   const newProductions: ProductionRule[] = [];
   let ruleIdx = 1;
   const seenRules = new Set<string>();
@@ -177,13 +188,8 @@ export function removeUnitProductions(g: GrammarData): GrammarData {
   };
 }
 
-/**
- * Removes useless symbols (non-generating and unreachable).
- */
-export function removeUselessProductions(g: GrammarData): GrammarData {
-  const { terminals, startVariable, productions } = g;
-
-  // Phase 1: Find generating variables (derive terminal strings)
+/** The variables that derive a word. */
+export function generatingVariables({ terminals, productions }: GrammarData): Set<string> {
   const generating = new Set<string>();
   let changed = true;
   while (changed) {
@@ -200,6 +206,16 @@ export function removeUselessProductions(g: GrammarData): GrammarData {
       }
     }
   }
+  return generating;
+}
+
+/**
+ * Removes useless symbols (non-generating and unreachable).
+ */
+export function removeUselessProductions(g: GrammarData): GrammarData {
+  const { terminals, startVariable, productions } = g;
+  const generating = generatingVariables(g);
+  let changed: boolean;
 
   // Filter productions to only those with generating LHS and generating/terminal RHS
   const genProductions = productions.filter(
@@ -252,11 +268,16 @@ export function removeUselessProductions(g: GrammarData): GrammarData {
  * Rules are either A -> B C (two variables) or A -> a (single terminal).
  */
 export function convertToCNF(g: GrammarData): GrammarData {
-  // First simplify
-  const g1 = removeLambdaProductions(g);
-  const g2 = removeUnitProductions(g1);
-  const g3 = removeUselessProductions(g2);
+  return toShortRules(removeUselessProductions(removeUnitProductions(removeLambdaProductions(g))))
+    .grammar;
+}
 
+/** The last part of it, for a grammar without ε-rules, unit rules and useless symbols. */
+export function toShortRules(g3: GrammarData): {
+  grammar: GrammarData;
+  /** The variable of each terminal that stood in a longer right side. */
+  terminalVariables: Map<string, string>;
+} {
   const { terminals, startVariable } = g3;
   const newVariables = new Set(g3.variables);
   const terminalVarMap = new Map<string, string>();
@@ -330,9 +351,12 @@ export function convertToCNF(g: GrammarData): GrammarData {
   }
 
   return {
-    variables: newVariables,
-    terminals: new Set(terminals),
-    startVariable,
-    productions: finalProductions,
+    grammar: {
+      variables: newVariables,
+      terminals: new Set(terminals),
+      startVariable,
+      productions: finalProductions,
+    },
+    terminalVariables: terminalVarMap,
   };
 }

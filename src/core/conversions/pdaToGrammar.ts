@@ -1,11 +1,11 @@
-import type { GrammarDocument, PdaDocument } from '../../types/document';
+import type { PdaDocument } from '../../types/document';
 import type { GrammarData } from '../../types/grammar';
+import { shortNames, writeDocument } from '../grammar/fromDocument';
 import { removeUselessProductions } from '../grammar/GrammarTransformations';
 import { toPda } from '../model/adapters';
-import { createDocument } from '../model/edit';
 import { normalise, triplesGrammar } from './pdaToCfg';
 import { capitalLetters, requireRunnable } from './prepare';
-import { step, type Conversion } from './steps';
+import { list, step, type Conversion } from './steps';
 
 const MAX_RULES = 5000;
 const SHOWN = 200;
@@ -37,22 +37,17 @@ export function pdaToGrammar(doc: PdaDocument): Conversion {
   }
   const useful = removeUselessProductions(all);
   const start = useful.startVariable;
-  // Grouped by variable, those of the start symbol first, because the first rule names it.
-  const groups = new Map<string, string[]>([[start, []]]);
-  for (const { lhs, rhs } of useful.productions) {
-    groups.set(lhs, [...(groups.get(lhs) ?? []), rhs.join(' ')]);
-  }
-  const isEmpty = groups.get(start)?.length === 0;
-  if (isEmpty) groups.set(start, [start]);
-  const base = createDocument('grammar', { name: `${doc.name} as grammar` }) as GrammarDocument;
-  const result: GrammarDocument = {
-    ...base,
-    rules: [...groups].map(([left, rights], i) => ({
-      id: `r${i.toString()}`,
-      left,
-      right: rights.join(' | '),
-    })),
-  };
+  const isEmpty = useful.productions.length === 0;
+  const short = shortNames(useful);
+  const result = writeDocument(short, `${doc.name} as grammar`);
+  const before = [...useful.variables];
+  const renamed = [...short.variables].flatMap((name, i) =>
+    name === before[i] ? [] : [`${name} for ${before[i]}`],
+  );
+  const names =
+    renamed.length === 0
+      ? ''
+      : ` The variables get short names: ${list(renamed.length > 4 ? [...renamed.slice(0, 3), 'so on'] : renamed)}.`;
   const [from, end] = [normal.start, normal.end].map((id) => normal.names.get(id) ?? '');
   const steps = [
     step(
@@ -74,7 +69,7 @@ export function pdaToGrammar(doc: PdaDocument): Conversion {
     step(
       isEmpty
         ? `The automaton accepts no word. ${start} → ${start} is a grammar that has no words either.`
-        : `Rules that no word needs are left out. ${plural(useful.productions.length, 'rule')} remain${useful.productions.length === 1 ? 's' : ''}.`,
+        : `Rules that no word needs are left out. ${plural(useful.productions.length, 'rule')} remain${useful.productions.length === 1 ? 's' : ''}.${names}`,
       { result },
     ),
   ];

@@ -1,7 +1,9 @@
 import { useMemo, type ReactElement } from 'react';
 import { completeDfa } from '../../core/conversions/complete';
+import { grammarToPda } from '../../core/conversions/grammarToPda';
 import { minimise } from '../../core/conversions/minimise';
 import { pdaToGrammar } from '../../core/conversions/pdaToGrammar';
+import { faToRegularGrammar, regularGrammarToFa } from '../../core/conversions/regularGrammar';
 import type { Conversion } from '../../core/conversions/steps';
 import { nfaToDfa } from '../../core/conversions/toDfa';
 import { automatonToRegex } from '../../core/conversions/toRegex';
@@ -22,6 +24,8 @@ const TITLES: Record<ConversionName, string> = {
   toMoore: 'Convert to a Moore machine',
   toMealy: 'Convert to a Mealy machine',
   toGrammar: 'Convert to a grammar',
+  toFa: 'Convert to a finite automaton',
+  toPda: 'Convert to a pushdown automaton',
 };
 
 function convert(name: ConversionName, doc: TcDocument): Conversion | null {
@@ -30,6 +34,7 @@ function convert(name: ConversionName, doc: TcDocument): Conversion | null {
       if (name === 'toDfa') return nfaToDfa(doc);
       if (name === 'minimise') return minimise(doc);
       if (name === 'complete') return completeDfa(doc);
+      if (name === 'toGrammar') return faToRegularGrammar(doc);
       return name === 'toRegex' ? automatonToRegex(doc) : null;
     case 'regex':
       return name === 'toNfa' ? regexToNfa(doc) : null;
@@ -39,6 +44,9 @@ function convert(name: ConversionName, doc: TcDocument): Conversion | null {
       return name === 'toMoore' ? mealyToMoore(doc) : null;
     case 'moore':
       return name === 'toMealy' ? mooreToMealy(doc) : null;
+    case 'grammar':
+      if (name === 'toFa') return regularGrammarToFa(doc);
+      return name === 'toPda' ? grammarToPda(doc) : null;
     default:
       return null;
   }

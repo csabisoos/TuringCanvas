@@ -5,7 +5,7 @@
 
 import type { GrammarData, ParseOutcome } from '../../types/grammar';
 import { endMarker, freshName, parseStepLimit, readWord } from './Grammar';
-import { computeFirstSets, computeFollowSets } from './LL1Parser';
+import { computeFirstSets, computeFollowSets, unexpected } from './LL1Parser';
 
 export interface LR0Item {
   ruleIndex: number;
@@ -46,12 +46,18 @@ export interface SLR1TableResult {
   rules: { lhs: string; rhs: string[] }[];
 }
 
+/** A configuration and the action that follows from it. */
 export interface SLR1Step {
-  stepIndex: number;
   stateStack: number[];
+  /** One symbol less than states; the trees above them are `nodes`. */
   symbolStack: string[];
-  remainingInput: string;
-  action: string;
+  nodes: ParseTreeNode[];
+  /** The input that is left, with the end marker. */
+  unread: string[];
+  /** null when there is none, or more than one. */
+  action: LRAction | null;
+  /** The state after the action. */
+  nextState: number | null;
 }
 
 export interface SLR1SimulationResult {
@@ -294,142 +300,72 @@ export function simulateSLR1(
   tokens.push(end);
 
   const stateStack: number[] = [0];
-  const symbolStack: string[] = [end];
+  const symbolStack: string[] = [];
   const nodeStack: ParseTreeNode[] = [];
   const steps: SLR1Step[] = [];
-
   let tokenIdx = 0;
-  let stepCount = 0;
-  let nodeIdx = 1;
+  let nodeCount = 0;
+  const node = (label: string, children: ParseTreeNode[]): ParseTreeNode => ({
+    id: `node_${(++nodeCount).toString()}`,
+    label,
+    children,
+  });
+  const record = (action: LRAction | null, nextState: number | null): void => {
+    steps.push({
+      stateStack: [...stateStack],
+      symbolStack: [...symbolStack],
+      nodes: [...nodeStack],
+      unread: tokens.slice(tokenIdx),
+      action,
+      nextState,
+    });
+  };
+  const stop = (outcome: ParseOutcome, error: string): SLR1SimulationResult => {
+    record(null, null);
+    return { outcome, accepted: false, error, steps };
+  };
 
-  while (stepCount < limit) {
-    const currentState = stateStack[stateStack.length - 1] ?? 0;
-    const currentToken = tokens[tokenIdx] ?? end;
-    const remaining = tokens.slice(tokenIdx).join(' ');
-
-    const actionRow = slr.actionTable.get(currentState);
-    const actions = actionRow?.get(currentToken) ?? [];
+  while (steps.length < limit) {
+    const state = stateStack[stateStack.length - 1];
+    const token = tokens[tokenIdx];
+    const row = slr.actionTable.get(state);
+    const actions = row?.get(token) ?? [];
 
     if (actions.length === 0) {
-      steps.push({
-        stepIndex: stepCount,
-        stateStack: [...stateStack],
-        symbolStack: [...symbolStack],
-        remainingInput: remaining,
-        action: `Error: No action in state ${String(currentState)} on '${currentToken}'`,
-      });
-      return {
-        outcome: 'rejected',
-        accepted: false,
-        error: `State ${String(currentState)} has no action for ${currentToken}.`,
-        steps,
-      };
+      const expected = [...g.terminals, end].filter((t) => row?.has(t));
+      return stop('rejected', unexpected(token, expected, end));
     }
     if (actions.length > 1) {
-      steps.push({
-        stepIndex: stepCount,
-        stateStack: [...stateStack],
-        symbolStack: [...symbolStack],
-        remainingInput: remaining,
-        action: `Conflict in state ${String(currentState)} on '${currentToken}'`,
-      });
-      return {
-        outcome: 'conflict',
-        accepted: false,
-        error: `The table has ${String(actions.length)} entries for state ${String(currentState)} and ${currentToken}, so SLR(1) cannot decide.`,
-        steps,
-      };
+      return stop(
+        'conflict',
+        `The table has ${actions.length.toString()} entries for state ${state.toString()} and ${token}, so SLR(1) cannot decide.`,
+      );
     }
-
-    const action = actions[0];
-
+    const [action] = actions;
+    if (action.type === 'accept') {
+      record(action, null);
+      return { outcome: 'accepted', accepted: true, steps, parseTreeRoot: nodeStack[0] };
+    }
     if (action.type === 'shift') {
-      const targetState = action.targetStateId ?? 0;
-      stateStack.push(targetState);
-      symbolStack.push(currentToken);
-
-      nodeStack.push({
-        id: `node_${String(nodeIdx++)}`,
-        label: currentToken,
-        children: [],
-      });
-
+      const next = action.targetStateId ?? 0;
+      record(action, next);
+      stateStack.push(next);
+      symbolStack.push(token);
+      nodeStack.push(node(token, []));
       tokenIdx++;
-      steps.push({
-        stepIndex: stepCount++,
-        stateStack: [...stateStack],
-        symbolStack: [...symbolStack],
-        remainingInput: remaining,
-        action: `Shift '${currentToken}' to state ${String(targetState)}`,
-      });
-    } else if (action.type === 'reduce') {
-      const ruleIdx = action.ruleIndex ?? 0;
-      const rule = slr.rules[ruleIdx];
-
-      const rhsLen = rule.rhs[0] === 'ε' && rule.rhs.length === 1 ? 0 : rule.rhs.length;
-      const children: ParseTreeNode[] = [];
-
-      for (let i = 0; i < rhsLen; i++) {
-        stateStack.pop();
-        symbolStack.pop();
-        const child = nodeStack.pop();
-        if (child) {
-          children.unshift(child);
-        }
-      }
-
-      const topState = stateStack[stateStack.length - 1] ?? 0;
-      const nextState = slr.gotoTable.get(topState)?.get(rule.lhs);
-
-      if (nextState === undefined) {
-        return {
-          outcome: 'rejected',
-          accepted: false,
-          error: `GOTO error: No transition for state ${String(topState)} on variable ${rule.lhs}`,
-          steps,
-        };
-      }
-
-      stateStack.push(nextState);
-      symbolStack.push(rule.lhs);
-
-      const parentNode: ParseTreeNode = {
-        id: `node_${String(nodeIdx++)}`,
-        label: rule.lhs,
-        children:
-          rhsLen === 0 ? [{ id: `node_${String(nodeIdx++)}`, label: 'ε', children: [] }] : children,
-      };
-      nodeStack.push(parentNode);
-
-      steps.push({
-        stepIndex: stepCount++,
-        stateStack: [...stateStack],
-        symbolStack: [...symbolStack],
-        remainingInput: remaining,
-        action: `Reduce by ${rule.lhs} -> ${rule.rhs.join(' ')} (goto state ${String(nextState)})`,
-      });
-    } else {
-      // action.type === 'accept'
-      steps.push({
-        stepIndex: stepCount,
-        stateStack: [...stateStack],
-        symbolStack: [...symbolStack],
-        remainingInput: remaining,
-        action: 'Accept',
-      });
-      return {
-        outcome: 'accepted',
-        accepted: true,
-        steps,
-        parseTreeRoot: nodeStack[nodeStack.length - 1],
-      };
+      continue;
     }
+    const rule = slr.rules[action.ruleIndex ?? 0];
+    const size = rule.rhs[0] === 'ε' ? 0 : rule.rhs.length;
+    const kept = nodeStack.length - size;
+    const next = slr.gotoTable.get(stateStack[kept])?.get(rule.lhs) ?? 0;
+    record(action, next);
+    const children = nodeStack.splice(kept);
+    symbolStack.splice(kept);
+    stateStack.splice(kept + 1);
+    nodeStack.push(node(rule.lhs, size === 0 ? [node('ε', [])] : children));
+    symbolStack.push(rule.lhs);
+    stateStack.push(next);
   }
-
-  return {
-    outcome: 'limit',
-    accepted: false,
-    error: `No result yet: stopped after ${limit.toString()} steps.`,
-    steps,
-  };
+  return stop('limit', `Stopped after ${limit.toString()} steps without a result.`);
 }

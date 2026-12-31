@@ -212,26 +212,19 @@ test('grammars and expressions are files too', async ({ page }) => {
   const app = new App(page);
   await app.open();
   await app.newFile('Context-free grammar');
-  const rules = page.getByRole('textbox');
-  await rules.fill('');
-  await page.getByRole('button', { name: 'LL(1) Parser' }).click();
-  await expect(page.getByRole('main')).toContainText('Write a rule first');
-  await page.getByRole('button', { name: 'Rules Editor' }).click();
-  await rules.fill('S -> aSb | ab\nA -> b');
+  const right = page.getByRole('textbox', { name: 'Right side of rule 1' });
+  await right.fill('aSb | ab');
   await expect(app.saveState()).toHaveText('Saved in this browser');
   await page.reload();
-  await expect(rules).toHaveValue('S -> aSb | ab\nA -> b');
-  // What was typed just before a preset or the wizard comes back too.
-  await rules.fill('S -> aSb | ab\nA -> bb');
-  await page.getByRole('button', { name: 'Balanced Parentheses' }).click();
-  await expect(rules).toHaveValue(/S S/);
+  await expect(right).toHaveValue('aSb | ab');
+  // What was typed just before all rules are replaced comes back too.
+  await right.fill('aSb | abb');
+  await page.getByRole('button', { name: 'Paste as text' }).click();
+  await page.getByRole('dialog').getByRole('textbox').fill('S -> c');
+  await page.getByRole('button', { name: 'Replace all rules' }).click();
+  await expect(right).toHaveValue('c');
   await page.getByRole('button', { name: 'Undo' }).click();
-  await expect(rules).toHaveValue('S -> aSb | ab\nA -> bb');
-  await page.getByRole('button', { name: 'Simplify & CNF Wizard' }).click();
-  await page.getByRole('button', { name: /^Apply Full/ }).click();
-  await expect(rules).not.toHaveValue('S -> aSb | ab\nA -> bb');
-  await page.getByRole('button', { name: 'Undo' }).click();
-  await expect(rules).toHaveValue('S -> aSb | ab\nA -> bb');
+  await expect(right).toHaveValue('aSb | abb');
 
   await page.getByRole('link', { name: 'TuringCanvas' }).click();
   await app.newFile('Regular expression');
@@ -304,16 +297,19 @@ test('an error does not follow the user to another screen', async ({ page }) => 
   await expect(page.getByRole('alert')).toHaveCount(0);
 });
 
-test('a line without an arrow is still reported after a reload', async ({ page }) => {
+test('a rule without a variable is still reported after a reload', async ({ page }) => {
   const app = new App(page);
   await app.open();
   await app.newFile('Context-free grammar');
-  await page.getByRole('textbox').fill('S -> aSb | ε\nB ->\nA');
-  await expect(page.getByText(/Line 3 .*arrow/)).toBeVisible();
+  await page.getByRole('button', { name: 'Add rule' }).click();
+  const right = page.getByRole('textbox', { name: 'Right side of rule 2' });
+  await right.fill('b');
+  const message = page.getByText('Write the variable that this rule replaces.');
+  await expect(message).toBeVisible();
   await expect(app.saveState()).toHaveText('Saved in this browser');
   await page.reload();
-  await expect(page.getByRole('textbox')).toHaveValue('S -> aSb | ε\nB -> ε\nA');
-  await expect(page.getByText(/Line 3 .*arrow/)).toBeVisible();
+  await expect(right).toHaveValue('b');
+  await expect(message).toBeVisible();
 });
 
 test('a change of the screen is announced', async ({ page }) => {

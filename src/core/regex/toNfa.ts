@@ -1,5 +1,5 @@
 import type { FaDocument, RegexDocument } from '../../types/document';
-import { finiteAutomaton, transitionsOf } from '../conversions/prepare';
+import { finiteAutomaton, transitionsOf, unusableLetter } from '../conversions/prepare';
 import { step, type Conversion, type ConversionStep, type Mark } from '../conversions/steps';
 import { runBatch } from '../sim/engine';
 import type { RegexNode } from './RegexAST';
@@ -73,14 +73,10 @@ export function regexToNfa(doc: RegexDocument): Conversion {
   const read = readRegex(doc.expression);
   if (!read.ok) return { ok: false, reason: read.message };
   const { parts, result } = automaton(read.ast, `${doc.name} as NFA`);
-  for (const { node } of parts) {
-    if (node.type === 'literal' && /[,;/|\sελ]/.test(node.value)) {
-      return {
-        ok: false,
-        reason: `The letter ${node.value.trim() || '“space”'} has another meaning in the labels of a drawing, so the editor cannot show this automaton.`,
-      };
-    }
-  }
+  const problem = unusableLetter(
+    parts.flatMap(({ node }) => (node.type === 'literal' ? [node.value] : [])),
+  );
+  if (problem !== null) return { ok: false, reason: problem };
 
   const stepAt = (index: number): ConversionStep => {
     const { node, start, end, inner, moves } = parts[index];

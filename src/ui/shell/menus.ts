@@ -43,12 +43,16 @@ const CONVERSIONS: Record<DocumentKind, [label: string, name: ConversionName][]>
     ['NFA to DFA', 'toDfa'],
     ['Minimise the DFA', 'minimise'],
     ['To a regular expression', 'toRegex'],
+    ['To a regular grammar', 'toGrammar'],
   ],
   pda: [['To a grammar', 'toGrammar']],
   mealy: [['To a Moore machine', 'toMoore']],
   moore: [['To a Mealy machine', 'toMealy']],
   tm: [],
-  grammar: [],
+  grammar: [
+    ['To a finite automaton', 'toFa'],
+    ['To a pushdown automaton', 'toPda'],
+  ],
   regex: [['To an ε-NFA', 'toNfa']],
 };
 

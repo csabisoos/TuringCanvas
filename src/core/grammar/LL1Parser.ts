@@ -20,11 +20,14 @@ export interface LL1TableResult {
   followSets: Map<string, Set<string>>;
 }
 
+/** A configuration and what follows from it. */
 export interface LL1Step {
-  stepIndex: number;
-  stack: string[]; // top of stack is at the end or index 0
-  remainingInput: string;
-  action: string;
+  /** The top is first. */
+  stack: string[];
+  /** The input that is left, with the end marker. */
+  unread: string[];
+  /** The rule that is applied next; null when a terminal is read or the parse ends. */
+  rule: ProductionRule | null;
 }
 
 export interface LL1SimulationResult {
@@ -269,58 +272,67 @@ export function simulateLL1(
   const steps: LL1Step[] = [];
   let tokenIdx = 0;
 
-  const record = (action: string, remaining: string): void => {
+  const record = (rule: ProductionRule | null): void => {
     steps.push({
-      stepIndex: steps.length,
-      stack: stack.map((n) => n.label),
-      remainingInput: remaining,
-      action,
+      stack: stack.map((n) => n.label).reverse(),
+      unread: tokens.slice(tokenIdx),
+      rule,
     });
   };
-  const stop = (outcome: ParseOutcome, error: string): LL1SimulationResult => ({
-    outcome,
-    accepted: false,
-    error,
-    steps,
-  });
+  const stop = (outcome: ParseOutcome, error: string): LL1SimulationResult => {
+    record(null);
+    return { outcome, accepted: false, error, steps };
+  };
 
   while (steps.length < limit) {
     const top = stack[stack.length - 1];
     const token = tokens[tokenIdx];
-    const remaining = tokens.slice(tokenIdx).join(' ');
 
     if (stack.length === 1 && tokenIdx === tokens.length - 1) {
-      record('Accept', remaining);
+      record(null);
       return { outcome: 'accepted', accepted: true, steps, parseTreeRoot: root };
     }
 
     if (g.variables.has(top.label)) {
       const cell = table.get(top.label)?.get(token) ?? [];
       if (cell.length === 0) {
-        record(`Error: No rule M[${top.label}, '${token}']`, remaining);
-        return stop('rejected', `There is no rule for ${top.label} and ${token}.`);
+        const expected = [...g.terminals, end].filter((t) => table.get(top.label)?.has(t));
+        return stop('rejected', unexpected(token, expected, end));
       }
       if (cell.length > 1) {
-        const problem = `The table has ${cell.length.toString()} entries for ${top.label} and ${token}, so LL(1) cannot decide.`;
-        record(`Conflict: M[${top.label}, '${token}']`, remaining);
-        return stop('conflict', problem);
+        return stop(
+          'conflict',
+          `The table has ${cell.length.toString()} entries for ${top.label} and ${token}, so LL(1) cannot decide.`,
+        );
       }
       const [rule] = cell;
+      record(rule);
       top.children = rule.rhs.map(node);
       stack.pop();
       if (rule.rhs[0] !== 'ε') stack.push(...[...top.children].reverse());
-      record(`Apply ${rule.lhs} -> ${rule.rhs.join(' ')}`, remaining);
       continue;
     }
 
     if (top.label !== token || stack.length === 1) {
-      record(`Mismatch: Expected '${top.label}', found '${token}'`, remaining);
-      return stop('rejected', `Expected ${top.label} but found ${token}.`);
+      return stop('rejected', unexpected(token, [top.label], end));
     }
+    record(null);
     stack.pop();
     tokenIdx++;
-    record(`Match '${token}'`, remaining);
   }
 
-  return stop('limit', `No result yet: stopped after ${limit.toString()} steps.`);
+  return stop('limit', `Stopped after ${limit.toString()} steps without a result.`);
+}
+
+/** What comes next and what could have come, for the reason of a rejection. */
+export function unexpected(token: string, expected: string[], end: string): string {
+  const names = expected.map((t) => (t === end ? 'the end' : t));
+  const wanted =
+    names.length < 2
+      ? names.join('')
+      : `${names.slice(0, -1).join(', ')} or ${names[names.length - 1]}`;
+  const found = token === end ? 'The input ends' : `${token} comes next`;
+  return names.length === 0
+    ? `${found}, and no rule fits.`
+    : `${found}, but ${wanted} was expected.`;
 }

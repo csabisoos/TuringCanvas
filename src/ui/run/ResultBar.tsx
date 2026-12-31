@@ -1,4 +1,4 @@
-import type { ReactElement } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 import type { Outcome } from '../../core/sim/types';
 import { continueRun, useSessionStore } from '../../store/sessionStore';
 import type { GraphDocument, GraphKind } from '../../types/document';
@@ -10,7 +10,37 @@ const LOOK = {
   accepted: { icon: 'check', box: 'bg-ok-wash', color: 'text-ok' },
   rejected: { icon: 'close', box: 'bg-no-wash', color: 'text-no' },
   limit: { icon: 'alert', box: 'bg-warn-wash', color: 'text-warn' },
+  conflict: { icon: 'alert', box: 'bg-warn-wash', color: 'text-warn' },
 } as const;
+
+/** Always in the page, because screen readers only report changes inside of it. */
+export function ResultBox({
+  outcome,
+  title,
+  children,
+}: {
+  /** null while there is nothing to say. */
+  outcome: keyof typeof LOOK | null;
+  title: string;
+  children: ReactNode;
+}): ReactElement {
+  return (
+    <div role="status" aria-label="Result" className="flex-none">
+      {outcome && (
+        <div
+          className={`mx-6 mb-3 flex max-h-[20vh] min-h-11 overflow-y-auto flex-wrap items-center gap-x-3 gap-y-1 rounded px-4 py-1.5 max-[1099px]:mx-4 max-[699px]:mx-3 ${LOOK[outcome].box}`}
+        >
+          <Icon
+            name={LOOK[outcome].icon}
+            className={`size-6! stroke-[2.75]! ${LOOK[outcome].color}`}
+          />
+          <b className={`text-[19px] ${LOOK[outcome].color}`}>{title}</b>
+          {children}
+        </div>
+      )}
+    </div>
+  );
+}
 
 /** A machine with output does not decide, so its outcomes have other names. */
 export function outcomeTitle(kind: GraphKind, outcome: Outcome): string {
@@ -21,7 +51,6 @@ export function outcomeTitle(kind: GraphKind, outcome: Outcome): string {
   return outcome === 'accepted' ? 'Accepted' : 'Rejected';
 }
 
-/** Always in the page, because screen readers only report changes inside of it. */
 export function ResultBar({ doc }: { doc: GraphDocument }): ReactElement {
   const run = useSessionStore((s) => s.run);
   const step = run?.simulation.steps()[run.shown];
@@ -33,32 +62,24 @@ export function ResultBar({ doc }: { doc: GraphDocument }): ReactElement {
       ? run?.simulation.result(id).tapes?.map((tape) => tape || 'blank')
       : undefined;
   return (
-    <div role="status" aria-label="Result" className="flex-none">
-      {outcome && reason && (
-        <div
-          className={`mx-6 mb-3 flex max-h-[20vh] min-h-11 overflow-y-auto flex-wrap items-center gap-x-3 gap-y-1 rounded px-4 py-1.5 max-[1099px]:mx-4 max-[699px]:mx-3 ${LOOK[outcome].box}`}
+    <ResultBox
+      outcome={outcome && reason ? outcome : null}
+      title={outcome ? outcomeTitle(doc.kind, outcome) : ''}
+    >
+      <span className="min-w-0 flex-[1_1_240px] wrap-anywhere">
+        <WithNames text={reason?.replace(/\.$/, '') ?? ''} names={names} />.
+        {tapes && ` ${tapes.length === 1 ? 'Tape' : 'Tapes'}: ${tapes.join(' and ')}`}
+      </span>
+      {outcome === 'limit' && (
+        <Button
+          variant="outline"
+          onClick={() => {
+            continueRun(10_000);
+          }}
         >
-          <Icon
-            name={LOOK[outcome].icon}
-            className={`size-6! stroke-[2.75]! ${LOOK[outcome].color}`}
-          />
-          <b className={`text-[19px] ${LOOK[outcome].color}`}>{outcomeTitle(doc.kind, outcome)}</b>
-          <span className="min-w-0 flex-[1_1_240px] wrap-anywhere">
-            <WithNames text={reason.replace(/\.$/, '')} names={names} />.
-            {tapes && ` ${tapes.length === 1 ? 'Tape' : 'Tapes'}: ${tapes.join(' and ')}`}
-          </span>
-          {outcome === 'limit' && (
-            <Button
-              variant="outline"
-              onClick={() => {
-                continueRun(10_000);
-              }}
-            >
-              Run 10,000 more steps
-            </Button>
-          )}
-        </div>
+          Run 10,000 more steps
+        </Button>
       )}
-    </div>
+    </ResultBox>
   );
 }
