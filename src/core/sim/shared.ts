@@ -1,0 +1,29 @@
+import type { AnyLabel, DocTransition, GraphDocument } from '../../types/document';
+
+export function initialStateId(doc: GraphDocument): string {
+  const initial = doc.states.find((s) => s.initial);
+  if (!initial) throw new Error('The machine has no initial state.');
+  return initial.id;
+}
+
+export function stateNames(doc: GraphDocument): (id: string) => string {
+  const names = new Map(doc.states.map((s) => [s.id, s.name]));
+  return (id) => names.get(id) ?? '';
+}
+
+/** The moves out of each state, one for every label, in the form the machine works with. */
+export function moves<L extends AnyLabel, M>(
+  transitions: DocTransition<L>[],
+  prepare: (label: L) => M,
+): (stateId: string) => (M & { transitionId: string; to: string })[] {
+  const from = new Map<string, (M & { transitionId: string; to: string })[]>();
+  for (const { id, from: source, to, labels } of transitions) {
+    const list = from.get(source) ?? [];
+    for (const label of labels) list.push({ ...prepare(label), transitionId: id, to });
+    from.set(source, list);
+  }
+  return (stateId) => from.get(stateId) ?? [];
+}
+
+export const startsAt = (input: string[], position: number, read: string[]): boolean =>
+  read.every((letter, i) => input[position + i] === letter);

@@ -175,3 +175,15 @@ Screenshots at 1440 and 820 px were looked at for the grammar, LL(1) and pumping
 
 - On 2026-12-31 the owner allowed pushing the work to `develop`; this replaces "never push" for that branch only. `63d20c9` was pushed and created the branch. `main` was not touched.
 - GitHub Pages deploys only from `main` (`.github/workflows/deploy.yml`), so the live site still shows `2384e96` of 2026-11-08. Checked in a browser: its start screen loads, its editor crashes with the missing `ReactFlowProvider` (finding A1, fixed on `develop`).
+
+### Published to `main`
+
+- Later on 2026-12-31 the owner corrected this: the work goes to `main`, the default branch. `7294150` was pushed there as a fast-forward, which starts the deployment. `develop` stays on GitHub at `63d20c9` until the owner decides about it.
+
+## Milestone 4: Simulation engine
+
+### Task 1: Engine and finite automata: done
+
+- Evidence: the test file failed first (module missing). 200 random automata agree with an independent simulation on every word up to 6 letters.
+- Decision: `Simulation` has two more functions than the spec, `acceptedId()` and `result(id)`. The spec's `TapeView` shows at most 41 cells, so the whole tape has to come from elsewhere.
+- Decision: the reason for a rejection looks at the whole run. A branch may have read all the input and stopped long before the last one got stuck.
