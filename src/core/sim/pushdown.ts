@@ -64,7 +64,7 @@ export function pushdownFamily(doc: PdaDocument, input: string[]): Family<Pushdo
         emptyStack: 'The input is read and the stack is empty.',
         both: `The input is read, ${name(stateId)} is an accepting state and the stack is empty.`,
       })[doc.acceptance],
-    rejectReason: (all) => {
+    rejectReason: (all): string => {
       const unread = all.reduce((least, n) => Math.min(least, input.length - n.position), Infinity);
       if (unread > 0) {
         const letters = unread === 1 ? '1 letter is' : `${unread.toString()} letters are`;

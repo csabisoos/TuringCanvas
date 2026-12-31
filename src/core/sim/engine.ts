@@ -167,25 +167,25 @@ function simulate<N extends Node>(
     input,
     steps: () => steps,
     outcome,
-    next: () => {
+    next: (): SimStep | null => {
       if (outcome() !== null) return null;
       addStep(ahead);
       return steps[steps.length - 1];
     },
-    extend: (extraSteps) => {
+    extend: (extraSteps): void => {
       if (outcome() !== 'limit') return;
       maxSteps = Math.max(maxSteps, steps.length - 1) + extraSteps;
       maxConfigurations += MAX_CONFIGURATIONS;
       for (const entry of ahead) known.delete(entry.node.key);
       settle();
     },
-    movesAfter: (stepIndex) => {
+    movesAfter: (stepIndex): string[] => {
       const next = stepIndex + 1 < steps.length ? steps[stepIndex + 1].configurations : ahead;
       const ids = next.map((c) => c.transitionId).filter((id) => id !== null);
       return [...new Set(ids)];
     },
     acceptedId: () => acceptedId,
-    fate: (id) => {
+    fate: (id): 'accepts' | 'continues' | 'stuck' | 'merged' => {
       const { node } = entries[id];
       if (family.accepted(node)) return 'accepts';
       if (parents.has(id)) return 'continues';

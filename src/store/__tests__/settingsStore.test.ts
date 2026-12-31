@@ -72,7 +72,8 @@ describe('the theme', () => {
     const listeners = new Set<() => void>();
     const query = {
       matches: dark,
-      addEventListener: (_: string, listener: () => void) => listeners.add(listener),
+      addEventListener: (_: string, listener: () => void): Set<() => void> =>
+        listeners.add(listener),
     };
     vi.stubGlobal('matchMedia', () => query);
     return {

@@ -33,7 +33,7 @@ export function Anchored({
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(element);
-    return () => {
+    return (): void => {
       observer.disconnect();
     };
   }, []);

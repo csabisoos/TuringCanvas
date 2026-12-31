@@ -82,7 +82,7 @@ export const REGULAR_LANGUAGES: LanguageDef[] = [
   },
   {
     id: 'angtbm',
-    explain: (w) => {
+    explain: (w): string => {
       const [a, b] = [many(w, 'a'), many(w, 'b')];
       const isMore = letters(w, 'a') > letters(w, 'b');
       return (
@@ -133,7 +133,7 @@ export const REGULAR_LANGUAGES: LanguageDef[] = [
   },
   {
     id: 'anbkcnk',
-    explain: (w) => {
+    explain: (w): string => {
       const sum = letters(w, 'a') + letters(w, 'b');
       const isSame = sum === letters(w, 'c');
       return (

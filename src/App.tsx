@@ -28,7 +28,7 @@ function App(): ReactElement {
   useEffect(() => {
     followAddress();
     window.addEventListener('hashchange', followAddress);
-    return () => {
+    return (): void => {
       window.removeEventListener('hashchange', followAddress);
     };
   }, []);

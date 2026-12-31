@@ -8,7 +8,7 @@ import type { DocTest, GraphDocument } from '../../types/document';
 import { Button } from '../components/Button';
 import { Dialog } from '../components/Dialog';
 import { Field } from '../components/Field';
-import { outcomeTitle } from './ResultBar';
+import { outcomeTitle } from './outcomeTitle';
 import { parseTestList } from './testList';
 
 /** Milliseconds of work between two pictures, so that the page stays usable. */
@@ -46,7 +46,7 @@ export function TestMany({
   const frame = useRef(0);
   const table = useRef<HTMLTableElement>(null);
   useEffect(
-    () => () => {
+    () => (): void => {
       cancelAnimationFrame(frame.current);
     },
     [],

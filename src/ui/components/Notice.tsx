@@ -20,7 +20,7 @@ function NoticeBox({ id, kind, title, text, action }: Notice & { id: number }): 
     const timer = setTimeout(() => {
       dismiss(id);
     }, SUCCESS_MS);
-    return () => {
+    return (): void => {
       clearTimeout(timer);
     };
   }, [goesAway, id]);

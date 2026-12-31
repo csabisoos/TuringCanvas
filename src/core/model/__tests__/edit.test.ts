@@ -200,6 +200,13 @@ describe('editing the rest', () => {
     expect(moveItems(doc, new Map([[q0, { x: 0, y: 0 }]]))).toBe(doc);
   });
 
+  it('moving a Moore state keeps its output', () => {
+    const { doc, id } = addState(graph('moore'), { x: 0, y: 0 });
+    if (doc.kind !== 'moore') throw new Error('kind changed');
+    const moved = moveItems(setOutput(doc, id, '1'), new Map([[id, { x: 5, y: 6 }]]));
+    expect(moved.states).toEqual([{ ...moved.states[0], x: 5, y: 6, output: '1' }]);
+  });
+
   it('writes notes', () => {
     const { doc, id } = addNote(graph('fa'), { x: 0, y: 0 }, 'one');
     expect(setNoteText(doc, id, 'two').notes[0].text).toBe('two');
@@ -241,23 +248,26 @@ describe('invariants', () => {
     const labels = (): ReturnType<typeof randomLabel>[] =>
       Array.from({ length: Math.floor(next() * 3) }, () => randomLabel(next, kind, tapes));
     const edits: (() => GraphDocument)[] = [
-      () => addState(doc, point()).doc,
-      () => addState(doc, point()).doc,
-      () => connect(doc, state(), state(), labels()).doc,
-      () => connect(doc, state(), state(), labels()).doc,
-      () => connect(doc, state(), state(), labels()).doc,
-      () => setLabels(doc, some<{ id: string }>(doc.transitions)?.id ?? 'nothing', labels()),
-      () => renameState(doc, state(), `q${Math.floor(next() * 9).toString()}`),
-      () => setInitial(doc, next() < 0.2 ? null : state()),
-      () => setAccepting(doc, state(), next() < 0.5),
-      () => (doc.kind === 'moore' ? setOutput(doc, state(), some(['', '1', undefined])) : doc),
-      () => addNote(doc, point(), 'note').doc,
-      () => moveItems(doc, new Map([[state(), point()]])),
-      () => {
+      (): GraphDocument => addState(doc, point()).doc,
+      (): GraphDocument => addState(doc, point()).doc,
+      (): GraphDocument => connect(doc, state(), state(), labels()).doc,
+      (): GraphDocument => connect(doc, state(), state(), labels()).doc,
+      (): GraphDocument => connect(doc, state(), state(), labels()).doc,
+      (): GraphDocument =>
+        setLabels(doc, some<{ id: string }>(doc.transitions)?.id ?? 'nothing', labels()),
+      (): GraphDocument => renameState(doc, state(), `q${Math.floor(next() * 9).toString()}`),
+      (): GraphDocument => setInitial(doc, next() < 0.2 ? null : state()),
+      (): GraphDocument => setAccepting(doc, state(), next() < 0.5),
+      (): GraphDocument =>
+        doc.kind === 'moore' ? setOutput(doc, state(), some(['', '1', undefined])) : doc,
+      (): GraphDocument => addNote(doc, point(), 'note').doc,
+      (): GraphDocument => moveItems(doc, new Map([[state(), point()]])),
+      (): GraphDocument => {
         const items: { id: string }[] = [...doc.states, ...doc.transitions, ...doc.notes];
         return removeItems(doc, new Set([some(items)?.id ?? 'nothing']));
       },
-      () => arrange(doc, some(['circular', 'hierarchical', 'force'] as const) ?? 'circular'),
+      (): GraphDocument =>
+        arrange(doc, some(['circular', 'hierarchical', 'force'] as const) ?? 'circular'),
     ];
     let most = 0;
     for (let i = 0; i < 500; i++) {

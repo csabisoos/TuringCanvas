@@ -134,7 +134,7 @@ test('two hundred files leave the start screen usable', async ({ page }) => {
 
 test('a browser that keeps no files says so', async ({ page }) => {
   await page.addInitScript(() => {
-    Storage.prototype.setItem = () => {
+    Storage.prototype.setItem = (): never => {
       throw new DOMException('blocked', 'SecurityError');
     };
   });

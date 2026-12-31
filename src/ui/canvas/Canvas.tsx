@@ -418,7 +418,7 @@ function useConnecting(isOn: boolean): {
     window.addEventListener('pointermove', onMove);
     window.addEventListener('pointerup', onUp);
     window.addEventListener('pointercancel', onCancel);
-    return () => {
+    return (): void => {
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onUp);
       window.removeEventListener('pointercancel', onCancel);
@@ -428,13 +428,13 @@ function useConnecting(isOn: boolean): {
   const isControl = (target: EventTarget): boolean =>
     target instanceof Element && target.closest('button, input, textarea') !== null;
   return {
-    onPointerDownCapture: (event) => {
+    onPointerDownCapture: (event): void => {
       // A second finger makes it a pinch.
       if (!event.isPrimary) step({ type: 'cancel' });
       else if (event.button === 0 && !isControl(event.target)) send('down', event);
     },
     // Otherwise the state would take the focus from the label field that has just opened.
-    onMouseDownCapture: (event) => {
+    onMouseDownCapture: (event): void => {
       if (stateAt(event) !== null && !isControl(event.target)) event.preventDefault();
     },
   };
@@ -583,7 +583,7 @@ function ZoomBox({ canArrange }: { canArrange: boolean }): ReactElement {
   const fit = useFit();
   const arrangeAs = (label: string, algorithm: LayoutAlgorithm): MenuItem => ({
     label,
-    onSelect: () => {
+    onSelect: (): void => {
       editGraph((d) => arrange(d, algorithm));
       fit();
     },

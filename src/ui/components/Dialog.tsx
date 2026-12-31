@@ -29,7 +29,7 @@ export function Dialog({
   useLayoutEffect(() => {
     const dialog = ref.current;
     dialog?.showModal();
-    return () => {
+    return (): void => {
       dialog?.close();
     };
   }, []);

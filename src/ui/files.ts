@@ -16,10 +16,8 @@ import {
 } from '../store/documentStore';
 import { deleteFile, isBlank, listFiles, loadFile } from '../store/library';
 import { isGraph, useSessionStore } from '../store/sessionStore';
-import type { DocumentKind, GraphKind, TcDocument } from '../types/document';
-import type { AutomataEdge, AutomataNode } from '../types/ui';
+import type { DocumentKind, TcDocument } from '../types/document';
 import { clearNotices, notify } from './components/notices';
-import { fromLegacyGraph } from '../core/model/adapters';
 import { rulesFromText } from '../core/grammar/text';
 import { navigate, parseRoute } from './shell/route';
 
@@ -91,25 +89,6 @@ export function openAsNewFile(doc: TcDocument): void {
   });
 }
 
-/** Opens the result of a conversion as a new file; false if that did not happen. */
-export function openConverted(
-  kind: GraphKind,
-  nodes: AutomataNode[],
-  edges: AutomataEdge[],
-): boolean {
-  const name = useDocumentStore.getState().doc?.name;
-  const { doc: converted, unreadable } = fromLegacyGraph(kind, { nodes, edges }, { name });
-  if (unreadable > 0) {
-    notify({
-      kind: 'error',
-      title: 'The result could not be opened',
-      text: 'The characters , ; / and | separate parts of labels and cannot be symbols.',
-    });
-    return false;
-  }
-  return show(converted, null);
-}
-
 /** Opens the file, or shows the question or the error. */
 export function openResult(result: ReadResult, fileName: string): void {
   useQuestion.setState({ question: null, fileName });
@@ -175,7 +154,7 @@ export function openFromLibrary(id: string): void {
           text: 'It cannot be opened.',
           action: {
             label: 'Remove it from the list',
-            onSelect: () => {
+            onSelect: (): void => {
               deleteFile(id);
               clearNotices();
             },

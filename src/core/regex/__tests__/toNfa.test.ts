@@ -13,10 +13,10 @@ function randomExpression(next: () => number, depth = 4): string {
   if (depth === 0 || next() < 0.25) return pick(next, ['a', 'b', 'ε']);
   const part = (): string => randomExpression(next, depth - 1);
   return pick(next, [
-    () => `(${part()}+${part()})`,
-    () => `(${part()}|${part()})`,
-    () => part() + part(),
-    () => `(${part()})*`,
+    (): string => `(${part()}+${part()})`,
+    (): string => `(${part()}|${part()})`,
+    (): string => part() + part(),
+    (): string => `(${part()})*`,
   ])();
 }
 

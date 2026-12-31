@@ -263,7 +263,7 @@ function useGlobalKeys(canUndo: boolean, canRedo: boolean): void {
       if (isRedo ? canRedo : canUndo) (isRedo ? redo : undo)();
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => {
+    return (): void => {
       window.removeEventListener('keydown', onKeyDown);
     };
   }, [canUndo, canRedo]);

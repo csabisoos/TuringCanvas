@@ -6,10 +6,10 @@ import { Tabs } from '../components/Tabs';
 import { Margin, MarginButton } from '../editor/Margin';
 import { ConvertTab } from './ConvertTab';
 import { GrammarMargin } from './GrammarMargin';
-import { METHODS, ParseControls, ParseMargin, ParseTab } from './ParseTab';
+import { ParseControls, ParseMargin, ParseTab } from './ParseTab';
 import { RulesTab } from './RulesTab';
 import { SimplifyTab } from './SimplifyTab';
-import { useParse } from './useParse';
+import { METHODS, useParse } from './useParse';
 
 const TABS = [
   { id: 'rules', label: 'Rules' },

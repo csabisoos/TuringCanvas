@@ -21,15 +21,3 @@ export interface PDAData {
   initialStackSymbol: string; // usually 'Z' or 'Z0'
   acceptanceCriteria: AcceptanceCriteria;
 }
-
-export interface PDAConfiguration {
-  stateId: string;
-  remainingInput: string;
-  stack: string[]; // index 0 is top of stack
-}
-
-export interface PDASimulationStep {
-  stepIndex: number;
-  configurations: PDAConfiguration[];
-  accepted: boolean;
-}

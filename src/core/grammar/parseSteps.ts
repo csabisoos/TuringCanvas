@@ -100,7 +100,7 @@ function parseLL1(grammar: GrammarData): (input: string) => Parse {
               : `${top} is on top and is read.`,
           tree: () => [treeAt(i).root],
           // Node ids follow the order of the rules, so the top of the stack can be found again.
-          get current() {
+          get current(): string | null {
             return treeAt(i).next;
           },
           tableCell: isCell ? [top, unread[0]] : null,

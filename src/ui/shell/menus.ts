@@ -16,19 +16,19 @@ const HELP: { label: string; items: MenuItem[] } = {
   items: [
     {
       label: 'Guide',
-      onSelect: () => {
+      onSelect: (): void => {
         navigate({ view: 'help' });
       },
     },
     {
       label: 'Keyboard shortcuts',
-      onSelect: () => {
+      onSelect: (): void => {
         useSessionStore.setState({ dialog: 'shortcuts' });
       },
     },
     {
       label: 'Settings',
-      onSelect: () => {
+      onSelect: (): void => {
         navigate({ view: 'settings' });
       },
     },
@@ -111,7 +111,7 @@ export function fileMenus(
         {
           label: 'New',
           hint: 'Choose what to define',
-          onSelect: () => {
+          onSelect: (): void => {
             navigate({ view: 'start' });
           },
         },

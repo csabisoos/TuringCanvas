@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { AutomataNode } from '../types/ui';
 import {
   accepts,
   derives,
@@ -32,7 +33,7 @@ describe('seeded generators', () => {
   });
 
   it('decides words of a hand-made automaton with an ε-move', () => {
-    const state = (id: string, isInitial: boolean, isAccepting: boolean) => ({
+    const state = (id: string, isInitial: boolean, isAccepting: boolean): AutomataNode => ({
       id,
       label: id,
       position: { x: 0, y: 0 },

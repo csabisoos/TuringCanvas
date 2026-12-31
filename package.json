@@ -1,12 +1,12 @@
 {
   "name": "turingcanvas",
   "version": "1.0.0",
-  "description": "A modern, offline-capable (PWA) alternative to JFLAP for simulating and visualizing formal languages, state machines, and finite automata. Built with React and TypeScript.",
+  "description": "Draw, run and convert automata and grammars in the browser.",
   "scripts": {
     "dev": "vite",
     "build": "npm run type-check && vite build",
     "preview": "vite preview",
-    "lint": "eslint .",
+    "lint": "eslint . --max-warnings 0",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
@@ -23,7 +23,7 @@
   },
   "keywords": [],
   "author": "",
-  "license": "ISC",
+  "license": "MIT",
   "type": "module",
   "bugs": {
     "url": "https://github.com/csabisoos/TuringCanvas/issues"

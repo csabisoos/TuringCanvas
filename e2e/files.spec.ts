@@ -107,27 +107,27 @@ test('AC03 every edit can be undone and done again', async ({ page }) => {
       ]);
 
   const edits: [string, () => Promise<void>][] = [
-    ['add', () => app.addState(350, 500)],
+    ['add', (): Promise<void> => app.addState(350, 500)],
     [
       'rename',
-      async () => {
+      async (): Promise<void> => {
         await q0.dblclick();
         await app.canvas().getByRole('textbox').fill('start');
         await page.keyboard.press('Enter');
       },
     ],
-    ['mark', () => app.toggleAccepting('q1')],
+    ['mark', (): Promise<void> => app.toggleAccepting('q1')],
     [
       'connect',
-      async () => {
+      async (): Promise<void> => {
         await app.connect('q0', 'q1', 'a');
       },
     ],
-    ['drag', () => app.drag(app.state('q1'), { x: 900, y: 500 })],
-    ['note', () => app.addNote(700, 200, 'text')],
+    ['drag', (): Promise<void> => app.drag(app.state('q1'), { x: 900, y: 500 })],
+    ['note', (): Promise<void> => app.addNote(700, 200, 'text')],
     [
       'arrange',
-      async () => {
+      async (): Promise<void> => {
         await page.getByRole('button', { name: 'Arrange' }).click();
         await page.getByRole('menuitem', { name: 'Layers' }).click();
       },
@@ -150,7 +150,7 @@ test('AC03 every edit can be undone and done again', async ({ page }) => {
   const later: [string, () => Promise<void>][] = [
     [
       'relabel',
-      async () => {
+      async (): Promise<void> => {
         await app.transition('q0', 'q1').dblclick();
         await app.labelField().fill('a, b');
         await page.keyboard.press('Enter');
@@ -158,14 +158,14 @@ test('AC03 every edit can be undone and done again', async ({ page }) => {
     ],
     [
       'delete',
-      async () => {
+      async (): Promise<void> => {
         await q0.click();
         await page.keyboard.press('Delete');
       },
     ],
     [
       'delete several',
-      async () => {
+      async (): Promise<void> => {
         await q0.click();
         await app.state('q1').click({ modifiers: ['Shift'] });
         await page.getByRole('button', { name: 'Delete', exact: true }).click();

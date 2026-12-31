@@ -40,7 +40,7 @@ export function Menu({
       if (!root.current?.contains(event.target as Node)) setStart(null);
     };
     document.addEventListener('pointerdown', onPointerDown, true);
-    return () => {
+    return (): void => {
       document.removeEventListener('pointerdown', onPointerDown, true);
     };
   }, [start]);

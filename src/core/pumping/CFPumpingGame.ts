@@ -23,7 +23,7 @@ export const CF_LANGUAGES: LanguageDef[] = [
   },
   {
     id: 'ww',
-    explain: (w) => {
+    explain: (w): string => {
       const half = w.length / 2;
       if (w.length % 2 !== 0) {
         return `${count(w.length, 'letter')} cannot be cut into two halves, so the word is not in L.`;

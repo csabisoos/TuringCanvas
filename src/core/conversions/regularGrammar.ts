@@ -95,7 +95,7 @@ export function regularGrammarToFa(doc: GrammarDocument): Conversion {
     ? `Each variable becomes a state. ${start} is the start symbol, so its state is initial. The new state ${end} accepts.`
     : `Each variable becomes a state. The variables stand on the left, so the automaton is built backwards: the new state ${end} is initial, and ${start}, the start symbol, accepts.`;
   const steps: (() => ConversionStep)[] = [
-    () => step(intro, { result: partial(variables.size + 1, 0) }),
+    (): ConversionStep => step(intro, { result: partial(variables.size + 1, 0) }),
     ...parts.map(({ rule, from, to, letters, first, ...sizes }, i) => (): ConversionStep => {
       const more = letters.length - 1;
       const through =
@@ -178,7 +178,7 @@ export function faToRegularGrammar(doc: FaDocument): Conversion {
   const shown = states.slice(0, 8).map((s) => `${s.name} becomes ${variable(s.id)}`);
   const pairs = list(states.length > 8 ? [...shown, 'so on'] : shown);
   const steps: (() => ConversionStep)[] = [
-    () =>
+    (): ConversionStep =>
       step(
         `Each state becomes a variable: ${pairs}. The initial state gives the start symbol ${start}.`,
       ),

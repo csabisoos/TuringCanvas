@@ -26,7 +26,7 @@ export function transducerFamily(
     key: `${stateId}|${position.toString()}`,
   });
   return {
-    start: () => {
+    start: (): TransducerNode => {
       const stateId = initialStateId(doc);
       return node(stateId, 0, entering(stateId));
     },

@@ -36,22 +36,3 @@ export interface MooreData {
   transitions: MooreTransition[];
   initialStateId: string;
 }
-
-export interface TransducerStep {
-  stepIndex: number;
-  stateId: string;
-  inputConsumed: string;
-  outputProduced: string;
-  cumulativeOutput: string;
-  remainingInput: string;
-}
-
-export interface TransducerSimulationResult {
-  steps: TransducerStep[];
-  output: string;
-  /** False if the machine stopped because a transition is missing. */
-  complete: boolean;
-  /** Why it stopped; null if complete. */
-  message: string | null;
-  statePath: string[];
-}

@@ -27,7 +27,7 @@ function useChecked(expression: string): string {
     const timer = setTimeout(() => {
       setChecked(expression);
     }, CHECK_DELAY);
-    return () => {
+    return (): void => {
       clearTimeout(timer);
     };
   }, [expression]);

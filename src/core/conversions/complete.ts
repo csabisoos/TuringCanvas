@@ -1,7 +1,7 @@
 import type { FaDocument } from '../../types/document';
 import { freshName } from '../grammar/Grammar';
 import { finiteAutomaton, requireDfa, splitLongReads, splitNote } from './prepare';
-import { step, type Conversion, type Mark } from './steps';
+import { step, type Conversion, type ConversionStep, type Mark } from './steps';
 
 /** Gives every missing transition a trap state to go to. */
 export function completeDfa(doc: FaDocument): Conversion {
@@ -51,7 +51,7 @@ export function completeDfa(doc: FaDocument): Conversion {
     ok: true,
     source,
     steps: [
-      () =>
+      (): ConversionStep =>
         step(
           `${splitNote(doc, source)}${first} has no move on ${read}${others}. They all lead to the new state ${name}. It does not accept, and every letter leads back to it, so the language stays the same.`,
           {

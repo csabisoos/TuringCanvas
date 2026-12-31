@@ -2,7 +2,10 @@ import { describe, it, expect } from 'vitest';
 import { cfgToTopDownPDA } from '../core/conversions/cfgToPda';
 import { pdaToCFG } from '../core/conversions/pdaToCfg';
 import type { GrammarData } from '../types/grammar';
-import { buildPDAFromCanvas } from '../core/PDA';
+import { fromPda, toPda } from '../core/model/adapters';
+import { createSimulation, runToEnd } from '../core/sim/engine';
+import type { PdaDocument } from '../types/document';
+import { machine } from './helpers/machine';
 import { runCYK } from '../core/grammar/CYKParser';
 import { Grammar, parseGrammar } from '../core/grammar/Grammar';
 import { convertToCNF } from '../core/grammar/GrammarTransformations';
@@ -29,10 +32,10 @@ describe('CFG to PDA Top-Down (LL Parser) Conversion', () => {
     expect(pda.data.stackAlphabet.has('S')).toBe(true);
 
     // Verify simulation of converted PDA
-    expect(pda.simulate('')).toBe(true);
-    expect(pda.simulate('ab')).toBe(true);
-    expect(pda.simulate('aabb')).toBe(true);
-    expect(pda.simulate('aab')).toBe(false);
+    expect(accepts(pda.data, '')).toBe(true);
+    expect(accepts(pda.data, 'ab')).toBe(true);
+    expect(accepts(pda.data, 'aabb')).toBe(true);
+    expect(accepts(pda.data, 'aab')).toBe(false);
   });
 });
 
@@ -43,24 +46,24 @@ function pdaOf(
   criteria: AcceptanceCriteria = 'finalState',
 ): PDAData {
   const names = [...new Set(moves.flatMap(([from, to]) => [from, to]))];
-  const { pda, error } = buildPDAFromCanvas(
-    names.map((name, i) => ({
-      id: `id-${name}`,
-      label: name,
-      isInitial: i === 0,
-      isAccepting: accepting.includes(name),
-    })),
-    moves.map(([from, to, label]) => ({
-      source: `id-${from}`,
-      target: `id-${to}`,
-      symbols: [label],
-    })),
-    'Z',
-    criteria,
-  );
-  if (!pda) throw new Error(error);
-  return pda.data;
+  const short = new Map(names.map((name, i) => [name, `s${i.toString()}`]));
+  const at = (name: string): string => short.get(name) ?? '';
+  const doc = machine(
+    'pda',
+    names
+      .map((name, i) => `${i === 0 ? '>' : ''}${accepting.includes(name) ? '*' : ''}${at(name)}`)
+      .join(' '),
+    moves.map(([from, to, label]) => `${at(from)} ${at(to)} ${label}`),
+  ) as PdaDocument;
+  return toPda({
+    ...doc,
+    acceptance: criteria,
+    states: doc.states.map((s, i) => ({ ...s, name: names[i] })),
+  });
 }
+
+const accepts = (pda: PDAData, word: string): boolean =>
+  runToEnd(createSimulation(fromPda(pda, 'converted'), word)).outcome === 'accepted';
 
 /** Words over {a, b} up to length 6 that the grammar derives, by CYK on its normal form. */
 function words(grammar: GrammarData): string[] {
@@ -134,7 +137,7 @@ describe('PDA to CFG Conversion', () => {
     const { variables } = pdaToCFG(pdaOf([['q 0', 'q1', 'a, Z; ε']], ['q1']));
     const names = [...variables].join(' ');
     expect(names).toContain('[q_0,Z,q1]');
-    expect(names).not.toContain('id-');
+    expect(names).not.toContain('s0');
     expect(
       parseGrammar(new Grammar(pdaToCFG(pdaOf([['q 0', 'q1', 'a, Z; ε']], ['q1']))).toString())
         .errors,
@@ -156,6 +159,6 @@ describe('λ and ε', () => {
 
 it('CFG to PDA keeps a grammar variable called Z apart from the bottom of the stack', () => {
   const pda = cfgToTopDownPDA(parseGrammar('S -> a Z\nZ -> b').grammar.getData());
-  expect(pda.simulate('ab')).toBe(true);
-  expect(pda.simulate('a')).toBe(false);
+  expect(accepts(pda.data, 'ab')).toBe(true);
+  expect(accepts(pda.data, 'a')).toBe(false);
 });

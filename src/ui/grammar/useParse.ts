@@ -1,7 +1,9 @@
 import { useCallback, useDeferredValue, useMemo, useState } from 'react';
 import { parserFor, type Method, type Parse } from '../../core/grammar/parseSteps';
 import type { GrammarData } from '../../types/grammar';
-import { usePlayback } from '../run/StepButtons';
+import { usePlayback } from '../run/usePlayback';
+
+export const METHODS: Record<Method, string> = { ll1: 'LL(1)', slr1: 'SLR(1)', cyk: 'CYK' };
 
 export interface ParseSession {
   method: Method;

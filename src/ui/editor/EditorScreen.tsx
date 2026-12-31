@@ -83,7 +83,7 @@ function PresentationBar({ children }: { children: ReactElement }): ReactElement
     };
     document.addEventListener('fullscreenchange', onChange);
     window.addEventListener('keydown', onKeyDown);
-    return () => {
+    return (): void => {
       document.removeEventListener('fullscreenchange', onChange);
       window.removeEventListener('keydown', onKeyDown);
       if (document.fullscreenElement) void document.exitFullscreen();

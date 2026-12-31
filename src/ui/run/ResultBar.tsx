@@ -1,10 +1,10 @@
 import type { ReactElement, ReactNode } from 'react';
-import type { Outcome } from '../../core/sim/types';
 import { continueRun, useSessionStore } from '../../store/sessionStore';
-import type { GraphDocument, GraphKind } from '../../types/document';
+import type { GraphDocument } from '../../types/document';
 import { Button } from '../components/Button';
 import { Icon } from '../components/Icon';
 import { WithNames } from '../components/MathText';
+import { outcomeTitle } from './outcomeTitle';
 
 const LOOK = {
   accepted: { icon: 'check', box: 'bg-ok-wash', color: 'text-ok' },
@@ -40,15 +40,6 @@ export function ResultBox({
       )}
     </div>
   );
-}
-
-/** A machine with output does not decide, so its outcomes have other names. */
-export function outcomeTitle(kind: GraphKind, outcome: Outcome): string {
-  if (outcome === 'limit') return 'No result yet';
-  if (kind === 'mealy' || kind === 'moore') {
-    return outcome === 'accepted' ? 'Finished' : 'No transition';
-  }
-  return outcome === 'accepted' ? 'Accepted' : 'Rejected';
 }
 
 export function ResultBar({ doc }: { doc: GraphDocument }): ReactElement {

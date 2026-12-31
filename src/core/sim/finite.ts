@@ -24,7 +24,7 @@ export function finiteFamily(doc: FaDocument, input: string[]): Family {
     view: () => ({}),
     result: () => ({}),
     acceptReason: ({ stateId }) => `The input is read and ${name(stateId)} is an accepting state.`,
-    rejectReason: (all, last, isSingle) => {
+    rejectReason: (all, last, isSingle): string => {
       const finished = all.filter((n) => n.position === input.length).map((n) => name(n.stateId));
       if (finished.length === 1) {
         return `The input is read, but ${finished[0]} is not an accepting state.`;

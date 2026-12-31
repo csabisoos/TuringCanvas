@@ -53,7 +53,7 @@ export function Field({
     ...rest,
     id: fieldId,
     value,
-    onFocus: (event: FocusEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    onFocus: (event: FocusEvent<HTMLInputElement | HTMLTextAreaElement>): void => {
       if (selectOnFocus) event.target.select();
     },
     spellCheck: false,

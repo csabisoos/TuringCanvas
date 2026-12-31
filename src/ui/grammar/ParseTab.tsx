@@ -5,9 +5,8 @@ import { ResultBox } from '../run/ResultBar';
 import { StepButtons } from '../run/StepButtons';
 import { ParseTable } from './ParseTable';
 import { ParseTree } from './ParseTree';
-import type { ParseSession } from './useParse';
+import { METHODS, type ParseSession } from './useParse';
 
-export const METHODS: Record<Method, string> = { ll1: 'LL(1)', slr1: 'SLR(1)', cyk: 'CYK' };
 const TITLES = {
   accepted: 'Accepted',
   rejected: 'Rejected',

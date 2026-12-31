@@ -1,9 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { MealyMachine } from '../core/transducers/MealyMachine';
-import { MooreMachine } from '../core/transducers/MooreMachine';
 import { mealyToMoore, mooreToMealy } from '../core/conversions/transducerConversions';
 import type { MealyData, MooreData } from '../types/transducers';
 import { rng, wordsUpTo } from './helpers/random';
+import { transducerOutput } from './helpers/transducer';
 
 describe('Transducer Conversions', () => {
   describe('mooreToMealy', () => {
@@ -29,8 +28,6 @@ describe('Transducer Conversions', () => {
       };
 
       const mealyData = mooreToMealy(mooreData);
-      const mealy = new MealyMachine(mealyData);
-      const moore = new MooreMachine(mooreData);
 
       // Verify transitions have correct outputs (destination state output)
       // q0 -> q1 on '1' enters q1 which has output '1'
@@ -47,10 +44,11 @@ describe('Transducer Conversions', () => {
 
       // Test simulation on several inputs
       for (const input of ['110', '101', '00', '1111']) {
-        const mooreRes = moore.simulate(input);
-        const mealyRes = mealy.simulate(input);
+        const mooreRes = transducerOutput('moore', mooreData, input);
+        const mealyRes = transducerOutput('mealy', mealyData, input);
         // Moore output has initial state's output prepended
-        expect(mooreRes.output.slice(1)).toBe(mealyRes.output);
+        expect(mealyRes).toHaveLength(input.length);
+        expect(mooreRes?.slice(-input.length)).toBe(mealyRes);
       }
     });
   });
@@ -75,8 +73,6 @@ describe('Transducer Conversions', () => {
       };
 
       const mooreData = mealyToMoore(mealyData);
-      const moore = new MooreMachine(mooreData);
-      const mealy = new MealyMachine(mealyData);
 
       // In Mealy machine, q1 is entered with output '1' (from q0 on 1 and q1 on 0)
       // and with output '0' (from q1 on 1).
@@ -85,10 +81,11 @@ describe('Transducer Conversions', () => {
 
       // Test simulation equivalence
       for (const input of ['0011', '1000', '0101', '111']) {
-        const mealyRes = mealy.simulate(input);
-        const mooreRes = moore.simulate(input);
+        const mealyRes = transducerOutput('mealy', mealyData, input);
+        const mooreRes = transducerOutput('moore', mooreData, input);
         // Moore output has initial state's output prepended, followed by Mealy output
-        expect(mooreRes.output.slice(1)).toBe(mealyRes.output);
+        expect(mealyRes).toHaveLength(input.length);
+        expect(mooreRes?.slice(-input.length)).toBe(mealyRes);
       }
     });
   });
@@ -104,7 +101,7 @@ describe('Transducer Conversions', () => {
     expect([...moore.states.values()].filter((s) => s.isInitial).map((s) => s.id)).toEqual([
       moore.initialStateId,
     ]);
-    expect(new MooreMachine(moore).simulate('aa').steps).toHaveLength(3);
+    expect(transducerOutput('moore', moore, 'aa')).toMatch(/initinit$/);
   });
 
   it('gives the same output there and back for 100 random Mealy machines', () => {
@@ -130,19 +127,15 @@ describe('Transducer Conversions', () => {
         ),
         initialStateId: 'q',
       };
-      const outputs = (data: MealyData, word: string): string =>
-        new MealyMachine(data)
-          .simulate(word)
-          .steps.map((s) => s.outputProduced)
-          .join();
       const moore = mealyToMoore(mealy);
       const back = mooreToMealy(moore);
+      const first = moore.states.get(moore.initialStateId)?.outputSymbol ?? '';
       return words.some((word) => {
-        const expected = outputs(mealy, word);
-        const mooreOutputs = new MooreMachine(moore).simulate(word).steps.slice(1);
+        const expected = transducerOutput('mealy', mealy, word);
         return (
-          mooreOutputs.map((s) => s.outputProduced).join() !== expected ||
-          outputs(back, word) !== expected
+          expected === null ||
+          transducerOutput('moore', moore, word) !== first + expected ||
+          transducerOutput('mealy', back, word) !== expected
         );
       });
     });

@@ -13,7 +13,7 @@ export function useOutside(ref: RefObject<HTMLElement | null>, leave: () => void
     };
     document.addEventListener('pointerdown', onPointerDown, true);
     document.addEventListener('focusin', onFocusIn);
-    return () => {
+    return (): void => {
       document.removeEventListener('pointerdown', onPointerDown, true);
       document.removeEventListener('focusin', onFocusIn);
     };

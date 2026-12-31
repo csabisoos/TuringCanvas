@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, it, vi } from 'vitest';
-import { step, type Conversion } from '../../../core/conversions/steps';
+import { step, type Conversion, type ConversionStep } from '../../../core/conversions/steps';
 import { createDocument } from '../../../core/model/edit';
 import { useDocumentStore } from '../../../store/documentStore';
 import type { RegexDocument } from '../../../types/document';
@@ -14,8 +14,8 @@ const conversion: Conversion = {
   source,
   result,
   steps: [
-    () => step('First sentence.', { text: 'q0 to q1: a' }),
-    () => step('Last sentence.', { result }),
+    (): ConversionStep => step('First sentence.', { text: 'q0 to q1: a' }),
+    (): ConversionStep => step('Last sentence.', { result }),
   ],
 };
 

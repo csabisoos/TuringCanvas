@@ -121,7 +121,11 @@ export function transitionList(
   doc: PdaDocument | TmDocument,
 ): { text: string; transitionId: string }[] {
   const names = new Map(doc.states.map((s) => [s.id, s.name]));
-  const line = (t: { id: string; from: string; to: string }, read: string[], result: string[]) => ({
+  const line = (
+    t: { id: string; from: string; to: string },
+    read: string[],
+    result: string[],
+  ): { text: string; transitionId: string } => ({
     text: `δ(${[names.get(t.from), ...read].join(', ')}) = (${[names.get(t.to), ...result].join(', ')})`,
     transitionId: t.id,
   });

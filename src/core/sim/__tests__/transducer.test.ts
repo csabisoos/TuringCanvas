@@ -1,13 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { rng, wordsUpTo } from '../../../__tests__/helpers/random';
-import type { MealyMachine } from '../../transducers/MealyMachine';
-import type { State } from '../../../types/automata';
-import type { MealyTransition } from '../../../types/transducers';
+import type { MealyData } from '../../../types/transducers';
+import { transducerOutput as output } from '../../../__tests__/helpers/transducer';
 import { mealyToMoore, mooreToMealy } from '../../conversions/transducerConversions';
 import { createSimulation, runToEnd } from '../engine';
 import { machine } from '../../../__tests__/helpers/machine';
-
-type MealyData = ReturnType<MealyMachine['getData']>;
 
 const inverter = machine('mealy', '>q0', ['q0 q0 0/1, 1/0']);
 const complement = machine('mealy', '>q0 q1', ['q0 q0 0/0', 'q0 q1 1/1', 'q1 q1 0/1, 1/0']);
@@ -77,38 +74,6 @@ describe('Moore machines', () => {
 });
 
 describe('conversions between them', () => {
-  /** Runs converted data on the new engine. */
-  function output(
-    kind: 'mealy' | 'moore',
-    data: {
-      states: Map<string, State & { outputSymbol?: string }>;
-      transitions: (Omit<MealyTransition, 'outputSymbol'> & { outputSymbol?: string })[];
-      initialStateId: string;
-    },
-    word: string,
-  ): string | undefined {
-    const states = [...data.states.values()];
-    const index = new Map(states.map((s, i) => [s.id, `s${i.toString()}`]));
-    const doc = machine(
-      kind,
-      states
-        .map(
-          (s, i) =>
-            `${s.id === data.initialStateId ? '>' : ''}s${i.toString()}${
-              kind === 'moore' ? `/${s.outputSymbol ?? ''}` : ''
-            }`,
-        )
-        .join(' '),
-      data.transitions.map(
-        (t) =>
-          `${index.get(t.fromStateId) ?? ''} ${index.get(t.toStateId) ?? ''} ${t.inputSymbol}${
-            kind === 'mealy' ? `/${t.outputSymbol ?? ''}` : ''
-          }`,
-      ),
-    );
-    return runToEnd(createSimulation(doc, word)).output;
-  }
-
   it('keep the output of 100 random machines', () => {
     const words = wordsUpTo(['a', 'b'], 4);
     for (let seed = 1; seed <= 100; seed++) {

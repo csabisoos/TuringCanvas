@@ -27,7 +27,7 @@ export function Tape({ label, title, cells, head, kind, isBig = false }: Props):
       setRoom(Math.max(3, Math.floor((contentRect.width - (hasTitle ? 150 : 60)) / (size - 1.5))));
     });
     observer.observe(element);
-    return () => {
+    return (): void => {
       observer.disconnect();
     };
   }, [size, hasTitle]);

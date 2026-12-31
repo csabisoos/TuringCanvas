@@ -111,7 +111,7 @@ export function useEditorKeys(isOn: boolean, addHere: () => void): void {
       if (isHandled) event.preventDefault();
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => {
+    return (): void => {
       window.removeEventListener('keydown', onKeyDown);
     };
   }, [isOn, addHere]);

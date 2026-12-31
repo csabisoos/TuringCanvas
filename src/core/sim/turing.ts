@@ -107,7 +107,7 @@ export function turingFamily(doc: TmDocument, input: string[]): Family<TuringNod
       }));
 
   return {
-    start: () => {
+    start: (): TuringNode => {
       const right = input.slice(1).reduceRight<Cell | null>((rest, s) => put(s, rest), null);
       const first: Tape = { left: null, head: input.length > 0 ? input[0] : BLANK, right, at: 0 };
       const empty: Tape = { left: null, head: BLANK, right: null, at: 0 };
@@ -121,7 +121,7 @@ export function turingFamily(doc: TmDocument, input: string[]): Family<TuringNod
     view: ({ tapes }) => ({ tapes: tapes.map(view) }),
     result: ({ tapes }) => ({ tapes: tapes.map(content) }),
     acceptReason: ({ stateId }) => `The machine reached ${name(stateId)}, an accepting state.`,
-    rejectReason: (_all, [last], isSingle) => {
+    rejectReason: (_all, [last], isSingle): string => {
       if (!isSingle) return 'No branch reaches an accepting state.';
       if (successors(last).length > 0) {
         return 'The machine repeats the same configurations for ever, so it never accepts.';

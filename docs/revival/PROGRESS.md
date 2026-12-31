@@ -438,3 +438,20 @@ A fresh reviewer checked the languages, proofs and results against own implement
 - Decision: bends in TikZ have the angle that gives the height of the curve on screen.
 - Not checked: no TeX is installed here, so the LaTeX text was never compiled.
 - Removed: `imageExporter.ts`, `TikZExporter.ts`, `ExportLatexModal.tsx` with `fileOps.test.ts` and `tikzExporter.test.ts`; `svg.test.ts` and `tikz.test.ts` cover their cases.
+
+### Milestone 9: done
+
+Commits `7d0a245` and `d2968c8` (review findings); CI of `7d0a245` succeeded and deployed.
+
+### Task 5, step 1 and 2: old code removed
+
+- Deleted: the old store, the transducer adapter and engines, their test files, and from
+  `src/core/PDA.ts` the simulation and the label parser. `openConverted` had no caller left.
+  Lint now allows no warnings (96 were left; the return types were written out).
+- The commit message lists the deleted test cases and what covers them.
+- Tests that used the old engines as a yardstick (`transducerConversions`, `cfgPdaConversions`)
+  now run the converted machines on the engine the app uses.
+- **Deviation:** `src/core/validation.ts` and its test stay. `src/core/trapStateGenerator.ts`
+  imports it, and that file is not named by the plan and was there before this project. The app
+  uses neither (it uses `conversions/complete.ts` and `model/diagnose.ts`); only unit tests do.
+  Both can go when the user agrees.

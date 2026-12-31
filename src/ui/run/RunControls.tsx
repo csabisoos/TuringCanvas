@@ -13,7 +13,8 @@ import type { GraphDocument } from '../../types/document';
 import { MarginButton } from '../editor/Margin';
 import { ConfigurationView } from './ConfigurationView';
 import { configurationText } from './configurationText';
-import { StepButtons, usePlayback } from './StepButtons';
+import { StepButtons } from './StepButtons';
+import { usePlayback } from './usePlayback';
 import { Tape } from './Tape';
 
 const goToStart = (): void => {
