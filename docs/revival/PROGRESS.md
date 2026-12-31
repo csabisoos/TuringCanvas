@@ -244,3 +244,8 @@ Screenshots at 1440 and 820 px were looked at for the grammar, LL(1) and pumping
 - Decision: the app starts with the light theme, as the plan says; the old one was always dark. The grid is off by default.
 - Fonts: the superscripts ᵏ ᵐ ᵖ ᴿ and the brackets ⟨ ⟩ are missing from the subsets and are shown in the fallback font.
 - Test races found under load and fixed in the tests: a test went on before the chosen file had been read, so it worked on the drawing that was open before. Reproduced by slowing file reading by 400 ms (8 of 9 failed, then all passed). The app itself was right.
+
+### Task 2: Components: done
+
+- Evidence: 19 tests failed first (no files), then passed: menu and tab keys, linked errors, names of icon buttons, notices with their timing, state names. The real focus behaviour of dialogs is tested in the browser with the first dialog, in Task 3.
+- `notices.ts` also has `clearNotices()`, for opening another file.
