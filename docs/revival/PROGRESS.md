@@ -170,3 +170,8 @@ Screenshots at 1440 and 820 px were looked at for the grammar, LL(1) and pumping
 - Shortcut until Milestone 8: files with grammars or expressions are refused with a message, because their old screens do not work on documents.
 - Until Milestone 5 adds addresses, a reload leads to the start screen; the file is first in "Recent files".
 - If a drawing cannot be stored, the page asks before it closes or another file replaces the drawing.
+
+### Published to `develop`
+
+- On 2026-12-31 the owner allowed pushing the work to `develop`; this replaces "never push" for that branch only. `63d20c9` was pushed and created the branch. `main` was not touched.
+- GitHub Pages deploys only from `main` (`.github/workflows/deploy.yml`), so the live site still shows `2384e96` of 2026-11-08. Checked in a browser: its start screen loads, its editor crashes with the missing `ReactFlowProvider` (finding A1, fixed on `develop`).
