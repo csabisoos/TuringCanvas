@@ -10,10 +10,11 @@ import type {
   Point,
   RegexDocument,
   TcDocument,
+  TmDocument,
 } from '../../types/document';
 import { autoLayout, type LayoutAlgorithm } from '../layout/graphLayout';
 import { toLegacyGraph } from './adapters';
-import { sameLabel } from './labels';
+import { BLANK, sameLabel } from './labels';
 
 /*
  * Every function returns a new document, or the same object if nothing changes.
@@ -223,6 +224,24 @@ export function arrange<D extends GraphDocument>(doc: D, algorithm: LayoutAlgori
   const { nodes, edges } = toLegacyGraph(doc);
   const placed = autoLayout(nodes, edges, algorithm);
   return moveItems(doc, new Map(placed.map((node) => [node.id, node.position])));
+}
+
+/** A new tape is blank and its head stays; a lost tape takes its part of every label with it. */
+export function setTapes(doc: TmDocument, tapes: number): TmDocument {
+  if (tapes === doc.tapes) return doc;
+  const fit = <T>(items: T[], filler: T): T[] =>
+    Array.from({ length: tapes }, (_, i) => (i < items.length ? items[i] : filler));
+  const resized = doc.transitions.map((t) => ({
+    ...t,
+    labels: distinct(
+      t.labels.map((l) => ({
+        read: fit(l.read, BLANK),
+        write: fit(l.write, BLANK),
+        move: fit(l.move, 'S'),
+      })),
+    ),
+  }));
+  return withTransitions({ ...doc, tapes }, resized);
 }
 
 export function setTests<D extends GraphDocument | RegexDocument>(doc: D, tests: DocTest[]): D {

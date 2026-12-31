@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { machine } from '../../../__tests__/helpers/machine';
 import { randomLabel, rng } from '../../../__tests__/helpers/random';
-import type { GraphDocument, GraphKind, TcDocument } from '../../../types/document';
+import type { GraphDocument, GraphKind, TcDocument, TmDocument } from '../../../types/document';
 import {
   addNote,
   addState,
@@ -16,9 +17,10 @@ import {
   setLabels,
   setNoteText,
   setOutput,
+  setTapes,
   setTests,
 } from '../edit';
-import { sameLabel } from '../labels';
+import { formatLabels, sameLabel } from '../labels';
 
 const KINDS: GraphKind[] = ['fa', 'pda', 'tm', 'mealy', 'moore'];
 
@@ -266,5 +268,25 @@ describe('invariants', () => {
     expect(most).toBeGreaterThan(5);
     const kept: TcDocument = doc;
     expect(kept.kind).toBe(kind);
+  });
+});
+
+describe('setTapes', () => {
+  const two = machine('tm', '>q0', ['q0 q0 0, 1; 1, □, R, L | 0, 0; 1, □, R, L'], 2) as TmDocument;
+
+  it('gives every transition a blank and S for a new tape', () => {
+    const three = setTapes(two, 3);
+    expect(three.tapes).toBe(3);
+    expect(formatLabels('tm', three.transitions[0].labels)).toBe(
+      '0, 1, □; 1, □, □, R, L, S\n0, 0, □; 1, □, □, R, L, S',
+    );
+  });
+
+  it('removes the last tape, and labels that became the same', () => {
+    expect(formatLabels('tm', setTapes(two, 1).transitions[0].labels)).toBe('0; 1, R');
+  });
+
+  it('changes nothing for the same number', () => {
+    expect(setTapes(two, 2)).toBe(two);
   });
 });

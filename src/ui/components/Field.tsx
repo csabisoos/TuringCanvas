@@ -1,7 +1,13 @@
-import { useId, type InputHTMLAttributes, type ReactElement } from 'react';
+import {
+  useId,
+  type FocusEvent,
+  type InputHTMLAttributes,
+  type ReactElement,
+  type ReactNode,
+} from 'react';
 
 type Props = {
-  label: string;
+  label: ReactNode;
   hideLabel?: boolean;
   value: string;
   onChange: (value: string) => void;
@@ -10,6 +16,10 @@ type Props = {
   /** For words, labels and names of states. */
   math?: boolean;
   multiline?: boolean;
+  /** Of a field with several lines. */
+  rows?: number;
+  /** Typing replaces what is there. */
+  selectOnFocus?: boolean;
 } & Pick<
   InputHTMLAttributes<HTMLInputElement>,
   'id' | 'disabled' | 'autoFocus' | 'onBlur' | 'onKeyDown' | 'inputMode'
@@ -24,6 +34,8 @@ export function Field({
   hint,
   math,
   multiline,
+  rows = 6,
+  selectOnFocus,
   id,
   onBlur,
   onKeyDown,
@@ -38,6 +50,9 @@ export function Field({
     ...rest,
     id: fieldId,
     value,
+    onFocus: (event: FocusEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+      if (selectOnFocus) event.target.select();
+    },
     spellCheck: false,
     autoComplete: 'off',
     autoCapitalize: 'off',
@@ -55,7 +70,7 @@ export function Field({
       {multiline ? (
         <textarea
           {...shared}
-          rows={6}
+          rows={rows}
           className={`${shared.className} block py-2`}
           onChange={(event) => {
             onChange(event.target.value);
