@@ -187,3 +187,10 @@ Screenshots at 1440 and 820 px were looked at for the grammar, LL(1) and pumping
 - Evidence: the test file failed first (module missing). 200 random automata agree with an independent simulation on every word up to 6 letters.
 - Decision: `Simulation` has two more functions than the spec, `acceptedId()` and `result(id)`. The spec's `TapeView` shows at most 41 cells, so the whole tape has to come from elsewhere.
 - Decision: the reason for a rejection looks at the whole run. A branch may have read all the input and stopped long before the last one got stuck.
+
+### Task 2: Pushdown automata: done
+
+- Evidence: 14 tests failed first. aⁿbⁿ with 200 letters is accepted within a second, and a loop that pushes for ever ends without a verdict in under two.
+- Corrected expectation: the plan says `WwrPDA.jff` accepts `abba`. The machine in that file has no loop on q2, so it accepts only `aa` and `bb`. The engine follows the file.
+- The comparison with random grammars uses 80 seeds instead of 60: about a third of these grammars recurse without end and can never be decided, so 60 seeds gave only 38 of the 40 required.
+- `toPda` turns "empty stack" into "empty stack and accepting state" when it splits a longer pop. The stack can be empty for a moment inside such a chain, and that must not accept.

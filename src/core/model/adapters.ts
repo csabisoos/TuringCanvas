@@ -1,6 +1,14 @@
-import type { AnyLabel, DocState, GraphDocument, GraphKind } from '../../types/document';
+import type { State } from '../../types/automata';
+import type {
+  AnyLabel,
+  DocState,
+  GraphDocument,
+  GraphKind,
+  PdaDocument,
+} from '../../types/document';
+import type { PDAData, PDATransition } from '../../types/pda';
 import type { AutomataEdge, AutomataNode, CanvasAnnotation } from '../../types/ui';
-import { addNote, connect, createDocument, freeStateName } from './edit';
+import { addNote, arrange, connect, createDocument, freeStateName } from './edit';
 import { formatLabel, parseLabels } from './labels';
 
 /** The shape the existing algorithms in src/core work on. ε is the letter 'ε' there. */
@@ -100,4 +108,94 @@ export function noteUnreadable(
 ): GraphDocument {
   const at = { x: (from.x + to.x) / 2 + 20, y: (from.y + to.y) / 2 + 30 + 40 * index };
   return addNote(doc, at, `${from.name} → ${to.name}: "${text}"`).doc;
+}
+
+const FIRST_STACK_SYMBOL = 'Z';
+
+/** Arranges the states; the old form has no positions. */
+export function fromPda(pda: PDAData, name: string): PdaDocument {
+  // Documents always start with Z on the stack, so that name and the old one change places.
+  const rename = (symbol: string): string =>
+    symbol === pda.initialStackSymbol
+      ? FIRST_STACK_SYMBOL
+      : symbol === FIRST_STACK_SYMBOL
+        ? pda.initialStackSymbol
+        : symbol;
+  let doc: PdaDocument = {
+    ...(createDocument('pda', { name }) as PdaDocument),
+    acceptance: pda.acceptanceCriteria,
+    states: [...pda.states.values()].map((s) => ({
+      id: s.id,
+      name: s.name,
+      x: 0,
+      y: 0,
+      initial: s.isInitial,
+      accepting: s.isAccepting,
+    })),
+  };
+  for (const t of pda.transitions) {
+    const pop = t.popSymbol === '' ? [] : [rename(t.popSymbol)];
+    const label = { read: t.inputSymbol, pop, push: t.pushSymbols.map(rename) };
+    doc = connect(doc, t.fromStateId, t.toStateId, [label]).doc;
+  }
+  return arrange(doc, 'circular');
+}
+
+/** The old form pops one symbol at a time, so a longer pop becomes a chain of new states. */
+export function toPda(doc: PdaDocument): PDAData {
+  const names = new Set(doc.states.map((s) => s.name));
+  const states = new Map<string, State>(
+    doc.states.map((s) => [
+      s.id,
+      { id: s.id, name: s.name, isInitial: s.initial, isAccepting: s.accepting },
+    ]),
+  );
+  const transitions: PDATransition[] = [];
+  let hasChains = false;
+  for (const { from, to, labels } of doc.transitions) {
+    for (const { read, pop, push } of labels) {
+      let fromStateId = from;
+      for (const popSymbol of pop.slice(0, -1)) {
+        hasChains = true;
+        const name = freeStateName(names);
+        names.add(name);
+        const id = `chain ${states.size.toString()}`;
+        states.set(id, { id, name, isInitial: false, isAccepting: false });
+        transitions.push({
+          fromStateId,
+          toStateId: id,
+          inputSymbol: '',
+          popSymbol,
+          pushSymbols: [],
+        });
+        fromStateId = id;
+      }
+      transitions.push({
+        fromStateId,
+        toStateId: to,
+        inputSymbol: read,
+        popSymbol: pop.length > 0 ? pop[pop.length - 1] : '',
+        pushSymbols: push,
+      });
+    }
+  }
+  const isStrict = hasChains && doc.acceptance === 'emptyStack';
+  if (isStrict) {
+    // In the middle of a chain the stack can be empty for a moment. That must not accept.
+    for (const { id } of doc.states) {
+      const state = states.get(id);
+      if (state) states.set(id, { ...state, isAccepting: true });
+    }
+  }
+  return {
+    states,
+    inputAlphabet: new Set(transitions.map((t) => t.inputSymbol).filter((s) => s !== '')),
+    stackAlphabet: new Set([
+      FIRST_STACK_SYMBOL,
+      ...transitions.flatMap((t) => [t.popSymbol, ...t.pushSymbols]).filter((s) => s !== ''),
+    ]),
+    transitions,
+    initialStackSymbol: FIRST_STACK_SYMBOL,
+    acceptanceCriteria: isStrict ? 'both' : doc.acceptance,
+  };
 }

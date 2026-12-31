@@ -4,6 +4,7 @@
  */
 import type { GraphDocument } from '../../types/document';
 import { finiteFamily } from './finite';
+import { pushdownFamily } from './pushdown';
 import type { Configuration, Outcome, RunResult, Simulation, SimStep } from './types';
 
 export interface Node {
@@ -46,6 +47,11 @@ export function createSimulation(
     case 'fa':
       return simulate(finiteFamily(doc, letters), input, {
         maxSteps: (letters.length + 1) * (doc.states.length + 1),
+        ...options,
+      });
+    case 'pda':
+      return simulate(pushdownFamily(doc, letters), input, {
+        maxSteps: 1000 + 10 * letters.length,
         ...options,
       });
     default:

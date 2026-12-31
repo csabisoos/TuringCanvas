@@ -27,3 +27,28 @@ export function moves<L extends AnyLabel, M>(
 
 export const startsAt = (input: string[], position: number, read: string[]): boolean =>
   read.every((letter, i) => input[position + i] === letter);
+
+/** A linked list for stacks and tapes. */
+export interface Cell {
+  /** Equal lists have equal ids. */
+  id: number;
+  symbol: string;
+  rest: Cell | null;
+}
+
+/**
+ * Makes cells so that equal lists are the same object. Comparing two stacks then takes the same
+ * time however long they are, and similar stacks share their memory.
+ */
+export function interner(): (symbol: string, rest: Cell | null) => Cell {
+  const cells = new Map<string, Cell>();
+  return (symbol, rest) => {
+    const key = `${(rest?.id ?? 0).toString()}|${symbol}`;
+    let cell = cells.get(key);
+    if (!cell) {
+      cell = { id: cells.size + 1, symbol, rest };
+      cells.set(key, cell);
+    }
+    return cell;
+  };
+}
