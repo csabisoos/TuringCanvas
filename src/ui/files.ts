@@ -17,6 +17,7 @@ import type { DocumentKind, GraphKind, TcDocument } from '../types/document';
 import type { AutomataEdge, AutomataNode } from '../types/ui';
 import { clearNotices, notify } from './components/notices';
 import { fromLegacyGraph } from '../core/model/adapters';
+import { rulesFromText } from '../core/grammar/text';
 import { navigate, parseRoute } from './shell/route';
 
 export const KIND_NAMES: Record<DocumentKind, string> = {
@@ -53,8 +54,17 @@ function show(doc: TcDocument, loadedAt: number | null): boolean {
   return true;
 }
 
-export function newFile(kind: DocumentKind, options: { tapes?: number } = {}): void {
-  show(createDocument(kind, options), null);
+/** A new grammar starts with a rule that shows how rules are written. */
+export function newFile(
+  kind: DocumentKind,
+  { tapes, rules = '' }: { tapes?: number; rules?: string } = {},
+): void {
+  const doc = createDocument(kind, { tapes });
+  openNew(doc.kind === 'grammar' ? { ...doc, rules: rulesFromText(rules) } : doc);
+}
+
+export function openNew(doc: TcDocument): void {
+  show(doc, null);
 }
 
 /** Opens the result of a conversion as a new file; false if that did not happen. */
@@ -106,6 +116,15 @@ export async function openFromDisk(): Promise<void> {
   try {
     const file = await pickTextFile('.json,.jff,.xml');
     if (file) openResult(openText(file.name, file.text), file.name);
+  } catch {
+    notify({ kind: 'error', title: 'This file cannot be read' });
+  }
+}
+
+export async function openDropped(file: File): Promise<void> {
+  clearNotices();
+  try {
+    openResult(openText(file.name, await file.text()), file.name);
   } catch {
     notify({ kind: 'error', title: 'This file cannot be read' });
   }

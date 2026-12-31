@@ -3,7 +3,7 @@ import { expect, test } from './fixtures';
 
 test('text that is no grammar is reported', async ({ page }) => {
   await new App(page).open();
-  await page.getByRole('button', { name: 'Grammar (CFG)', exact: true }).click();
+  await page.getByRole('button', { name: 'Context-free grammar', exact: true }).click();
   const field = page.getByRole('textbox');
   await field.fill('S -> aS | b\nhello');
   await expect(page.getByRole('alert')).toContainText(
@@ -15,7 +15,7 @@ test('text that is no grammar is reported', async ({ page }) => {
 
 test('a conflict in the LL(1) table is not a rejection', async ({ page }) => {
   await new App(page).open();
-  await page.getByRole('button', { name: 'Grammar (CFG)', exact: true }).click();
+  await page.getByRole('button', { name: 'Context-free grammar', exact: true }).click();
   await page.getByRole('textbox').fill('S -> aS | a');
   await page.getByRole('button', { name: 'LL(1) Parser' }).click();
   await page.getByRole('textbox').fill('a');
@@ -26,7 +26,7 @@ test('a conflict in the LL(1) table is not a rejection', async ({ page }) => {
 
 test('applying a transformation keeps the language, the empty word included', async ({ page }) => {
   await new App(page).open();
-  await page.getByRole('button', { name: 'Grammar (CFG)', exact: true }).click();
+  await page.getByRole('button', { name: 'Context-free grammar', exact: true }).click();
   await page.getByRole('textbox').fill('S -> a S b S | ε');
   await page.getByRole('button', { name: 'Simplify & CNF Wizard' }).click();
   await page
@@ -41,7 +41,7 @@ test('applying a transformation keeps the language, the empty word included', as
 
 test('CYK reads id as one letter', async ({ page }) => {
   await new App(page).open();
-  await page.getByRole('button', { name: 'Grammar (CFG)', exact: true }).click();
+  await page.getByRole('button', { name: 'Context-free grammar', exact: true }).click();
   await page.getByRole('button', { name: 'Arithmetic Expressions' }).click();
   await page.getByRole('button', { name: 'CYK Dynamic Table' }).click();
   await page.getByRole('textbox').fill('id+id*id');

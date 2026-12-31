@@ -6,16 +6,10 @@ export type FileKind =
   | 'Turing machine'
   | 'Multi-tape Turing machine'
   | 'Mealy machine'
-  | 'Moore machine';
-
-const CARD: Record<FileKind, string> = {
-  'Finite automaton': 'Finite Automaton',
-  'Pushdown automaton': 'Pushdown Automaton',
-  'Turing machine': 'Turing Machine',
-  'Multi-tape Turing machine': 'Multi-tape Turing Machine',
-  'Mealy machine': 'Mealy Machine',
-  'Moore machine': 'Moore Machine',
-};
+  | 'Moore machine'
+  | 'Regular expression'
+  | 'Regular grammar'
+  | 'Context-free grammar';
 
 /** Page object: the only place that knows how the interface is operated. */
 export class App {
@@ -26,7 +20,7 @@ export class App {
   }
 
   async newFile(kind: FileKind): Promise<void> {
-    await this.page.getByRole('button', { name: CARD[kind], exact: true }).click();
+    await this.page.getByRole('button', { name: kind, exact: true }).click();
   }
 
   canvas(): Locator {
@@ -113,8 +107,8 @@ export class App {
   /** Opens a file from the start screen's list. */
   async openRecent(name: string): Promise<void> {
     await this.page
-      .getByRole('region', { name: 'Recent files' })
-      .getByRole('button', { name: new RegExp(`^${name}`) })
+      .getByRole('region', { name: 'Recent' })
+      .getByRole('link', { name: new RegExp(`^${name}`) })
       .click();
   }
 

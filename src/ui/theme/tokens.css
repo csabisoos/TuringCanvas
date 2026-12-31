@@ -85,6 +85,6 @@
   --color-warn: var(--warn);
   --color-warn-wash: var(--warn-wash);
   --font-math: 'STIX Two Text', 'STIX Two Math', Georgia, serif;
-  --font-ui: 'PT Sans', Verdana, sans-serif;
+  --font-ui: 'PT Sans', 'Helvetica Neue', Verdana, sans-serif;
   --shadow-float: 0 6px 20px rgb(22 32 43 / 0.13);
 }

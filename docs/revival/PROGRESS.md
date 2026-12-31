@@ -272,3 +272,12 @@ Screenshots at 1440 and 820 px were looked at for the grammar, LL(1) and pumping
 - Left for Milestone 6, where their parts are built: the keys V, S, T, N and the run keys, "Presentation view", and the panel that slides over from the left.
 - Left as it is: losing a drawing that cannot be saved is asked with the browser's own question (`window.confirm`), because every caller needs the answer at once.
 - `Settings` is also in the Help menu, so that the theme can be changed while a file is open.
+
+### Task 4: Start screen and examples: done
+
+- Evidence: `e2e/start.spec.ts` and the tests of the examples failed first (no such screen, no such files), then passed: all eleven names open a working screen; recent files with reload and delete; an example is a new file every time; all twelve examples open; a dropped `.jff` opens; 200 files; a browser without storage; no name covers another one at 1440, 1100, 768 and 390 px. The unit test runs every example against its own expected results.
+- Compared with `direction-a-definition-start.png`: same layout. Differences: the names sit closer together between 1100 and 1279 px, where "Machines with output" stands below the picture instead of overlapping it.
+- Names that create a file are buttons, and names that lead to a place (pumping lemma, recent files) are links, so that a screen reader says what will happen. They look the same.
+- Below 1100 px only three recent files are listed before "Show all", so that the classes stay on the first screen.
+- An example that writes output or never stops has tests without an expected result, because accept and reject say nothing there.
+- Corrected tests: two tests that open a second file now wait for its address. They used to go on with the file that was still open, which failed once under load.

@@ -212,7 +212,7 @@ test('Ctrl+S saves a copy', async ({ page }) => {
 test('grammars and expressions are files too', async ({ page }) => {
   const app = new App(page);
   await app.open();
-  await page.getByRole('button', { name: 'Grammar (CFG)', exact: true }).click();
+  await app.newFile('Context-free grammar');
   const rules = page.getByRole('textbox');
   await rules.fill('');
   await page.getByRole('button', { name: 'LL(1) Parser' }).click();
@@ -228,7 +228,7 @@ test('grammars and expressions are files too', async ({ page }) => {
   await expect(rules).toHaveValue('S -> aSb | ab\nA -> b');
 
   await page.getByRole('link', { name: 'TuringCanvas' }).click();
-  await page.getByRole('button', { name: 'Regular Expression', exact: true }).click();
+  await app.newFile('Regular expression');
   await page.getByRole('textbox').fill('(a|b)*abb');
   await expect(app.saveState()).toHaveText('Saved in this browser');
   await page.reload();

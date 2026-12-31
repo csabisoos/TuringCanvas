@@ -43,6 +43,18 @@ const isEntry = (value: unknown): value is FileEntry => {
   );
 };
 
+/** Whether this browser keeps files at all. A full storage is noticed when a file is saved. */
+export function canStore(): boolean {
+  const key = 'turingcanvas-probe';
+  try {
+    localStorage.setItem(key, '');
+    localStorage.removeItem(key);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** Newest first. */
 export function listFiles(): FileEntry[] {
   return readArray(INDEX)

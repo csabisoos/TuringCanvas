@@ -1,7 +1,6 @@
 import { useEffect, type ReactElement } from 'react';
 import { useDocumentStore } from './store/documentStore';
 import { useAutomataStore } from './store/useAutomataStore';
-import { Dashboard } from './components/views/Dashboard';
 import { EditorView } from './components/views/EditorView';
 import { GrammarEditorView } from './components/views/GrammarEditorView';
 import { HelpView } from './components/views/HelpView';
@@ -15,6 +14,7 @@ import { KindQuestion } from './ui/KindQuestion';
 import { Header } from './ui/shell/Header';
 import { formatRoute, useRoute, type Route } from './ui/shell/route';
 import { Shell } from './ui/shell/Shell';
+import { StartScreen } from './ui/start/StartScreen';
 
 function App(): ReactElement {
   const route = useRoute();
@@ -60,7 +60,7 @@ function View({ route }: { route: Route }): ReactElement | null {
     case 'help':
       return <HelpView />;
     case 'start':
-      return old(<Dashboard />);
+      return <StartScreen />;
     case 'pumping':
       return old(<PumpingGameView key={route.family} family={route.family} />);
     case 'file':

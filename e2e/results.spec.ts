@@ -64,9 +64,9 @@ test.describe('AC05 a JFLAP file gives the same results after saving it again', 
       const path = info.outputPath(`${name}.jff`);
       await (await download).saveAs(path);
       expect(await readFile(path, 'utf8')).toContain('<structure>');
+      const before = page.url();
       await app.openFile(path);
-      // The drawing before it is in a run; a file that has just opened is not.
-      await expect(page.getByRole('button', { name: 'Switch to Simulate' })).toBeVisible();
+      await expect(page).not.toHaveURL(before);
       await check();
     });
   }

@@ -7,22 +7,24 @@ import { Field } from '../components/Field';
 import { Icon } from '../components/Icon';
 import { Menu } from '../components/Menu';
 import { deleteOpenFile, openFromDisk, saveCopy } from '../files';
+import { Examples } from '../start/Examples';
 import { fileMenus, shortcut } from './menus';
 
 const LINK =
-  'inline-flex h-10 items-center rounded px-3 text-[15px] hover:bg-wash pointer-coarse:h-11';
+  'inline-flex h-10 items-center rounded px-3 max-[699px]:px-2 text-[15px] hover:bg-wash pointer-coarse:h-11';
 
 export function Header({
   mode,
 }: {
   mode: 'start' | 'editing' | 'running' | 'plain';
 }): ReactElement {
+  const [showsExamples, setShowsExamples] = useState(false);
   const isFile = mode === 'editing' || mode === 'running';
   return (
     <header className="flex h-14 flex-none items-center gap-1 border-b border-line bg-paper pr-4 pl-6 font-ui text-ink max-[1099px]:pl-4 max-[699px]:pr-2">
       <a
         href="#/"
-        className={`mr-4 rounded font-math text-[21px] font-semibold ${isFile ? 'max-[699px]:sr-only max-[699px]:focus:not-sr-only' : ''}`}
+        className={`mr-4 max-[699px]:mr-0 rounded font-math text-[21px] font-semibold ${isFile ? 'max-[699px]:sr-only max-[699px]:focus:not-sr-only' : ''}`}
       >
         TuringCanvas
       </a>
@@ -32,9 +34,19 @@ export function Header({
         <>
           <span className="flex-1" />
           {mode === 'start' && (
-            <Button icon="open" onClick={() => void openFromDisk()}>
-              Open file
-            </Button>
+            <>
+              <Button icon="open" onClick={() => void openFromDisk()}>
+                <span className="max-[699px]:sr-only">Open file</span>
+              </Button>
+              <Button
+                className="max-[699px]:px-2"
+                onClick={() => {
+                  setShowsExamples(true);
+                }}
+              >
+                Examples
+              </Button>
+            </>
           )}
           <a href="#/help" className={LINK}>
             Help
@@ -42,6 +54,13 @@ export function Header({
           <a href="#/settings" className={LINK}>
             Settings
           </a>
+          {showsExamples && (
+            <Examples
+              onClose={() => {
+                setShowsExamples(false);
+              }}
+            />
+          )}
         </>
       )}
     </header>

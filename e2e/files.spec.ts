@@ -81,10 +81,9 @@ test('a JFLAP pushdown automaton opens and can be saved as .jff again', async ({
   expect(xml).toContain('<type>pda</type>');
   expect(xml).toContain('<pop>');
 
-  // Leave edit mode, so that its return shows that the copy has opened.
-  await page.getByRole('button', { name: 'Switch to Simulate' }).click();
+  const before = page.url();
   await app.openFile(copy);
-  await expect(page.getByRole('button', { name: 'Switch to Simulate' })).toBeVisible();
+  await expect(page).not.toHaveURL(before);
   await expect(states).toHaveCount(names.length);
   expect(await states.evaluateAll((all) => all.map((s) => s.ariaLabel))).toEqual(names);
 });
