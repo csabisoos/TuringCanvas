@@ -290,3 +290,16 @@ Screenshots at 1440 and 820 px were looked at for the grammar, LL(1) and pumping
 ### A push without a green check
 
 `a873336` was pushed to `main` although one unit test (`agree with grammars turned into automata`) had timed out in the local run. The script that chains checks, commit and push read the exit code of a `grep` instead of the check. The test needs 1.2 s alone and passed 5 s only because too many processes ran at once; the test and its limit are unchanged. The local scripts now start fewer browsers and refuse to commit or push files that a full green run has not seen.
+
+### Milestone 5: review running
+
+The five tasks are done and `f6036bd` is deployed. The live start screen and editor were opened without a page error. A fresh reviewer is looking at the milestone; its findings are handled before Milestone 6 is called done.
+
+## Milestone 6: Editor and simulation
+
+### Task 1: Diagram components: done
+
+- Evidence: the tests of the notation and the shapes failed first (no files), then passed. Every example is drawn with one arrow for each transition, and no label covers any state. All ten machines were also looked at in a browser, with selected, active and next marks, next to the mockups.
+- `drawingBounds` was added to `notation.ts`, because the dialogs now and the export in Milestone 10 need the same rectangle. `edgeGeometry` also returns the place of the arrowhead.
+
+- The test "agree with grammars turned into automata" ran out of its 5 s twice more, also without the browser tests beside it. Profiling showed pure computation (80 grammars with 31 words each in one case), 1.3 s alone and about 3 s in the full suite while other programs kept the computer busy. It is now four cases of 20 grammars with the same seeds and checks; each block must decide at least 10, which is stricter than 40 in all. The time limit is unchanged. The local check runs the unit tests before the browser tests.

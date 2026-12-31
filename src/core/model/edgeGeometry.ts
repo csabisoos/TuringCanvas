@@ -3,8 +3,11 @@ import type { Point } from '../../types/document';
 export type { Point };
 
 export interface EdgeGeometry {
+  /** Ends at the back of the arrowhead. */
   path: string;
   label: Point;
+  /** Where the arrowhead touches the circle, and its direction in degrees; 0 is to the right. */
+  tip: Point & { angle: number };
 }
 
 /** Distance between a line and its label. */
@@ -38,6 +41,7 @@ export function edgeGeometry(
     return {
       path: `M${xy(from.x - dx, end.y)} C${xy(from.x - 2.6 * dx, control.y)} ${xy(control.x, control.y)} ${xy(tip.x, tip.y)}`,
       label: { x: from.x, y: from.y - (radius + 63.5 + extraLines) },
+      tip: { ...end, angle: angle(control, end) },
     };
   }
 
@@ -71,7 +75,13 @@ export function edgeGeometry(
   return {
     path: `M${xy(start.x, start.y)} Q${xy(control.x, control.y)} ${xy(end.x, end.y)}`,
     label: labelAt(labelDistance),
+    // One pixel off, so that the head does not lie on the line of the circle.
+    tip: { ...towards(to, control, radius + 1), angle: angle(control, to) },
   };
+}
+
+function angle(from: Point, to: Point): number {
+  return (Math.atan2(to.y - from.y, to.x - from.x) * 180) / Math.PI;
 }
 
 function towards(point: Point, target: Point, by: number): Point {

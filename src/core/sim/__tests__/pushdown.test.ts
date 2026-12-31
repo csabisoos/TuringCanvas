@@ -126,10 +126,10 @@ describe('pushdown automata', () => {
     expect(outcomes({ ...doc, acceptance: 'finalState' }, ['abcc'])).toEqual(['rejected']);
   });
 
-  it('agree with grammars turned into automata', () => {
+  it.each([1, 21, 41, 61])('agree with grammars turned into automata, from seed %i', (first) => {
     const words = wordsUpTo(['a', 'b'], 4);
     let decided = 0;
-    for (let seed = 1; seed <= 80; seed++) {
+    for (let seed = first; seed < first + 20; seed++) {
       const text = randomGrammar(rng(seed));
       const doc = fromPda(cfgToTopDownPDA(parseGrammar(text).grammar.getData()).data, 'grammar');
       const results = words.map((word) =>
@@ -143,7 +143,7 @@ describe('pushdown automata', () => {
         }
       }
     }
-    expect(decided).toBeGreaterThanOrEqual(40);
+    expect(decided).toBeGreaterThanOrEqual(10);
   });
 });
 
