@@ -110,3 +110,15 @@ describe('LL(1), SLR(1) and the definition agree', () => {
     expect(slr).toBeGreaterThanOrEqual(20);
   });
 });
+
+it('$ can be a letter of the grammar', () => {
+  const g = parseGrammar('S -> E $\nE -> a').grammar.getData();
+  for (const [word, outcome] of [
+    ['a', 'rejected'],
+    ['a$', 'accepted'],
+    ['a$$', 'rejected'],
+  ]) {
+    expect(simulateSLR1(buildSLR1Table(g), g, word).outcome).toBe(outcome);
+    expect(simulateLL1(buildLL1Table(g).table, g, word).outcome).toBe(outcome);
+  }
+});

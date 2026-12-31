@@ -48,11 +48,13 @@ export function GrammarEditorView(): ReactElement {
   const setCfgPdaModalOpen = useAutomataStore((s) => s.setCfgPdaModalOpen);
 
   const [rulesText, setRulesText] = useState(PRESETS[0]?.rules ?? 'S -> a S b | ε');
+  // An applied transformation may start with a new variable, S0.
+  const [start, setStart] = useState('S');
   const [activeTab, setActiveTab] = useState<Tab>('editor');
   const [isWizardOpen, setIsWizardOpen] = useState(false);
 
   // Parse grammar live
-  const { grammar, errors } = useMemo(() => parseGrammar(rulesText, 'S'), [rulesText]);
+  const { grammar, errors } = useMemo(() => parseGrammar(rulesText, start), [rulesText, start]);
   const grammarData = useMemo(() => grammar.getData(), [grammar]);
 
   const chomskyType = useMemo(() => grammar.classifyChomsky(), [grammar]);
@@ -74,6 +76,7 @@ export function GrammarEditorView(): ReactElement {
   }[chomskyType];
 
   function handleApplyTransformed(newGrammar: GrammarData): void {
+    setStart(newGrammar.startVariable);
     setRulesText(new Grammar(newGrammar).toString());
   }
 
@@ -159,6 +162,7 @@ export function GrammarEditorView(): ReactElement {
                   <button
                     key={p.label}
                     onClick={() => {
+                      setStart('S');
                       setRulesText(p.rules);
                     }}
                     className="px-2.5 py-1 text-xs rounded bg-gray-800 hover:bg-gray-700 text-gray-300 border border-gray-700 hover:border-gray-500 transition-colors cursor-pointer"

@@ -84,3 +84,25 @@ describe('Interactive Powerset Construction Engine', () => {
     expect(s0.acceptingKeys.has('q0|q1')).toBe(true);
   });
 });
+
+it('names the new states after the names of the old ones, not after their ids', () => {
+  const nodes: AutomataNode[] = ['q0', 'q1', 'q10', 'q2'].map((label, i) => ({
+    id: ['f3', 'a9', '7c', '0b'][i],
+    label,
+    position: { x: 0, y: 0 },
+    isInitial: i === 0,
+    isAccepting: i === 1,
+  }));
+  const edges: AutomataEdge[] = ['f3', 'a9', '7c', '0b'].map((target) => ({
+    id: target,
+    source: 'f3',
+    target,
+    symbols: ['a'],
+  }));
+  const done = completePowerset(initPowersetStep(nodes, edges), nodes, edges);
+  expect(
+    powersetToVisualGraph(done)
+      .nodes.map((n) => n.label)
+      .sort(),
+  ).toEqual(['{q0,q1,q2,q10}', '{q0}', '∅']);
+});

@@ -4,6 +4,7 @@
  */
 
 import type { GrammarData } from '../../types/grammar';
+import { readWord } from './Grammar';
 
 export interface CYKBackPointer {
   variable: string;
@@ -13,7 +14,7 @@ export interface CYKBackPointer {
 }
 
 export interface CYKCell {
-  startIdx: number; // 0-based character start index in input
+  startIdx: number; // 0-based index of the first terminal in input
   length: number; // substring length (1..n)
   variables: Set<string>;
   backPointers: CYKBackPointer[];
@@ -21,6 +22,8 @@ export interface CYKCell {
 
 export interface CYKResult {
   accepted: boolean;
+  /** The input as terminals; one of them can have several letters. */
+  tokens: string[];
   table: CYKCell[][]; // table[length - 1][startIdx]
 }
 
@@ -30,7 +33,8 @@ export interface CYKResult {
  */
 export function runCYK(grammar: GrammarData, input: string): CYKResult {
   const { startVariable, productions } = grammar;
-  const n = input.length;
+  const tokens = readWord(input, grammar.terminals);
+  const n = tokens.length;
 
   if (n === 0) {
     const derivesEmpty = productions.some(
@@ -38,6 +42,7 @@ export function runCYK(grammar: GrammarData, input: string): CYKResult {
     );
     return {
       accepted: derivesEmpty,
+      tokens,
       table: [],
     };
   }
@@ -83,8 +88,7 @@ export function runCYK(grammar: GrammarData, input: string): CYKResult {
 
   // Base case: length l = 1
   for (let i = 0; i < n; i++) {
-    const char = input[i] ?? '';
-    const vars = termRules.get(char);
+    const vars = termRules.get(tokens[i]);
     if (vars) {
       const cell = table[0][i];
       for (const v of vars) {
@@ -123,6 +127,7 @@ export function runCYK(grammar: GrammarData, input: string): CYKResult {
 
   return {
     accepted,
+    tokens,
     table,
   };
 }

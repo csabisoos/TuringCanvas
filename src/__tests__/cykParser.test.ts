@@ -47,3 +47,18 @@ describe('CYK Dynamic Programming Parser', () => {
     expect(result.accepted).toBe(true);
   });
 });
+
+describe('CYK with terminals of several letters', () => {
+  it.each([
+    ['E -> E + T | T\nT -> T * F | F\nF -> ( E ) | id', 'id+id*id', true, 5],
+    ['E -> E + T | T\nT -> T * F | F\nF -> ( E ) | id', 'id+', false, 2],
+    ['S -> A B\nA -> ab\nB -> ba', 'abba', true, null],
+    ['S -> a S b | cd', 'acdb', true, 3],
+  ])('%s: %s', (text, input, accepted, tokens) => {
+    const cnf = convertToCNF(Grammar.fromString(text, 'S').getData());
+    const result = runCYK(cnf, input);
+    expect(result.accepted).toBe(accepted);
+    if (tokens !== null) expect(result.tokens).toHaveLength(tokens);
+    expect(result.table).toHaveLength(result.tokens.length);
+  });
+});

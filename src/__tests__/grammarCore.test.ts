@@ -133,3 +133,25 @@ describe('freshName', () => {
     expect(freshName('C', new Set(['C', 'C_1']))).toBe('C_2');
   });
 });
+
+describe('left sides of several letters in a grammar written with spaces', () => {
+  const read = (text: string): ReturnType<Grammar['getData']> =>
+    parseGrammar(text).grammar.getData();
+  const type = (text: string): number => parseGrammar(text).grammar.classifyChomsky();
+
+  it.each([
+    ['S -> A b\nAb -> c', 0],
+    ['S -> A B | a\nAB -> b', 0],
+    ['S -> a S B C | a B C\nCB -> BC\naB -> ab\nbB -> bb', 1],
+  ])('%s has type %i', (text, expected) => {
+    expect(type(text)).toBe(expected);
+  });
+
+  it('are one variable if they are used as one', () => {
+    const { variables, terminals } = read(
+      'Program -> Stmt ; Program | x\nStmt -> x = Expr\nExpr -> id',
+    );
+    expect([...variables].sort()).toEqual(['Expr', 'Program', 'Stmt']);
+    expect([...terminals].sort()).toEqual([';', '=', 'id', 'x']);
+  });
+});

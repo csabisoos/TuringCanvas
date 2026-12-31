@@ -94,10 +94,11 @@ function runFa(nodes: AutomataNode[], edges: AutomataEdge[], input: string): Leg
 function runPda(nodes: AutomataNode[], edges: AutomataEdge[], input: string): LegacyRun {
   const { pda, error } = buildPDAFromCanvas(nodes, edges);
   if (!pda) return failed(error ?? 'This pushdown automaton cannot run.');
-  const pdaSteps = pda.getSimulationSteps(input, input.length);
+  const { steps: pdaSteps, limitReached } = pda.run(input, input.length);
+  const accepted = pdaSteps.some((s) => s.accepted);
   return {
     ...EMPTY,
-    outcome: pdaSteps.some((s) => s.accepted) ? 'accepted' : 'rejected',
+    outcome: accepted ? 'accepted' : limitReached ? 'limit' : 'rejected',
     steps: pdaSteps.map((s) => new Set(s.configurations.map((c) => c.stateId))),
     consumed: pdaSteps.map((_, i) => (i === 0 ? null : (input[i - 1] ?? null))),
     pdaSteps,

@@ -10,7 +10,7 @@
  */
 
 import type { GrammarData, ParseOutcome, ProductionRule } from '../../types/grammar';
-import { parseStepLimit, readWord } from './Grammar';
+import { endMarker, parseStepLimit, readWord } from './Grammar';
 import type { ParseTreeNode } from './LRParser';
 
 export interface LL1TableResult {
@@ -143,7 +143,7 @@ export function computeFollowSets(
   }
 
   // FOLLOW(S) contains $ (end-of-input marker)
-  follow.get(startVariable)?.add('$');
+  follow.get(startVariable)?.add(endMarker(g));
 
   let changed = true;
   while (changed) {
@@ -254,7 +254,8 @@ export function simulateLL1(
 ): LL1SimulationResult {
   const tokens = readWord(input, g.terminals);
   const limit = maxSteps ?? parseStepLimit(tokens.length);
-  tokens.push('$');
+  const end = endMarker(g);
+  tokens.push(end);
 
   let nodeCount = 0;
   const node = (label: string): ParseTreeNode => ({
@@ -264,7 +265,7 @@ export function simulateLL1(
   });
   const root = node(g.startVariable);
   /** The symbols still to be read, as nodes of the tree; the top is at the end. */
-  const stack: ParseTreeNode[] = [node('$'), root];
+  const stack: ParseTreeNode[] = [node(end), root];
   const steps: LL1Step[] = [];
   let tokenIdx = 0;
 

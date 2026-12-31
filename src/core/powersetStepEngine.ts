@@ -6,6 +6,8 @@ import { applyCircularLayout } from './layout/graphLayout';
 
 export interface PowersetStepState {
   alphabet: string[];
+  /** The names of the old states by id. */
+  names: Map<string, string>;
   discoveredSubsets: Map<string, Set<string>>;
   unexpandedSubsets: string[];
   transitions: { fromKey: string; symbol: string; toKey: string }[];
@@ -99,6 +101,7 @@ export function initPowersetStep(nodes: AutomataNode[], edges: AutomataEdge[]): 
 
   return {
     alphabet,
+    names: new Map(nodes.map((n) => [n.id, n.label])),
     discoveredSubsets,
     unexpandedSubsets: [startKey],
     transitions: [],
@@ -168,6 +171,15 @@ function expandFirst(state: PowersetStepState, nfa: NFA): void {
   state.isComplete = state.unexpandedSubsets.length === 0;
 }
 
+/** '{q0,q2}', or '∅'. */
+export function subsetName(state: PowersetStepState, key: string): string {
+  const names = [...(state.discoveredSubsets.get(key) ?? [])].map(
+    (id) => state.names.get(id) ?? '',
+  );
+  names.sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
+  return names.length === 0 ? '∅' : `{${names.join(',')}}`;
+}
+
 export function powersetToVisualGraph(state: PowersetStepState): {
   nodes: AutomataNode[];
   edges: AutomataEdge[];
@@ -175,11 +187,10 @@ export function powersetToVisualGraph(state: PowersetStepState): {
   const rawNodes: AutomataNode[] = [];
 
   for (const key of state.discoveredSubsets.keys()) {
-    const label = key === '∅' ? '∅' : `{${key.split('|').join(',')}}`;
     rawNodes.push({
       id: key,
       position: { x: 0, y: 0 },
-      label,
+      label: subsetName(state, key),
       isInitial: key === state.initialKey,
       isAccepting: state.acceptingKeys.has(key),
     });

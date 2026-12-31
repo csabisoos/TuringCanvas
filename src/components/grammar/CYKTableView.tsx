@@ -18,7 +18,8 @@ export function CYKTableView({ grammar }: CYKTableViewProps): ReactElement {
     return runCYK(cnfGrammar, testString);
   }, [cnfGrammar, testString]);
 
-  const n = testString.length;
+  const { tokens } = cykResult;
+  const n = tokens.length;
 
   return (
     <div className="flex flex-col gap-4 p-4 text-gray-100 bg-gray-900 border border-gray-800 rounded-xl shadow-lg">
@@ -67,10 +68,10 @@ export function CYKTableView({ grammar }: CYKTableViewProps): ReactElement {
         <div className="flex flex-col gap-2 overflow-x-auto p-2 bg-gray-950/60 rounded-lg border border-gray-800/80">
           {/* Letters row at the bottom / header */}
           <div className="flex gap-2 mb-1 justify-center">
-            {testString.split('').map((char, idx) => (
+            {tokens.map((char, idx) => (
               <div
                 key={idx}
-                className="w-16 h-7 flex items-center justify-center font-mono text-xs font-bold bg-gray-800 text-amber-300 rounded border border-gray-700"
+                className="min-w-16 h-7 px-1 flex items-center justify-center font-mono text-xs font-bold bg-gray-800 text-amber-300 rounded border border-gray-700"
               >
                 w[{String(idx)}] = &apos;{char}&apos;
               </div>
@@ -111,7 +112,7 @@ export function CYKTableView({ grammar }: CYKTableViewProps): ReactElement {
                                 ? 'bg-gray-800/80 border-gray-700 text-gray-200 hover:border-gray-500'
                                 : 'bg-gray-900/40 border-gray-800/60 text-gray-600 hover:border-gray-700'
                         }`}
-                        title={`Substring: "${testString.slice(cell.startIdx, cell.startIdx + cell.length)}"`}
+                        title={`Substring: "${tokens.slice(cell.startIdx, cell.startIdx + cell.length).join('')}"`}
                       >
                         {varList.length > 0 ? (
                           varList.map((v) => (
@@ -145,7 +146,9 @@ export function CYKTableView({ grammar }: CYKTableViewProps): ReactElement {
           <div className="flex justify-between items-center border-b border-gray-800 pb-1.5">
             <span className="font-semibold text-indigo-400">
               Cell Details: Substring &apos;
-              {testString.slice(selectedCell.startIdx, selectedCell.startIdx + selectedCell.length)}
+              {tokens
+                .slice(selectedCell.startIdx, selectedCell.startIdx + selectedCell.length)
+                .join('')}
               &apos; (len {String(selectedCell.length)}, start {String(selectedCell.startIdx)})
             </span>
             <span className="font-mono text-gray-400">

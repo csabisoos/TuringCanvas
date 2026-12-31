@@ -153,3 +153,27 @@ describe('the store shows the verdict of the engine', () => {
     expect(store().fastRunResult?.trace.map((t) => t.symbolConsumed)).toEqual([null, 'a', '□']);
   });
 });
+
+describe('pushdown automata that grow', () => {
+  it('stop without a verdict instead of using up the memory', () => {
+    const nodes = [state('q0', { isInitial: true, isAccepting: true }), state('q1')];
+    const edges = [
+      edge('q0', 'q0', 'ε, ε; A', 'a, A; ε'),
+      edge('q0', 'q1', 'b, ε; ε'),
+      edge('q1', 'q1', 'ε, ε; A'),
+    ];
+    const start = performance.now();
+    expect(runLegacy('pda', nodes, edges, 'ab').outcome).toBe('limit');
+    expect(runLegacy('pda', nodes, edges, 'aaaa').outcome).not.toBe('rejected');
+    expect(performance.now() - start).toBeLessThan(3000);
+  });
+
+  it('follow a long chain of ε-moves to its end', () => {
+    const nodes = Array.from({ length: 131 }, (_, i) =>
+      state(`q${String(i)}`, { isInitial: i === 0, isAccepting: i === 130 }),
+    );
+    const edges = nodes.slice(1).map((n, i) => edge(`q${String(i)}`, n.id, 'ε, ε; ε'));
+    expect(runLegacy('pda', nodes, edges, '').outcome).toBe('accepted');
+    expect(runLegacy('pda', nodes, edges, 'a').outcome).toBe('rejected');
+  });
+});

@@ -13,6 +13,12 @@ import type {
   PDASimulationStep,
 } from '../types/pda';
 
+/**
+ * shortcut: at most this many configurations per run, because ε-moves can push without end;
+ * the engine of Milestone 4 replaces this one.
+ */
+const MAX_CONFIGURATIONS = 3000;
+
 export class PDA {
   public readonly data: PDAData;
 
@@ -133,21 +139,16 @@ export class PDA {
   }
 
   /**
-   * Computes the epsilon-closure of a set of configurations.
+   * Computes the epsilon-closure of a set of configurations, with at most `room` of them.
    */
-  private getEpsilonClosure(
-    initialConfigs: PDAConfiguration[],
-    maxEpsSteps = 50,
-  ): PDAConfiguration[] {
+  private getEpsilonClosure(initialConfigs: PDAConfiguration[], room: number): PDAConfiguration[] {
     const result: PDAConfiguration[] = [...initialConfigs];
     const visited = new Set<string>(initialConfigs.map((c) => this.configKey(c)));
     const queue: PDAConfiguration[] = [...initialConfigs];
 
-    let steps = 0;
-    while (queue.length > 0 && steps < maxEpsSteps * initialConfigs.length + 50) {
+    while (queue.length > 0 && result.length <= room) {
       const curr = queue.shift();
       if (!curr) continue;
-      steps++;
 
       for (const t of this.data.transitions) {
         if (t.fromStateId === curr.stateId && t.inputSymbol === '') {
@@ -189,6 +190,12 @@ export class PDA {
    * Generates simulation steps for an input string.
    */
   public getSimulationSteps(input: string, maxSteps = 100): PDASimulationStep[] {
+    return this.run(input, maxSteps).steps;
+  }
+
+  /** `limitReached`: stopped early, so "not accepted" is not a verdict. */
+  public run(input: string, maxSteps = 100): { steps: PDASimulationStep[]; limitReached: boolean } {
+    let room = MAX_CONFIGURATIONS;
     let initial: State | undefined;
     for (const s of this.data.states.values()) {
       if (s.isInitial) {
@@ -198,7 +205,10 @@ export class PDA {
     }
 
     if (!initial) {
-      return [{ stepIndex: 0, configurations: [], accepted: false }];
+      return {
+        steps: [{ stepIndex: 0, configurations: [], accepted: false }],
+        limitReached: false,
+      };
     }
 
     const startConfig: PDAConfiguration = {
@@ -207,7 +217,8 @@ export class PDA {
       stack: [this.data.initialStackSymbol],
     };
 
-    const initialConfigs = this.getEpsilonClosure([startConfig]);
+    const initialConfigs = this.getEpsilonClosure([startConfig], room);
+    room -= initialConfigs.length;
     const isInitialAccepted = initialConfigs.some((c) => this.isAccepted(c));
 
     const steps: PDASimulationStep[] = [
@@ -221,7 +232,7 @@ export class PDA {
     let currentConfigs = initialConfigs;
     let stepNum = 1;
 
-    while (stepNum <= maxSteps) {
+    while (stepNum <= maxSteps && room >= 0) {
       // Find all configurations that still have input to consume
       const nextRawConfigs: PDAConfiguration[] = [];
       const visitedNext = new Set<string>();
@@ -266,7 +277,8 @@ export class PDA {
         break;
       }
 
-      const closedConfigs = this.getEpsilonClosure(nextRawConfigs);
+      const closedConfigs = this.getEpsilonClosure(nextRawConfigs, room);
+      room -= closedConfigs.length;
       const accepted = closedConfigs.some((c) => this.isAccepted(c));
 
       steps.push({
@@ -279,7 +291,7 @@ export class PDA {
       stepNum++;
     }
 
-    return steps;
+    return { steps, limitReached: room < 0 };
   }
 
   /**

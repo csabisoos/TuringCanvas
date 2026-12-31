@@ -1,6 +1,7 @@
 import { useState, useMemo, type ReactElement } from 'react';
 import { buildLL1Table, simulateLL1 } from '../../core/grammar/LL1Parser';
 import { ParseOutcomeText } from './ParseOutcomeText';
+import { endMarker } from '../../core/grammar/Grammar';
 import type { GrammarData } from '../../types/grammar';
 
 interface LL1ParserViewProps {
@@ -19,7 +20,7 @@ export function LL1ParserView({ grammar }: LL1ParserViewProps): ReactElement {
 
   const variables = Array.from(grammar.variables);
   const terminals = Array.from(grammar.terminals);
-  terminals.push('$');
+  terminals.push(endMarker(grammar));
 
   const currentStep = simResult.steps[stepIndex] ?? simResult.steps[0];
 

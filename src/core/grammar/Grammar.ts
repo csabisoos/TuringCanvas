@@ -40,6 +40,11 @@ export function readWord(word: string, terminals: Iterable<string>): string[] {
   return word.match(new RegExp([...known, '\\S'].join('|'), 'gu')) ?? [];
 }
 
+/** The sign for the end of the input: $, unless the grammar uses it as a symbol. */
+export function endMarker(grammar: GrammarData): string {
+  return freshName('$', new Set([...grammar.terminals, ...grammar.variables]));
+}
+
 /** Room for every parse of a word of this length, but an end for a run in circles. */
 export function parseStepLimit(tokens: number): number {
   return 1000 + 50 * tokens;
@@ -88,26 +93,41 @@ export function parseGrammar(
   const alternatives = rules.flatMap((rule) => rule.alternatives);
   const withSpaces = alternatives.filter((alternative) => /\s/.test(alternative));
   const isSpaced = withSpaces.length > 0;
-  const variables = new Set(
-    rules
-      .map((rule) => rule.lhs)
-      .filter((lhs) => ONE_SYMBOL.test(lhs) || IS_TRIPLE.test(lhs) || (isSpaced && WORD.test(lhs))),
-  );
+  const leftSides = new Set(rules.map((rule) => rule.lhs));
+  const spelledOut = new Set(withSpaces.flatMap((alternative) => alternative.split(/\s+/)));
   const known = new Set([
-    ...variables,
-    ...withSpaces.flatMap((alternative) => alternative.split(/\s+/)),
+    ...[...leftSides].filter((lhs) => lhs.length === 1),
+    ...spelledOut,
     ...alternatives.filter((alternative) => alternative.length === 1),
   ]);
+  // `F -> ( E ) | id`: a word is one symbol if the grammar is written with spaces and knows
+  // none of its letters. In `S -> a S b | ab` it knows a, so ab is two letters, and b is known.
+  const isWord = (text: string): boolean =>
+    isSpaced &&
+    /^[a-z]\w+$/.test(text) &&
+    (spelledOut.has(text) ||
+      leftSides.has(text) ||
+      !Array.from(text).some((letter) => known.has(letter)));
+  for (let size = -1; size < known.size;) {
+    size = known.size;
+    for (const text of alternatives) {
+      if (/^[a-z]\w+$/.test(text) && !isWord(text)) {
+        for (const letter of text) known.add(letter);
+      }
+    }
+  }
+  // `AB -> b` next to `S -> A B`: a left side of known letters is not a variable of its own.
+  const isOneWord = (lhs: string): boolean =>
+    isSpaced &&
+    WORD.test(lhs) &&
+    (spelledOut.has(lhs) || !Array.from(lhs).every((letter) => known.has(letter)));
+  const variables = new Set(
+    [...leftSides].filter((lhs) => ONE_SYMBOL.test(lhs) || IS_TRIPLE.test(lhs) || isOneWord(lhs)),
+  );
 
   const readAlternative = (alternative: string): string[] => {
     if (EMPTY.has(alternative.toLowerCase())) return ['ε'];
-    // `F -> ( E ) | id`: a word is one symbol if the grammar is written with spaces and
-    // knows none of its letters. In `S -> a S b | ab` it knows a and b.
-    const isWord =
-      isSpaced &&
-      /^[a-z]\w+$/.test(alternative) &&
-      (known.has(alternative) || !Array.from(alternative).some((letter) => known.has(letter)));
-    const symbols = isWord ? [alternative] : readSymbols(alternative, variables);
+    const symbols = isWord(alternative) ? [alternative] : readSymbols(alternative, variables);
     const kept = symbols.filter((symbol) => !EMPTY.has(symbol.toLowerCase()));
     return kept.length > 0 ? kept : ['ε'];
   };

@@ -4,7 +4,7 @@
  */
 
 import type { GrammarData, ParseOutcome } from '../../types/grammar';
-import { freshName, parseStepLimit, readWord } from './Grammar';
+import { endMarker, freshName, parseStepLimit, readWord } from './Grammar';
 import { computeFirstSets, computeFollowSets } from './LL1Parser';
 
 export interface LR0Item {
@@ -241,6 +241,7 @@ export function buildSLR1Table(g: GrammarData): SLR1TableResult {
     }
   }
 
+  const end = endMarker(g);
   // 2. Reduce and Accept actions from completed items
   for (const s of states) {
     const row = actionTable.get(s.id);
@@ -250,9 +251,9 @@ export function buildSLR1Table(g: GrammarData): SLR1TableResult {
       if (item.dot === item.rhs.length) {
         if (item.ruleIndex === 0) {
           // S' -> S . ==> accept on $
-          const cell = row.get('$') ?? [];
+          const cell = row.get(end) ?? [];
           cell.push({ type: 'accept' });
-          row.set('$', cell);
+          row.set(end, cell);
           if (cell.length > 1) hasConflicts = true;
         } else {
           // A -> alpha . ==> reduce on FOLLOW(A)
@@ -289,10 +290,11 @@ export function simulateSLR1(
 ): SLR1SimulationResult {
   const tokens = readWord(input, g.terminals);
   const limit = maxSteps ?? parseStepLimit(tokens.length);
-  tokens.push('$');
+  const end = endMarker(g);
+  tokens.push(end);
 
   const stateStack: number[] = [0];
-  const symbolStack: string[] = ['$'];
+  const symbolStack: string[] = [end];
   const nodeStack: ParseTreeNode[] = [];
   const steps: SLR1Step[] = [];
 
@@ -302,7 +304,7 @@ export function simulateSLR1(
 
   while (stepCount < limit) {
     const currentState = stateStack[stateStack.length - 1] ?? 0;
-    const currentToken = tokens[tokenIdx] ?? '$';
+    const currentToken = tokens[tokenIdx] ?? end;
     const remaining = tokens.slice(tokenIdx).join(' ');
 
     const actionRow = slr.actionTable.get(currentState);

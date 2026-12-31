@@ -36,4 +36,7 @@ test('a Mealy machine can be stepped to its last output', async ({ page }) => {
   await app.nextStep();
   await expect(app.result()).toContainText('Finished');
   await expect(page.getByText('(no output produced yet)')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Fast run trace' }).click();
+  await expect(page.getByRole('dialog')).toContainText('Finished');
+  await expect(page.getByRole('dialog')).not.toContainText('Accepted');
 });

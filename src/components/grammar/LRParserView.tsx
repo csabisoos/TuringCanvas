@@ -2,6 +2,7 @@ import { useState, useMemo, type ReactElement } from 'react';
 import { buildSLR1Table, simulateSLR1 } from '../../core/grammar/LRParser';
 import { ParseTreeVisualizer } from './ParseTreeVisualizer';
 import { ParseOutcomeText } from './ParseOutcomeText';
+import { endMarker } from '../../core/grammar/Grammar';
 import type { GrammarData } from '../../types/grammar';
 
 interface LRParserViewProps {
@@ -19,7 +20,7 @@ export function LRParserView({ grammar }: LRParserViewProps): ReactElement {
   );
 
   const terminals = Array.from(grammar.terminals);
-  terminals.push('$');
+  terminals.push(endMarker(grammar));
   const variables = Array.from(grammar.variables);
 
   const currentStep = simResult.steps[stepIndex] ?? simResult.steps[0];

@@ -3,6 +3,7 @@ import { useAutomataStore } from '../../store/useAutomataStore';
 
 export function BatchTestModal(): ReactElement | null {
   const isOpen = useAutomataStore((s) => s.isBatchModalOpen);
+  const machineType = useAutomataStore((s) => s.machineType);
   const setOpen = useAutomataStore((s) => s.setBatchModalOpen);
   const testCases = useAutomataStore((s) => s.testCases);
   const addTestCase = useAutomataStore((s) => s.addTestCase);
@@ -223,7 +224,9 @@ export function BatchTestModal(): ReactElement | null {
                   </td>
                   <td className="py-2.5">
                     {tc.actual === 'accept' && (
-                      <span className="text-emerald-400 font-semibold">Accept</span>
+                      <span className="text-emerald-400 font-semibold">
+                        {machineType === 'mealy' || machineType === 'moore' ? 'Finished' : 'Accept'}
+                      </span>
                     )}
                     {tc.actual === 'reject' && (
                       <span className="text-red-400 font-semibold">Reject</span>

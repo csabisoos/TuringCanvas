@@ -5,6 +5,7 @@ import {
   expandNextStep,
   completePowerset,
   powersetToVisualGraph,
+  subsetName,
   SUBSET_LIMIT_MESSAGE,
   type PowersetStepState,
 } from '../../core/powersetStepEngine';
@@ -90,8 +91,7 @@ export function NfaToDfaModal(): ReactElement | null {
   }
 
   function formatSubsetDisplay(key: string): string {
-    if (key === '∅') return '∅';
-    return `{${key.split('|').join(', ')}}`;
+    return stepState ? subsetName(stepState, key) : '';
   }
 
   return (

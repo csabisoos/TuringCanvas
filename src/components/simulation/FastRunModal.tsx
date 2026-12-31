@@ -3,6 +3,7 @@ import { useAutomataStore } from '../../store/useAutomataStore';
 
 export function FastRunModal(): ReactElement | null {
   const fastRunResult = useAutomataStore((s) => s.fastRunResult);
+  const machineType = useAutomataStore((s) => s.machineType);
   const clearFastRun = useAutomataStore((s) => s.clearFastRun);
   const startSimulation = useAutomataStore((s) => s.startSimulation);
   const setEditorMode = useAutomataStore((s) => s.setEditorMode);
@@ -55,7 +56,9 @@ export function FastRunModal(): ReactElement | null {
               {fastRunResult.outcome === 'limit'
                 ? 'No result yet'
                 : fastRunResult.accepted
-                  ? '✓ Accepted'
+                  ? machineType === 'mealy' || machineType === 'moore'
+                    ? '✓ Finished'
+                    : '✓ Accepted'
                   : '✗ Rejected'}
             </span>
           </div>

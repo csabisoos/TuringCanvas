@@ -102,6 +102,24 @@ Fresh run: format, lint (0 errors), types, 361 unit tests, build, 20 browser tes
 
 - Evidence: 13 unit and 2 browser tests failed first. With the functions in place and the old word, only `ww` still failed, which confirms G12.
 
+### Review of Milestone 2: findings handled
+
+A fresh reviewer compared the code with its own brute-force versions (hundreds of random automata, grammars and transducers): no critical finding, no wrong language in any conversion. All five important and both minor findings were fixed, each with a test that failed first:
+
+1. CYK read `id` as two letters, so the built-in arithmetic grammar rejected `id+id*id`. It now reads terminals the way LL(1) and SLR(1) do.
+2. "Apply" in the grammar wizard lost the empty word, because the editor went on starting with `S` instead of the new `S0`.
+3. `AB -> b` in a grammar with spaces counted as one variable, so unrestricted grammars were called context-free. A left side is now one variable only if it is used as one, or has a letter the grammar does not know otherwise.
+4. NFA → DFA named the new states after internal ids. They now carry the names, `{q0,q1}`.
+5. A two-line pushdown automaton (`ε, ε; A` and `a, A; ε`) used up all memory on `aa`; the test run crashed the same way. A run now stops at 3,000 configurations and says "No result yet". A chain of 130 ε-moves is no longer called rejected. Milestone 4 replaces this engine.
+6. Fast and batch run say "Finished" for Mealy and Moore machines, like the panel.
+7. `$` can be a letter of a grammar; the end marker is then `$_1`.
+
+For Milestone 7: state elimination in the given order grows steeply (97 million characters at 25 states for "divisible by n"). Besides the better order it needs a limit.
+
+Screenshots at 1440 and 820 px were looked at for the grammar, LL(1) and pumping screens: nothing is covered. At 820 px the old headers wrap tightly; Milestones 5, 8 and 9 replace these screens.
+
+**Milestone 2: done.**
+
 ## Milestone 3: typed documents, saving, undo and JFLAP files
 
 ### Task 1: Document types and label text: done
