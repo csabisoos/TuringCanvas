@@ -55,20 +55,30 @@ export function writeDocument(grammar: GrammarData, name: string): GrammarDocume
   // A grammar needs a rule. This one has no words either.
   if (rights.get(startVariable)?.length === 0) rights.set(startVariable, [[startVariable]]);
   const base = createDocument('grammar', { name }) as GrammarDocument;
-  const write = (separator: string): GrammarDocument => ({
+  const write = (separator: string, alone: ReadonlySet<string>): GrammarDocument => ({
     ...base,
     rules: [...rights].map(([left, right], i) => ({
       id: `r${i.toString()}`,
       left,
-      right: right.map((symbols) => symbols.join(separator)).join(' | '),
+      right: right
+        .map((symbols) =>
+          // A space says that this is one symbol, and ε next to it changes nothing.
+          symbols.length === 1 && alone.has(symbols[0])
+            ? `${symbols[0]} ε`
+            : symbols.join(separator),
+        )
+        .join(' | '),
     })),
   });
   // Without spaces it is easier to read, if it still means the same.
-  const compact = write('');
   const key = (rules: Pick<ProductionRule, 'lhs' | 'rhs'>[]): string =>
-    JSON.stringify(rules.map(({ lhs, rhs }) => [lhs, rhs]));
+    JSON.stringify([...new Set(rules.map(({ lhs, rhs }) => JSON.stringify([lhs, rhs])))]);
+  const isRight = (doc: GrammarDocument): boolean =>
+    key(grammarOf(doc).grammar?.productions ?? []) === key(wanted);
   const wanted = [...rights].flatMap(([lhs, right]) => right.map((rhs) => ({ lhs, rhs })));
-  return key(grammarOf(compact).grammar?.productions ?? []) === key(wanted) ? compact : write(' ');
+  const long = wanted.flatMap(({ rhs }) => (rhs.length === 1 && rhs[0].length > 1 ? rhs : []));
+  const ways = [write('', new Set()), write(' ', new Set())];
+  return ways.find(isRight) ?? write(' ', new Set(long));
 }
 
 /** Names such as [q0,Z,q1] or C_1 become A, B, … */

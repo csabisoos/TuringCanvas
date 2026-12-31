@@ -1,4 +1,3 @@
-import { useAutomataStore } from '../../store/useAutomataStore';
 import { diagnose } from '../../core/model/diagnose';
 import {
   isGraph,
@@ -8,7 +7,7 @@ import {
 } from '../../store/sessionStore';
 import type { DocumentKind, TcDocument } from '../../types/document';
 import type { MenuItem } from '../components/Menu';
-import { openFromDisk, saveCopy, saveJff } from '../files';
+import { openFromDisk, saveCopy, saveJff, savePng, saveSvg } from '../files';
 import { navigate } from './route';
 import { withCommand } from './shortcuts';
 
@@ -60,7 +59,6 @@ export function fileMenus(
   rename: () => void,
   askDelete: () => void,
 ): { label: string; items: MenuItem[] }[] {
-  const old = useAutomataStore.getState();
   const isEmpty = isGraph(doc) && doc.states.length === 0;
   const noDrawing = !isGraph(doc)
     ? 'Only drawings can be exported'
@@ -128,18 +126,14 @@ export function fileMenus(
         {
           label: 'Export image (PNG)',
           disabled: noDrawing,
-          onSelect: () => {
-            old.exportImage('png');
-          },
+          onSelect: () => void savePng(),
         },
         {
           label: 'Export image (SVG)',
           disabled: noDrawing,
-          onSelect: () => {
-            old.exportImage('svg');
-          },
+          onSelect: () => void saveSvg(),
         },
-        { label: 'Export LaTeX', disabled: noDrawing, onSelect: old.exportLaTeX },
+        { label: 'Export LaTeX', disabled: noDrawing, onSelect: open('latex') },
         { label: 'Rename', onSelect: rename },
         { label: 'Delete file', onSelect: askDelete },
       ],

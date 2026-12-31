@@ -42,11 +42,7 @@ export default tseslint.config(
   },
   {
     files: ['src/core/**', 'src/types/**', 'src/examples/**'],
-    ignores: [
-      '**/__tests__/**',
-      'src/core/io/imageExporter.ts', // draws on a canvas, replaced in Milestone 10
-      'src/types/machineTypes.tsx', // holds icons, replaced in Milestone 5
-    ],
+    ignores: ['**/__tests__/**'],
     rules: {
       'no-restricted-imports': [
         'error',

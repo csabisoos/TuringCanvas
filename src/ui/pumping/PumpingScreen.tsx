@@ -16,6 +16,7 @@ import {
   type Game,
   type Split,
 } from '../../core/pumping/game';
+import { useSessionStore } from '../../store/sessionStore';
 import { Button } from '../components/Button';
 import { Dialog } from '../components/Dialog';
 import { Field } from '../components/Field';
@@ -81,6 +82,8 @@ export function PumpingScreen({ family }: { family: Family }): ReactElement {
                   onClick={() => {
                     setGame(start(family, id));
                     close();
+                    // On narrow screens it covers the game.
+                    useSessionStore.setState({ marginOpen: false });
                   }}
                   className="min-h-11 w-full cursor-pointer rounded px-2 py-2 text-left font-math text-xl hover:bg-wash aria-current:font-semibold"
                 >
@@ -186,7 +189,10 @@ function WordStep({
         className="mt-8 max-w-[560px]"
         onSubmit={(event) => {
           event.preventDefault();
-          onChange(chooseWord(game, word.trim(), Math.random));
+          const next = chooseWord(game, word.trim(), Math.random);
+          onChange(next);
+          // The field also reads the reason aloud.
+          if (next.phase === 'word') event.currentTarget.querySelector('input')?.focus();
         }}
       >
         <Field
@@ -233,17 +239,19 @@ function PumpStep({
   onProof: () => void;
 }): ReactElement {
   const { family, languageId, m, word, split, i } = game;
-  const [text, setText] = useState<string | null>(null);
+  /** What is typed, if it is no number that can be used. */
+  const [wrong, setWrong] = useState<string | null>(null);
   const field = useRef<HTMLInputElement>(null);
   useEffect(() => {
     field.current?.focus();
   }, []);
   const isRegular = family === 'regular';
   const round = { family, languageId, m };
-  const set = (next: number): void => {
-    const value = Math.max(0, Math.min(MAX_EXPONENT, Math.round(next)));
-    setText(null);
+  const set = (value: number): void => {
+    setWrong(null);
     if (value !== i) onChange({ phase: 'pump', ...round, word, split, i: value });
+    // The button of the direction switches itself off.
+    if (value === 0 || value === MAX_EXPONENT) field.current?.focus();
   };
   const result = game.phase === 'result' ? game : null;
   const canWin = winningExponent(game) !== null;
@@ -258,8 +266,7 @@ function PumpStep({
         className="mt-7 flex flex-wrap items-center gap-2.5"
         onSubmit={(event) => {
           event.preventDefault();
-          setText(null);
-          onChange(choosePump(game, i));
+          if (wrong === null) onChange(choosePump(game, i));
         }}
       >
         <label htmlFor="exponent" className="font-math text-xl">
@@ -281,17 +288,20 @@ function PumpStep({
           aria-label="i"
           min={0}
           max={MAX_EXPONENT}
-          value={text ?? i.toString()}
+          value={wrong ?? i.toString()}
+          aria-invalid={wrong !== null || undefined}
+          aria-describedby={wrong === null ? undefined : 'exponent-error'}
+          onFocus={({ target }) => {
+            target.select();
+          }}
           onChange={({ target }) => {
-            const { value } = target;
-            if (value === '' || Number.isNaN(Number(value))) {
-              setText(value);
+            const value = Number(target.value);
+            if (/^\d+$/.test(target.value) && value <= MAX_EXPONENT) {
+              set(value);
               return;
             }
-            set(Number(value));
-          }}
-          onBlur={() => {
-            setText(null);
+            setWrong(target.value);
+            onChange({ phase: 'pump', ...round, word, split, i });
           }}
           className="h-10 w-16 [appearance:textfield] rounded border border-edge bg-paper text-center font-math text-xl pointer-coarse:h-11 [&::-webkit-inner-spin-button]:appearance-none"
         />
@@ -307,6 +317,11 @@ function PumpStep({
         <Button type="submit" variant={result ? 'outline' : 'primary'}>
           Check
         </Button>
+        {wrong !== null && (
+          <p id="exponent-error" role="alert" className="text-no">
+            Type a whole number from 0 to {MAX_EXPONENT}.
+          </p>
+        )}
       </form>
       <h2 className="mt-7 mb-3 font-bold">Pumped word</h2>
       <Letters family={family} parts={pumpedParts(split, i)} />
@@ -394,17 +409,19 @@ function ProofDialog({ game, onClose }: { game: Game; onClose: () => void }): Re
   const isRegular = family === 'regular';
   const kind = isRegular ? 'regular' : 'context-free';
   const { word, cases } = proofFor(family, languageId);
+  const limits = isRegular ? '|xy| ≤ m and |y| ≥ 1' : '|vxy| ≤ m and |vy| ≥ 1';
   return (
     <Dialog title="Full proof" size="medium" onClose={onClose}>
       <div className="flex max-w-[65ch] flex-col gap-3.5">
         <p>
           Suppose that L = <Name text={languageOf(game).name} /> is {kind}. Then the lemma gives a
-          number m, and every word of L with at least m letters has a split that can be pumped.
+          number m, and every word of L with at least m letters has a split{' '}
+          <Name text={isRegular ? 'w = xyz' : 'w = uvxyz'} /> with {limits} for which{' '}
+          <Name text={isRegular ? 'xy^iz' : 'uv^ixy^iz'} /> is in L for every i ≥ 0.
         </p>
         <p>
           Take the word w = <Name text={word} />. It is in L and has at least m letters. Now look at
-          every split <Name text={isRegular ? 'w = xyz' : 'w = uvxyz'} /> with{' '}
-          {isRegular ? '|xy| ≤ m and |y| ≥ 1' : '|vxy| ≤ m and |vy| ≥ 1'}:
+          every such split. For each there is an i that leads out of L:
         </p>
         <ol className="flex list-decimal flex-col gap-3 pl-6">
           {cases.map(({ condition, i, why }) => (

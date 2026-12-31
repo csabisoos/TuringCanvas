@@ -6,7 +6,7 @@ export function Powers({ text }: { text: string }): ReactElement {
     <>
       {text.split(/(\^\([^)]*\)|\^.)/u).map((part, i) =>
         part.startsWith('^') ? (
-          <sup key={i} className="text-[.7em] leading-none">
+          <sup key={i} className="text-[max(.7em,14px)] leading-none">
             {part.replace(/^\^\(?|\)$/g, '')}
           </sup>
         ) : (

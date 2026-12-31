@@ -40,7 +40,9 @@ export const symbolsOf = (left: string, variables: Iterable<string>): string[] =
   readSymbols(left, variables);
 
 /** Splits an input word into terminals, longest first; unknown characters stay single. */
-export function readWord(word: string, terminals: Iterable<string>): string[] {
+export function readWord(word: string, terminals: ReadonlySet<string>): string[] {
+  // As in the machines: a lone ε is the empty word.
+  if (/^\s*[ελ]\s*$/.test(word) && !terminals.has(word.trim())) return [];
   const known = [...terminals].sort((a, b) => b.length - a.length).map(escapeRegExp);
   return word.match(new RegExp([...known, '\\S'].join('|'), 'gu')) ?? [];
 }
@@ -145,11 +147,16 @@ export function grammarFromRules(
     return kept.length > 0 ? kept : ['ε'];
   };
 
-  const productions: ProductionRule[] = rules
-    .flatMap(({ lhs, alternatives: own }) =>
-      own.map((alternative) => ({ lhs, rhs: readAlternative(alternative) })),
-    )
-    .map((rule, i) => ({ id: `p_${(i + 1).toString()}`, ...rule }));
+  // A rule written twice is one rule.
+  const written = new Map<string, { lhs: string; rhs: string[] }>();
+  for (const { lhs, alternatives: own } of rules) {
+    for (const rhs of own.map(readAlternative))
+      written.set(JSON.stringify([lhs, rhs]), { lhs, rhs });
+  }
+  const productions: ProductionRule[] = [...written.values()].map((rule, i) => ({
+    id: `p_${(i + 1).toString()}`,
+    ...rule,
+  }));
 
   const terminals = new Set<string>();
   for (const symbol of productions.flatMap((p) => p.rhs)) {

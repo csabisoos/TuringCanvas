@@ -20,8 +20,12 @@ export class RegexSyntaxError extends Error {
   }
 }
 
+/** Deeper ones would use up the memory for nested calls. */
+const MAX_DEPTH = 500;
+
 export function parseRegex(input: string): RegexNode {
   let pos = 0;
+  let depth = 0;
 
   /** The next character that is not a space, or '' at the end. */
   function peek(): string {
@@ -39,7 +43,11 @@ export function parseRegex(input: string): RegexNode {
       case '':
         throw new RegexSyntaxError('The expression ends too early. Something is missing.', start);
       case '(': {
+        if (++depth > MAX_DEPTH) {
+          throw new RegexSyntaxError('Too many brackets inside each other.', start);
+        }
         const inner = parseExpression();
+        depth--;
         if (peek() !== ')') {
           throw new RegexSyntaxError(
             `Close the bracket opened at position ${(start + 1).toString()}.`,

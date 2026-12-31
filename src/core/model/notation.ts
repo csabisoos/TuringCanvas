@@ -23,6 +23,8 @@ export const ARROW = 11;
 const NAME_INSIDE = 5;
 const NAME_BELOW = 18;
 const LABELS_SHOWN = 4;
+/** In an export, where nothing can be opened to see the others. */
+const LABELS_PER_LINE = 8;
 
 /** 'q12' is written as q with the index 12. */
 export function nameParts(name: string): { base: string; index: string | null } {
@@ -39,13 +41,24 @@ export function placeName(name: string): { text: string; below: boolean } {
   };
 }
 
+/** Labels in lines that are not too long. */
+export function chunk(labels: readonly string[]): string[][] {
+  const lines: string[][] = [];
+  for (let i = 0; i < labels.length; i += LABELS_PER_LINE) {
+    lines.push(labels.slice(i, i + LABELS_PER_LINE));
+  }
+  return lines;
+}
+
 /** `hidden` labels are only counted in the drawing. */
 export function labelLines(
   kind: GraphKind,
   labels: readonly AnyLabel[],
+  showAll = false,
 ): { lines: string[]; hidden: number } {
   const all = labels.map((label) => formatLabel(kind, label));
   if (kind === 'pda' || kind === 'tm') return { lines: all, hidden: 0 };
+  if (showAll) return { lines: chunk(all).map((line) => line.join(', ')), hidden: 0 };
   const hidden = Math.max(all.length - LABELS_SHOWN, 0);
   const shown = all.slice(0, LABELS_SHOWN);
   return {
@@ -62,26 +75,29 @@ export function measureText(text: string): number {
 export interface TransitionLayout extends EdgeGeometry {
   lines: string[];
   hidden: number;
+  bend: number;
 }
 
 export function transitionLayout(
   doc: GraphDocument,
   transition: DocTransition,
   position: (stateId: string) => Point,
+  showAll = false,
 ): TransitionLayout {
   const { from, to, labels } = transition;
-  const text = labelLines(doc.kind, labels);
+  const text = labelLines(doc.kind, labels, showAll);
   const hasOpposite =
     from !== to && doc.transitions.some((other) => other.from === to && other.to === from);
+  const bend = clearBend(doc, transition, position, hasOpposite ? BEND : 0);
   const geometry = edgeGeometry(position(from), position(to), {
     radius: STATE_RADIUS,
-    bend: clearBend(doc, transition, position, hasOpposite ? BEND : 0),
+    bend,
     labelHalfWidth: Math.max(0, ...text.lines.map(measureText)) / 2,
     labelLines: text.lines.length,
     lineHeight: LINE_HEIGHT,
     arrow: ARROW,
   });
-  return { ...geometry, ...text };
+  return { ...geometry, ...text, bend };
 }
 
 /** The smallest bend, from `bend` on, with which the curve misses the states between its ends. */
@@ -114,7 +130,10 @@ function clearBend(
 }
 
 /** The rectangle that holds everything but the notes. */
-export function drawingBounds(doc: GraphDocument): {
+export function drawingBounds(
+  doc: GraphDocument,
+  showAll = false,
+): {
   x: number;
   y: number;
   width: number;
@@ -140,12 +159,19 @@ export function drawingBounds(doc: GraphDocument): {
       doc,
       transition,
       (id) => at.get(id) ?? { x: 0, y: 0 },
+      showAll,
     );
     add(label, Math.max(0, ...lines.map(measureText)) / 2, (lines.length * LINE_HEIGHT) / 2);
   }
   if (xs.length === 0) return { x: 0, y: 0, width: 1, height: 1 };
   const [x, y] = [Math.min(...xs) - MARGIN, Math.min(...ys) - MARGIN];
   return { x, y, width: Math.max(...xs) + MARGIN - x, height: Math.max(...ys) + MARGIN - y };
+}
+
+/** An arrowhead that points to the right and ends at 0,0. */
+export function arrowHead(): string {
+  const [length, half, notch] = [-ARROW * 1.25, ARROW * 0.48, -ARROW * 0.95];
+  return svg('M 0 0 L', length, -half, 'L', notch, 0, 'L', length, half, 'z');
 }
 
 /** Joins the parts of an SVG path or transformation: svg('M', 0, 5, 'H', 9). */

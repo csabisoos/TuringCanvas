@@ -137,9 +137,22 @@ describe('the game', () => {
     for (const { family, language } of ALL) {
       const m = family === 'regular' ? 6 : 3;
       for (let length = m; length <= 40; length++) {
-        for (const letter of language.alphabet.slice(0, 1)) {
-          const word = letter.repeat(length);
-          if (!language.isInLanguage(word)) continue;
+        // Words of one letter, and of up to four blocks.
+        const random = rng(length);
+        const words = [language.alphabet[0].repeat(length)];
+        for (let n = 0; n < 60; n++) {
+          const [p, q, r] = [random(), random(), random()]
+            .map((x) => Math.floor(x * length))
+            .sort((a, b) => a - b);
+          const [x, y, z] = [
+            language.alphabet[0],
+            language.alphabet[1] ?? '',
+            language.alphabet[2] ?? language.alphabet[0],
+          ];
+          words.push(x.repeat(p) + y.repeat(q - p) + z.repeat(r - q) + y.repeat(length - r));
+        }
+        for (const word of new Set(words)) {
+          if (word.length !== length || !language.isInLanguage(word)) continue;
           for (const split of allSplits(family, word, m)) {
             const far = Array.from({ length: 60 }, (_, i) => i);
             const wins = far.filter((i) => !language.isInLanguage(pumped(split, i)));

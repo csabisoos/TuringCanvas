@@ -14,7 +14,8 @@ import type { GraphDocument } from '../../types/document';
 
 const isMac = /Mac|iP(hone|ad)/.test(navigator.userAgent);
 /** With ⌘ on a Mac and Ctrl elsewhere. */
-export const withCommand = (key: string): string => (isMac ? `⌘${key}` : `Ctrl+${key}`);
+export const withCommand = (key: string): string =>
+  isMac ? `⌘${key}`.replace('⌘Shift+', '⇧⌘') : `Ctrl+${key}`;
 
 interface Shortcut {
   id: string;
@@ -44,9 +45,9 @@ export const SHORTCUTS = [
   },
   { id: 'delete', keys: ['delete', 'backspace'], text: 'Delete what is selected' },
   { id: 'clear', keys: ['escape'], text: 'Clear the selection' },
-  { id: 'next', keys: ['arrowright'], text: 'Next step' },
-  { id: 'back', keys: ['arrowleft'], text: 'Step back' },
-  { id: 'play', keys: [' '], text: 'Play and pause' },
+  { id: 'next', keys: ['arrowright'], text: 'Next step of a run' },
+  { id: 'back', keys: ['arrowleft'], text: 'Step back in a run' },
+  { id: 'play', keys: [' '], text: 'Play and pause a run' },
 ] as const satisfies Shortcut[];
 
 type ShortcutId = (typeof SHORTCUTS)[number]['id'];

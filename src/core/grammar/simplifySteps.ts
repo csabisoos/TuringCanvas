@@ -101,7 +101,8 @@ function explainUseless(before: GrammarData, after: GrammarData): string {
   const lost = gone.filter((v) => generating.has(v));
   const parts = [
     silent.length > 0 && `${some(silent)} ${silent.length === 1 ? 'derives' : 'derive'} no word.`,
-    lost.length > 0 && `${some(lost)} cannot be reached from ${before.startVariable}.`,
+    lost.length > 0 &&
+      `${silent.length > 0 ? 'Without their rules, ' : ''}${some(lost)} cannot be reached from ${before.startVariable}.`,
     after.productions.length === before.productions.length
       ? `No rule uses ${them}, so nothing changes.`
       : `The rules with ${them} go.`,

@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react';
-import { ARROW, LINE_HEIGHT, svg, type TransitionLayout } from '../../core/model/notation';
+import { arrowHead, LINE_HEIGHT, svg, type TransitionLayout } from '../../core/model/notation';
 
 export type TransitionMark = 'none' | 'next' | 'used';
 
@@ -48,10 +48,9 @@ export function ArrowHead({
   angle: number;
   className: string;
 }): ReactElement {
-  const [length, half, notch] = [-ARROW * 1.25, ARROW * 0.48, -ARROW * 0.95];
   return (
     <path
-      d={svg('M 0 0 L', length, -half, 'L', notch, 0, 'L', length, half, 'z')}
+      d={arrowHead()}
       transform={svg('translate(', x, y, ') rotate(', angle, ')')}
       className={className}
     />

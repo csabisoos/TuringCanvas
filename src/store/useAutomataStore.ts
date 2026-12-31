@@ -3,8 +3,6 @@ import type { NodeChange, EdgeChange, Connection } from '@xyflow/react';
 import type { GraphDocument, TcDocument } from '../types/document';
 import type { AutomataNode, AutomataEdge, CanvasAnnotation } from '../types/ui';
 import { completeDFA } from '../core/trapStateGenerator';
-import { exportToTikZ } from '../core/io/TikZExporter';
-import { generateAutomataSVG, exportSVGFile, exportPNGFile } from '../core/io/imageExporter';
 import type { LayoutAlgorithm } from '../core/layout/graphLayout';
 import { fromLegacyGraph, toLegacyGraph } from '../core/model/adapters';
 import {
@@ -61,10 +59,6 @@ interface AutomataState {
   /** Selected transitions. */
   selectedEdgeIds: string[];
 
-  /** Whether the LaTeX/TikZ export modal is open. */
-  isLatexModalOpen: boolean;
-  /** Generated LaTeX/TikZ code. */
-  latexCode: string;
   /** Sticky notes and markdown annotations on the canvas. */
   annotations: CanvasAnnotation[];
 }
@@ -110,12 +104,6 @@ interface AutomataActions {
   /** Replaces the current canvas with the converted DFA nodes and edges. */
   applyConvertedDFA: (nodes: AutomataNode[], edges: AutomataEdge[]) => void;
   // ── File operations ────────────────────────────────────────────────────────
-  /** Exports the current canvas as an image (PNG or SVG). */
-  exportImage: (format?: 'png' | 'svg') => void;
-  /** Exports the current automaton as LaTeX/TikZ. */
-  exportLaTeX: () => void;
-  /** Closes the LaTeX export modal. */
-  closeLatexModal: () => void;
 }
 
 type AutomataStore = AutomataState & AutomataActions;
@@ -156,9 +144,7 @@ const INITIAL_STATE: AutomataState = {
   machineType: null,
   selectedNodeIds: [],
   selectedEdgeIds: [],
-  isLatexModalOpen: false,
   ...ALL_CLOSED,
-  latexCode: '',
   annotations: [],
 };
 
@@ -293,31 +279,6 @@ export const useAutomataStore = create<AutomataStore>()((set, get) => ({
   applyConvertedDFA: (nodes, edges): void => {
     editGraph((doc) => withGraph(doc, nodes, edges));
     set(ALL_CLOSED);
-  },
-
-  // ── Exports ──────────────────────────────────────────────────────────────
-
-  exportImage: (format: 'png' | 'svg' = 'png'): void => {
-    const { nodes, edges } = get();
-    const svg = generateAutomataSVG(nodes, edges);
-    if (format === 'svg') {
-      exportSVGFile(svg, 'automaton.svg');
-    } else {
-      void exportPNGFile(svg, 'automaton.png');
-    }
-  },
-
-  exportLaTeX: (): void => {
-    const { nodes, edges } = get();
-    const code = exportToTikZ(nodes, edges);
-    set({
-      latexCode: code,
-      isLatexModalOpen: true,
-    });
-  },
-
-  closeLatexModal: (): void => {
-    set({ isLatexModalOpen: false });
   },
 }));
 

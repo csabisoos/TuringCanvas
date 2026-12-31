@@ -1,5 +1,5 @@
 import { useCallback, useDeferredValue, useMemo, useState } from 'react';
-import { parseWith, type Method, type Parse } from '../../core/grammar/parseSteps';
+import { parserFor, type Method, type Parse } from '../../core/grammar/parseSteps';
 import type { GrammarData } from '../../types/grammar';
 import { usePlayback } from '../run/StepButtons';
 
@@ -16,16 +16,14 @@ export interface ParseSession {
   setPlaying: (isPlaying: boolean) => void;
 }
 
-/** Method, input and step stay while another tab is open. `grammar` is null there. */
+/** Method and input stay while another tab is open. `grammar` is null there. */
 export function useParse(grammar: GrammarData | null): ParseSession {
   const [method, setMethod] = useState<Method>('ll1');
   const [input, setInput] = useState('');
   // Typing goes first; a large table can wait.
   const settled = useDeferredValue(input);
-  const parse = useMemo(
-    () => grammar && parseWith(grammar, method, settled),
-    [grammar, method, settled],
-  );
+  const parser = useMemo(() => grammar && parserFor(grammar, method), [grammar, method]);
+  const parse = useMemo(() => parser?.(settled) ?? null, [parser, settled]);
   const [place, setPlace] = useState<{ parse: Parse | null; shown: number; isPlaying: boolean }>({
     parse: null,
     shown: 0,

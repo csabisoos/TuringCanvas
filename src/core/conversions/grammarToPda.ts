@@ -21,7 +21,12 @@ export function grammarToPda(doc: GrammarDocument): Conversion {
       reason: `A pushdown automaton here cannot use the symbol ${separator} because it separates the parts of a label.`,
     };
   }
-  const drawn = fromPda(cfgToTopDownPDA(grammar).data, `${doc.name} as pushdown automaton`);
+  const { data } = cfgToTopDownPDA(grammar);
+  // The bottom of the stack is Z in every drawing here.
+  const other = data.initialStackSymbol === 'Z' ? null : data.initialStackSymbol;
+  const onStack = (symbols: string[]): string =>
+    formatStack(symbols.map((s) => (s === 'Z' && other !== null ? other : s)));
+  const drawn = fromPda(data, `${doc.name} as pushdown automaton`);
   const result: PdaDocument = {
     ...drawn,
     states: drawn.states.map((s, i) => ({ ...s, x: 100 + 300 * i, y: 300 })),
@@ -30,7 +35,7 @@ export function grammarToPda(doc: GrammarDocument): Conversion {
   const [first, loop, last] = result.states.map((s) => s.id);
   const some = productions.slice(0, 3).map((p) => {
     const push = p.rhs[0] === 'ε' ? [] : p.rhs;
-    return `${ruleText(p)} gives ε, ${formatStack([p.lhs])}; ${formatStack(push)}`;
+    return `${ruleText(p)} gives ε, ${onStack([p.lhs])}; ${onStack(push)}`;
   });
   const [letter] = [...terminals, null];
   const marksOf = (from: string, to: string): Map<string, Mark> =>
@@ -53,7 +58,7 @@ export function grammarToPda(doc: GrammarDocument): Conversion {
   });
   const steps = [
     step(
-      `q0 puts the start symbol ${start} on the stack, above the bottom Z. From then on the stack holds what still has to be read.`,
+      `q0 puts the start symbol ${start === 'Z' ? (other ?? start) : start} on the stack, above the bottom Z. From then on the stack holds what still has to be read.${other === null ? '' : ` Z is the bottom of the stack, so the Z of the grammar is written ${other} there.`}`,
       { result: upTo(0, false), resultMarks: marksOf(first, loop) },
     ),
     step(
@@ -63,7 +68,7 @@ export function grammarToPda(doc: GrammarDocument): Conversion {
     step(
       letter === null
         ? 'The grammar has no terminals, so nothing is ever read.'
-        : `A terminal on top of the stack must be the next symbol of the input. It is read and leaves the stack, for example ${letter}, ${formatStack([letter])}; ε.`,
+        : `A terminal on top of the stack must be the next symbol of the input. It is read and leaves the stack, for example ${letter}, ${onStack([letter])}; ε.`,
       { result: upTo(Infinity, false), resultMarks: marksOf(loop, loop) },
     ),
     step(

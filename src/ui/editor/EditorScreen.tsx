@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState, type ReactElement } from 'react';
-import { ExportLatexModal } from '../../components/io/ExportLatexModal';
 import { useDocumentStore } from '../../store/documentStore';
 import { isGraph, useSessionStore, type RunState } from '../../store/sessionStore';
 import { Canvas, type Marks } from '../canvas/Canvas';
@@ -11,6 +10,7 @@ import { RunMargin } from '../run/RunMargin';
 import { TestMany } from '../run/TestMany';
 import { Examples } from '../start/Examples';
 import { DefinitionPanel } from './DefinitionPanel';
+import { LatexDialog } from './LatexDialog';
 import { Margin } from './Margin';
 import { RunBar } from './RunBar';
 import { ToolPalette } from './ToolPalette';
@@ -49,10 +49,7 @@ export function EditorScreen(): ReactElement | null {
       {dialog === 'tests' && <TestMany doc={doc} onClose={closeDialog} />}
       {dialog === 'examples' && <Examples onClose={closeDialog} />}
       {dialog === 'tree' && <ComputationTree doc={doc} />}
-      {/* A window of the old interface, until Milestone 10 replaces it. */}
-      <div className="contents text-gray-100">
-        <ExportLatexModal />
-      </div>
+      {dialog === 'latex' && <LatexDialog doc={doc} onClose={closeDialog} />}
     </div>
   );
 }

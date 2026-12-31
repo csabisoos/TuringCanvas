@@ -99,3 +99,48 @@ for (const width of [1440, 768, 390]) {
     ).toBe(false);
   });
 }
+
+test('at 820 px the panel closes when a language is chosen', async ({ page }) => {
+  await page.setViewportSize({ width: 820, height: 1180 });
+  await new App(page).open();
+  await page.getByRole('link', { name: 'Pumping lemma for regular languages' }).click();
+  await page.getByRole('button', { name: 'The four steps' }).click();
+  await page.getByRole('button', { name: 'Choose another language' }).click();
+  await page.getByRole('dialog').getByRole('listitem').nth(1).getByRole('button').click();
+  await expect(page.getByRole('complementary')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Suggest a word' }).click();
+  await page.getByRole('button', { name: 'Use this word' }).click();
+  await expect(page.getByRole('spinbutton', { name: 'i' })).toBeFocused();
+});
+
+test('i is typed over, and what is no number up to 20 is refused', async ({ page }) => {
+  await open(page, 'regular');
+  await page.getByRole('button', { name: 'Suggest a word' }).click();
+  await page.getByRole('button', { name: 'Use this word' }).click();
+  const i = page.getByRole('spinbutton', { name: 'i' });
+  await expect(i).toBeFocused();
+  await page.keyboard.type('20');
+  await expect(i).toHaveValue('20');
+  for (const wrong of ['21', '2.5', '-1', '']) {
+    await i.fill(wrong);
+    await i.press('Enter');
+    await expect(page.getByRole('alert')).toHaveText('Type a whole number from 0 to 20.');
+    await expect(result(page)).toBeEmpty();
+  }
+  await i.fill('1');
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  // The button switches itself off, so the focus must go elsewhere.
+  await page.getByRole('button', { name: 'One less' }).click();
+  await expect(i).toHaveValue('0');
+  await expect(i).toBeFocused();
+});
+
+test('a refused word gets the focus back, with its reason', async ({ page }) => {
+  await open(page, 'regular');
+  const field = page.getByRole('textbox', { name: 'Your word' });
+  await field.fill('b');
+  await page.getByRole('button', { name: 'Use this word' }).click();
+  await expect(field).toBeFocused();
+  await expect(field).toHaveAccessibleDescription(/at least/);
+  await expect(page.getByRole('banner')).toContainText('Regular languages');
+});

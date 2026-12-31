@@ -3,6 +3,7 @@ import type { ParseTable as Table } from '../../core/grammar/parseSteps';
 
 /** More rows than these are not drawn at once. */
 const MAX_ROWS = 100;
+const HEAD_HEIGHT = 42;
 
 export function ParseTable({
   table: { corner, columns, rows },
@@ -18,7 +19,12 @@ export function ParseTable({
   const used = useRef<HTMLTableCellElement>(null);
   const [rowName, columnName] = cell ?? [];
   useEffect(() => {
-    used.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    const cell = used.current;
+    if (!cell) return;
+    // The names of rows and columns stay in place and would cover it.
+    const [name] = cell.parentElement?.children ?? [];
+    cell.style.scrollMargin = `${HEAD_HEIGHT.toString()}px 0 0 ${name.clientWidth.toString()}px`;
+    cell.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }, [rowName, columnName]);
   const at = rows.findIndex((r) => r.name === rowName);
   const start = Math.max(0, Math.min(at - MAX_ROWS / 2, rows.length - MAX_ROWS));

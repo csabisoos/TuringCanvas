@@ -281,14 +281,14 @@ const PROOFS: Record<string, { word: string; cases: ProofCase[] }> = {
       {
         condition: 'vxy lies in the first half',
         i: '0',
-        why: 'The word gets shorter, so its middle moves into the second block of a’s. The first half then ends with a, but the second half with b.',
+        why: 'If the length becomes odd, the word is not in L. Otherwise the word gets shorter, so its middle moves into the second block of a’s. The first half then ends with a, but the second half with b.',
         exponent: () => 0,
         applies: (split, m) => middle(split)[1] <= 2 * m,
       },
       {
         condition: 'vxy lies in the second half',
         i: '0',
-        why: 'The word gets shorter, so its middle moves into the first block of b’s. The first half then begins with a, but the second half with b.',
+        why: 'If the length becomes odd, the word is not in L. Otherwise the word gets shorter, so its middle moves into the first block of b’s. The first half then begins with a, but the second half with b.',
         exponent: () => 0,
         applies: (split, m) => middle(split)[0] >= 2 * m,
       },

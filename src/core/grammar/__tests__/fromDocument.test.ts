@@ -5,6 +5,7 @@ import type { GrammarData } from '../../../types/grammar';
 import { createDocument } from '../../model/edit';
 import { parseGrammar } from '../Grammar';
 import { documentFromGrammar, facts, grammarOf, notContextFree, shortNames } from '../fromDocument';
+import { simplifySteps } from '../simplifySteps';
 import { rulesFromText } from '../text';
 
 const doc = (rules: GrammarRule[]): GrammarDocument => ({
@@ -95,6 +96,26 @@ describe('documentFromGrammar', () => {
     expect(documentFromGrammar(data('S -> id + S | id'), 'x').rules).toMatchObject([
       { left: 'S', right: 'id + S | id' },
     ]);
+  });
+
+  it('a long symbol that stands alone stays one symbol', () => {
+    for (const text of [
+      'B -> B && B | ! B | id',
+      'S -> id := E\nE -> num | E <= E',
+      'List -> id Rest\nRest -> ε',
+      'Stmt -> print Opt\nOpt -> ε',
+    ]) {
+      const steps = simplifySteps(data(text));
+      if (typeof steps === 'string') throw new Error(steps);
+      for (const { after } of steps) {
+        const again = grammarOf(documentFromGrammar(after, 'x')).grammar;
+        const short = shortNames(after);
+        expect(again?.terminals).toEqual(short.terminals);
+        const rules = (g: GrammarData | null): string[] =>
+          (g?.productions ?? []).map((p) => JSON.stringify([p.lhs, p.rhs])).sort();
+        expect(rules(again)).toEqual(rules(short));
+      }
+    }
   });
 
   it('keeps a grammar without words a grammar', () => {

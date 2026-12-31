@@ -3,7 +3,9 @@ import { create } from 'zustand';
 import { openText, serializeJff } from '../core/io/jff';
 import { serializeDocument, type ReadResult } from '../core/io/json';
 import { createDocument, newDocumentId } from '../core/model/edit';
+import { documentToSvg } from '../core/io/svg';
 import { download, pickTextFile } from '../platform/files';
+import { fontFaces, svgToPng } from '../platform/image';
 import {
   closeDocument,
   discardEdits,
@@ -13,7 +15,7 @@ import {
   useDocumentStore,
 } from '../store/documentStore';
 import { deleteFile, isBlank, listFiles, loadFile } from '../store/library';
-import { useSessionStore } from '../store/sessionStore';
+import { isGraph, useSessionStore } from '../store/sessionStore';
 import type { DocumentKind, GraphKind, TcDocument } from '../types/document';
 import type { AutomataEdge, AutomataNode } from '../types/ui';
 import { clearNotices, notify } from './components/notices';
@@ -228,6 +230,38 @@ export function saveJff(): void {
   download(`${doc.name}.jff`, xml, 'application/xml');
   if (lost.length > 0) {
     notify({ kind: 'info', title: `The .jff file leaves out: ${lost.join(', ')}` });
+  }
+}
+
+/** The open drawing as a picture. */
+async function picture(): Promise<{ name: string; svg: string } | null> {
+  const { doc } = useDocumentStore.getState();
+  if (!isGraph(doc)) return null;
+  // Without its fonts the picture is still right.
+  const fontCss = await fontFaces().catch(() => '');
+  return { name: doc.name, svg: documentToSvg(doc, { fontCss }) };
+}
+
+export async function saveSvg(): Promise<void> {
+  const drawing = await picture();
+  if (drawing) download(`${drawing.name}.svg`, drawing.svg, 'image/svg+xml');
+}
+
+export async function savePng(): Promise<void> {
+  const drawing = await picture();
+  if (!drawing) return;
+  try {
+    const { png, isSmaller } = await svgToPng(drawing.svg, 2);
+    download(`${drawing.name}.png`, png);
+    if (isSmaller) {
+      notify({
+        kind: 'info',
+        title: 'The picture is less sharp than usual',
+        text: 'The drawing is too large for the browser. An SVG image is sharp at any size.',
+      });
+    }
+  } catch {
+    notify({ kind: 'error', title: 'The browser cannot draw this picture. Try SVG.' });
   }
 }
 

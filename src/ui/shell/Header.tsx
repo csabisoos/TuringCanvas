@@ -16,8 +16,11 @@ const LINK =
 
 export function Header({
   mode,
+  title,
 }: {
   mode: 'start' | 'editing' | 'running' | 'plain';
+  /** Where the user is, if the screen itself does not say it. */
+  title?: string;
 }): ReactElement {
   const [showsExamples, setShowsExamples] = useState(false);
   const isFile = mode === 'editing' || mode === 'running';
@@ -33,7 +36,7 @@ export function Header({
         <FileControls isRunning={mode === 'running'} />
       ) : (
         <>
-          <span className="flex-1" />
+          <span className="min-w-0 flex-1 truncate text-soft">{title}</span>
           {mode === 'start' && (
             <>
               <Button icon="open" onClick={() => void openFromDisk()}>

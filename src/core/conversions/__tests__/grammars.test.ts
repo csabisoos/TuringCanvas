@@ -14,6 +14,7 @@ import { facts, grammarOf } from '../../grammar/fromDocument';
 import { rulesFromText } from '../../grammar/text';
 import { fromLegacyGraph, toLegacyGraph } from '../../model/adapters';
 import { createDocument } from '../../model/edit';
+import { formatLabel } from '../../model/labels';
 import { createSimulation, runBatch } from '../../sim/engine';
 import { grammarToPda } from '../grammarToPda';
 import { faToRegularGrammar, regularGrammarToFa } from '../regularGrammar';
@@ -160,6 +161,14 @@ describe('grammar to pushdown automaton', () => {
   });
 
   it('explains the three parts, and refuses separators', () => {
+    const named = done(grammarToPda(grammar('S -> aZ\nZ -> b')));
+    const texts = named.steps.map((s) => s.explanation).join(' ');
+    expect(texts).toContain('S → aZ gives ε, S; a<Z_1> and Z → b gives ε, <Z_1>; b');
+    expect(texts).toContain('Z is the bottom of the stack, so the Z of the grammar is written Z_1');
+    const drawn = (named.result as PdaDocument).transitions.flatMap((t) =>
+      t.labels.map((l) => formatLabel('pda', l)),
+    );
+    expect(drawn).toEqual(expect.arrayContaining(['ε, S; a<Z_1>', 'ε, <Z_1>; b']));
     const { steps, result } = done(grammarToPda(grammar('S -> aSb | ab')));
     expect((result as PdaDocument).acceptance).toBe('finalState');
     expect((result as PdaDocument).states).toHaveLength(3);

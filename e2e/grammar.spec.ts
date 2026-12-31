@@ -246,3 +246,26 @@ test('AC13 a context-free grammar becomes a pushdown automaton', async ({ page }
   await expect(await app.run('aabb')).toContainText('Accepted');
   await expect(await app.run('aab')).toContainText('Rejected');
 });
+
+test('the used cell of a wide parse table is not covered, and long variables are readable', async ({
+  page,
+}) => {
+  await openGrammar(page, 'E -> E + Term | Term\nTerm -> Term * MMMM | MMMM\nMMMM -> ( E ) | id');
+  const variable = page.getByRole('textbox', { name: 'Variable of rule 3' });
+  expect(await variable.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+  await page.setViewportSize({ width: 700, height: 900 });
+  await parse(page, 'SLR(1)', 'id + id * id');
+  const cell = page.locator('td[aria-current]');
+  const back = page.getByRole('button', { name: 'Back', exact: true });
+  while (await back.isEnabled()) {
+    await back.click();
+    if ((await cell.count()) === 0) continue;
+    const isFree = await cell.evaluate((el) => {
+      const { left, top, height } = el.getBoundingClientRect();
+      const head = el.parentElement?.firstElementChild?.getBoundingClientRect();
+      const column = el.closest('table')?.querySelector('thead th')?.getBoundingClientRect();
+      return left >= (head?.right ?? 0) - 1 && top + height / 2 > (column?.bottom ?? 0);
+    });
+    expect(isFree).toBe(true);
+  }
+});

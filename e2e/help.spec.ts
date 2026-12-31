@@ -89,22 +89,24 @@ const EFFECTS: Record<string, (app: App, page: Page, press: () => Promise<void>)
       await press();
       await expect(app.stateBar('q1')).toHaveCount(0);
     },
-    'Next step': async (app, page, press) => {
+    'Next step of a run': async (app, page, press) => {
       await app.stepThrough('aa');
       await press();
       await expect(page.locator('[aria-current=step]')).toContainText('step 1');
     },
-    'Step back': async (app, page, press) => {
+    'Step back in a run': async (app, page, press) => {
       await app.stepThrough('aa');
       await app.nextStep();
       await press();
       await expect(page.locator('[aria-current=step]')).toContainText('step 0');
     },
-    'Play and pause': async (app, page, press) => {
+    'Play and pause a run': async (app, page, press) => {
       await app.stepThrough('aaaaaaaa');
       await page.getByRole('main').focus();
       await press();
       await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible();
+      await press();
+      await expect(page.getByRole('button', { name: 'Play' })).toBeVisible();
     },
   };
 const KEYS: Record<string, string> = {

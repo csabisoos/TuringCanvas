@@ -281,8 +281,15 @@ export function toShortRules(g3: GrammarData): {
   const { terminals, startVariable } = g3;
   const newVariables = new Set(g3.variables);
   const terminalVarMap = new Map<string, string>();
+  const used = new Set([...g3.variables, ...terminals]);
+  const last = new Map<string, number>();
+  /** `freshName`, but it goes on where the last search for this base ended. */
   const newVariable = (base: string): string => {
-    const name = freshName(base, new Set([...newVariables, ...terminals]));
+    let n = last.get(base) ?? 0;
+    let name = n === 0 ? base : `${base}_${n.toString()}`;
+    while (used.has(name)) name = `${base}_${(++n).toString()}`;
+    last.set(base, n);
+    used.add(name);
     newVariables.add(name);
     return name;
   };

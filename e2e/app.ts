@@ -76,6 +76,14 @@ export class App {
     await this.stateBar(name).getByRole('button', { name: 'Accepting' }).click();
   }
 
+  async renameState(from: string, to: string): Promise<void> {
+    await this.state(from).dblclick();
+    const field = this.canvas().getByRole('textbox');
+    await field.fill(to);
+    await field.press('Enter');
+    await expect(this.state(to)).toBeVisible();
+  }
+
   /** Draws the arrow only; its label field opens. from === to makes a self-loop. */
   async drawTransition(from: string, to: string): Promise<void> {
     await this.tool('Transition').click();

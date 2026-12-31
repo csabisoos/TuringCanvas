@@ -259,6 +259,9 @@ export function simulateLL1(
   const limit = maxSteps ?? parseStepLimit(tokens.length);
   const end = endMarker(g);
   tokens.push(end);
+  const isEnd = (): boolean => tokenIdx === tokens.length - 1;
+  /** The next symbol; a typed $ is not the end, and no table has a column for it. */
+  const look = (): string => (tokens[tokenIdx] === end && !isEnd() ? '' : tokens[tokenIdx]);
 
   let nodeCount = 0;
   const node = (label: string): ParseTreeNode => ({
@@ -294,10 +297,10 @@ export function simulateLL1(
     }
 
     if (g.variables.has(top.label)) {
-      const cell = table.get(top.label)?.get(token) ?? [];
+      const cell = table.get(top.label)?.get(look()) ?? [];
       if (cell.length === 0) {
         const expected = [...g.terminals, end].filter((t) => table.get(top.label)?.has(t));
-        return stop('rejected', unexpected(token, expected, end));
+        return stop('rejected', unexpected(isEnd() ? null : token, expected, end));
       }
       if (cell.length > 1) {
         return stop(
@@ -313,8 +316,8 @@ export function simulateLL1(
       continue;
     }
 
-    if (top.label !== token || stack.length === 1) {
-      return stop('rejected', unexpected(token, [top.label], end));
+    if (top.label !== look() || stack.length === 1) {
+      return stop('rejected', unexpected(isEnd() ? null : token, [top.label], end));
     }
     record(null);
     stack.pop();
@@ -324,14 +327,14 @@ export function simulateLL1(
   return stop('limit', `Stopped after ${limit.toString()} steps without a result.`);
 }
 
-/** What comes next and what could have come, for the reason of a rejection. */
-export function unexpected(token: string, expected: string[], end: string): string {
+/** What comes next (null: nothing) and what could have come, for the reason of a rejection. */
+export function unexpected(token: string | null, expected: string[], end: string): string {
   const names = expected.map((t) => (t === end ? 'the end' : t));
   const wanted =
     names.length < 2
       ? names.join('')
       : `${names.slice(0, -1).join(', ')} or ${names[names.length - 1]}`;
-  const found = token === end ? 'The input ends' : `${token} comes next`;
+  const found = token === null ? 'The input ends' : `${token} comes next`;
   return names.length === 0
     ? `${found}, and no rule fits.`
     : `${found}, but ${wanted} was expected.`;

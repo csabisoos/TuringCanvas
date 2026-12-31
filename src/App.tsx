@@ -43,9 +43,13 @@ function App(): ReactElement {
       : route.view === 'start'
         ? 'start'
         : 'plain';
+  const title =
+    route.view === 'pumping'
+      ? `Pumping lemma, ${route.family === 'regular' ? 'Regular' : 'Context-free'} languages`
+      : undefined;
   return (
     <>
-      <Shell header={isPresenting ? null : <Header key={address} mode={mode} />}>
+      <Shell header={isPresenting ? null : <Header key={address} mode={mode} title={title} />}>
         <ErrorBoundary resetKey={address}>
           <View route={route} />
         </ErrorBoundary>

@@ -93,6 +93,11 @@ test('all files can be deleted, after a question with their number', async ({ pa
   await page.getByRole('button', { name: 'Delete all files' }).click();
   await dialog.getByRole('button', { name: 'Delete 2 files' }).click();
   await expect(page.getByText('No files')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Files in this browser' })).toBeFocused();
+  // The way back leads through the start screen to the last file.
+  await page.goBack();
+  await page.goBack();
+  await expect(page.getByText('This file is not in this browser')).toBeVisible();
   await page.getByRole('link', { name: 'TuringCanvas' }).click();
   await expect(page.getByRole('region', { name: 'Recent' })).toContainText(
     'Your files will appear here.',

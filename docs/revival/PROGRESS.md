@@ -407,3 +407,34 @@ A fresh reviewer read `76d53fe..8459f29`, compared 1,500 random automata and 400
 - Found: jumping to a section of the help scrolled the header away. Hidden text for screen readers stood outside of the scrolling area; `main` is now its frame. A test failed before the fix.
 - Removed with the old view: `validatePartition`, `evaluatePump`, `validateCFPartition`, `evaluateCFPump` and their tests; the computer chooses the split now, so nothing calls them.
 - Deleted (named by the plan): `PumpingGameView.tsx`, `SettingsView.tsx`, `HelpView.tsx`.
+
+### Review of Milestone 8: handled
+
+A fresh reviewer found 1 critical, 5 important and 6 minor points, all reproduced. All but one minor are fixed; the tests failed before the fixes.
+
+- **Critical:** SLR(1) took a typed `$` for the end of the input and accepted `a$`. This was live from `7fe1551` until this commit.
+- **Important:** a result with a long symbol alone on a right side was read letter by letter when opened as a file (it is written `id ε` now, which already meant one symbol); a typed `ε` was no empty word; the explanation of grammar to PDA named other labels than the drawing if the grammar has a variable Z; large grammars froze the screen (the table is made once for each grammar, names are found faster, CYK keeps two ways for each cell); the used cell of the parse table was covered by the names of the rows.
+- **Minor, fixed:** 4,000 nested brackets in an expression; a wrong comment; cut names of variables; a rule written twice counted as a conflict; "cannot be reached" was said without its condition.
+- **Minor, left:** a grammar whose first row is `aA → b` starts with the first variable that stands alone. Such a grammar has no other start symbol to offer.
+
+## Milestone 8: done
+
+CI of `7fe1551`: success. Milestone 7 is done as well (CI of `004d1c0`: success).
+
+### Review of Milestone 9: handled
+
+A fresh reviewer checked the languages, proofs and results against own implementations and found no mistake in them. 4 important and 9 minor points; all are fixed, each important one with a test that failed before.
+
+- **Important:** on narrow screens the panel stayed open over the game after choosing a language; after "Delete all files" the browser's Back showed the last drawing as saved; typing over i gave 12 instead of 2; the help named new lines as separators where a field has one line.
+- **Minor:** wrong values of i are refused with a message, focus is kept where buttons switch themselves off, a refused word is read aloud, the proof states the whole lemma, the odd lengths in the proof of ww, small exponents, texts of the shortcut list and of the JFLAP section, the title in the header.
+- The test for i ≤ 20 covers words of up to four blocks too. A test in `run.spec` typed before the opened file was there; it waits now.
+
+## Milestone 10: Exports and finish
+
+### Tasks 1 and 2: SVG, PNG and LaTeX: done
+
+- Evidence: `svg.test.ts`, `tikz.test.ts`, `export.spec.ts` (AC16: both themes, a name like `a<b&c`, a drawing that is too large for a PNG at full size, copy and save of the LaTeX text). The unit tests were written before the code but first run with it. Pictures of the examples were looked at.
+- Decision: labels without `+n` break after eight symbols. Notes are exported too, also to LaTeX.
+- Decision: bends in TikZ have the angle that gives the height of the curve on screen.
+- Not checked: no TeX is installed here, so the LaTeX text was never compiled.
+- Removed: `imageExporter.ts`, `TikZExporter.ts`, `ExportLatexModal.tsx` with `fileOps.test.ts` and `tikzExporter.test.ts`; `svg.test.ts` and `tikz.test.ts` cover their cases.

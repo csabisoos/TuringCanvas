@@ -70,26 +70,26 @@ const SECTIONS: { title: string; example?: string; content: ReactNode }[] = [
         <Rows
           head={['Machine', 'One label', 'Means', 'Several labels']}
           rows={[
-            ['Finite automaton, Moore machine', <Sign>a</Sign>, 'read a', 'commas or new lines'],
+            ['Finite automaton, Moore machine', <Sign>a</Sign>, 'read a', 'commas'],
             [
               'Pushdown automaton',
               <Sign>a, Z; aZ</Sign>,
               'read a, take Z from the stack, put aZ on it',
-              'new lines or |',
+              '| or new lines (Shift+Enter)',
             ],
             [
               'Turing machine',
               <Sign>0; 1, R</Sign>,
               'read 0, write 1, move right (L is left, S stays)',
-              'new lines or |',
+              '| or new lines (Shift+Enter)',
             ],
             [
               'Turing machine with two tapes',
               <Sign>a, □; a, a, R, R</Sign>,
               'what both tapes read; what both write, then both moves',
-              'new lines or |',
+              '| or new lines (Shift+Enter)',
             ],
-            ['Mealy machine', <Sign>0/1</Sign>, 'read 0, write 1', 'commas or new lines'],
+            ['Mealy machine', <Sign>0/1</Sign>, 'read 0, write 1', 'commas'],
           ].map((row) => row.map((cell, i) => <Fragment key={i}>{cell}</Fragment>))}
         />
         <p>
@@ -190,9 +190,9 @@ const SECTIONS: { title: string; example?: string; content: ReactNode }[] = [
           to somebody, use File, Save a copy.
         </p>
         <p>
-          JFLAP files (.jff) can be opened and saved. The format has no place for test words, notes,
-          acceptance by empty stack, and symbols with several letters. A message names what was left
-          out.
+          JFLAP files (.jff) can be opened and saved. These are left out when a .jff file is saved:
+          test words, notes, acceptance by empty stack, symbols with several letters, and signs with
+          a backslash in expressions. A message names what was left out.
         </p>
         <p>
           Finite automata, pushdown automata and Turing machines with one tape were tested with
@@ -202,7 +202,18 @@ const SECTIONS: { title: string; example?: string; content: ReactNode }[] = [
       </>
     ),
   },
-  { title: 'Keyboard', content: <ShortcutList /> },
+  {
+    title: 'Keyboard',
+    content: (
+      <>
+        <ShortcutList />
+        <p>
+          With the tool for states, Enter adds a state while the drawing has the focus. After T on a
+          state, the arrow keys choose where the transition goes, and Enter adds it.
+        </p>
+      </>
+    ),
+  },
 ];
 
 const idOf = (title: string): string => title.toLowerCase().replace(/ /g, '-');

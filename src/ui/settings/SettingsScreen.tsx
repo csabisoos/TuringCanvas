@@ -1,4 +1,12 @@
-import { useState, useSyncExternalStore, type ReactElement, type ReactNode } from 'react';
+import {
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactElement,
+  type ReactNode,
+  type Ref,
+} from 'react';
+import { closeDocument, discardEdits } from '../../store/documentStore';
 import {
   deleteFile,
   filesIndex,
@@ -68,10 +76,20 @@ export function SettingsScreen(): ReactElement {
   );
 }
 
-function Section({ title, children }: { title: string; children: ReactNode }): ReactElement {
+function Section({
+  title,
+  heading,
+  children,
+}: {
+  title: string;
+  heading?: Ref<HTMLHeadingElement>;
+  children: ReactNode;
+}): ReactElement {
   return (
     <section className="border-t border-line py-5">
-      <h2 className="mb-1.5 font-bold">{title}</h2>
+      <h2 ref={heading} tabIndex={-1} className="mb-1.5 font-bold">
+        {title}
+      </h2>
       {children}
     </section>
   );
@@ -119,6 +137,7 @@ function Choice<T extends string | number>({
 function Files(): ReactElement {
   const index = useSyncExternalStore(subscribeToFiles, filesIndex);
   const [isAsking, setIsAsking] = useState(false);
+  const heading = useRef<HTMLHeadingElement>(null);
   const files = listFiles(index);
   // Files without content are not listed on the start screen either.
   const shown = files.filter((file) => !file.isBlank).length;
@@ -126,7 +145,7 @@ function Files(): ReactElement {
     setIsAsking(false);
   };
   return (
-    <Section title="Files in this browser">
+    <Section title="Files in this browser" heading={heading}>
       <p className="mb-3">
         {shown === 0
           ? 'No files'
@@ -151,8 +170,13 @@ function Files(): ReactElement {
               <Button
                 variant="primary"
                 onClick={() => {
+                  // The file that was open last would come back with the browser's Back.
+                  discardEdits();
+                  closeDocument();
                   for (const { id } of files) deleteFile(id);
                   close();
+                  // The button that opened the question is switched off now.
+                  requestAnimationFrame(() => heading.current?.focus());
                 }}
               >
                 Delete {count(shown)}

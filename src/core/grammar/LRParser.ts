@@ -76,76 +76,38 @@ function itemsKey(items: LR0Item[]): string {
   return items.map(itemKey).sort().join('|');
 }
 
-/**
- * Computes the closure of a set of LR(0) items.
- */
-function closure(
-  initialItems: LR0Item[],
-  rules: { lhs: string; rhs: string[] }[],
-  variables: Set<string>,
-): LR0Item[] {
-  const itemMap = new Map<string, LR0Item>();
-  for (const item of initialItems) {
-    itemMap.set(itemKey(item), item);
-  }
+type Rules = ReadonlyMap<string, LR0Item[]>;
 
-  let changed = true;
-  while (changed) {
-    changed = false;
-    for (const item of Array.from(itemMap.values())) {
-      // Check symbol after dot
-      if (item.dot < item.rhs.length) {
-        const nextSym = item.rhs[item.dot] ?? '';
-        if (variables.has(nextSym)) {
-          // For each rule with lhs == nextSym
-          for (let rIdx = 0; rIdx < rules.length; rIdx++) {
-            const r = rules[rIdx];
-            if (r.lhs === nextSym) {
-              const newItem: LR0Item = {
-                ruleIndex: rIdx,
-                lhs: r.lhs,
-                rhs: r.rhs[0] === 'ε' && r.rhs.length === 1 ? [] : r.rhs,
-                dot: 0,
-              };
-              const k = itemKey(newItem);
-              if (!itemMap.has(k)) {
-                itemMap.set(k, newItem);
-                changed = true;
-              }
-            }
-          }
-        }
-      }
+/**
+ * Computes the closure of a set of LR(0) items. `starts` has the items a variable begins with.
+ */
+function closure(initialItems: LR0Item[], starts: Rules): LR0Item[] {
+  const items = new Map(initialItems.map((item) => [itemKey(item), item]));
+  const added = new Set<string>();
+  // The loop also reaches what it adds.
+  for (const { rhs, dot } of items.values()) {
+    if (dot >= rhs.length || added.has(rhs[dot])) continue;
+    added.add(rhs[dot]);
+    for (const item of starts.get(rhs[dot]) ?? []) {
+      const key = itemKey(item);
+      if (!items.has(key)) items.set(key, item);
     }
   }
-
-  return Array.from(itemMap.values());
+  return [...items.values()];
 }
 
-/**
- * Computes GOTO(I, X)
- */
-function gotoFunction(
-  items: LR0Item[],
-  symbol: string,
-  rules: { lhs: string; rhs: string[] }[],
-  variables: Set<string>,
-): LR0Item[] {
-  const movedItems: LR0Item[] = [];
-
+/** The items after each symbol that stands behind a dot. */
+function moves(items: LR0Item[]): Map<string, LR0Item[]> {
+  const moved = new Map<string, LR0Item[]>();
   for (const item of items) {
-    if (item.dot < item.rhs.length && item.rhs[item.dot] === symbol) {
-      movedItems.push({
-        ruleIndex: item.ruleIndex,
-        lhs: item.lhs,
-        rhs: item.rhs,
-        dot: item.dot + 1,
-      });
-    }
+    if (item.dot >= item.rhs.length) continue;
+    const symbol = item.rhs[item.dot];
+    const same = moved.get(symbol);
+    const next = { ...item, dot: item.dot + 1 };
+    if (same) same.push(next);
+    else moved.set(symbol, [next]);
   }
-
-  if (movedItems.length === 0) return [];
-  return closure(movedItems, rules, variables);
+  return moved;
 }
 
 /**
@@ -169,16 +131,17 @@ export function buildLR0ItemSets(g: GrammarData): {
   for (const v of variables) allSymbols.add(v);
   for (const t of g.terminals) allSymbols.add(t);
 
+  const starts = new Map<string, LR0Item[]>([...variables].map((v) => [v, []]));
+  for (const [ruleIndex, { lhs, rhs }] of augmentedRules.entries()) {
+    starts.get(lhs)?.push({ ruleIndex, lhs, rhs: rhs[0] === 'ε' ? [] : rhs, dot: 0 });
+  }
+
   // Initial state 0
-  const initClosure = closure(
-    [{ ruleIndex: 0, lhs: startPrime, rhs: [g.startVariable], dot: 0 }],
-    augmentedRules,
-    variables,
-  );
+  const initClosure = closure(starts.get(startPrime) ?? [], starts);
 
   const states: LRState[] = [{ id: 0, items: initClosure }];
   const stateKeyMap = new Map<string, number>();
-  stateKeyMap.set(itemsKey(initClosure), 0);
+  stateKeyMap.set(itemsKey(starts.get(startPrime) ?? []), 0);
 
   const transitions: LRTransition[] = [];
 
@@ -186,17 +149,20 @@ export function buildLR0ItemSets(g: GrammarData): {
   while (stateIdx < states.length) {
     const currentState = states[stateIdx];
 
-    for (const sym of allSymbols) {
-      const targetItems = gotoFunction(currentState.items, sym, augmentedRules, variables);
-      if (targetItems.length === 0) continue;
+    const moved = moves(currentState.items);
 
-      const targetKey = itemsKey(targetItems);
+    for (const sym of allSymbols) {
+      const kernel = moved.get(sym);
+      if (!kernel) continue;
+
+      // The items before the closure decide what the closure adds.
+      const targetKey = itemsKey(kernel);
       let targetStateId = stateKeyMap.get(targetKey);
 
       if (targetStateId === undefined) {
         targetStateId = states.length;
         stateKeyMap.set(targetKey, targetStateId);
-        states.push({ id: targetStateId, items: targetItems });
+        states.push({ id: targetStateId, items: closure(kernel, starts) });
       }
 
       transitions.push({
@@ -298,6 +264,9 @@ export function simulateSLR1(
   const limit = maxSteps ?? parseStepLimit(tokens.length);
   const end = endMarker(g);
   tokens.push(end);
+  const isEnd = (): boolean => tokenIdx === tokens.length - 1;
+  /** The next symbol; a typed $ is not the end, and no table has a column for it. */
+  const look = (): string => (tokens[tokenIdx] === end && !isEnd() ? '' : tokens[tokenIdx]);
 
   const stateStack: number[] = [0];
   const symbolStack: string[] = [];
@@ -329,11 +298,11 @@ export function simulateSLR1(
     const state = stateStack[stateStack.length - 1];
     const token = tokens[tokenIdx];
     const row = slr.actionTable.get(state);
-    const actions = row?.get(token) ?? [];
+    const actions = row?.get(look()) ?? [];
 
     if (actions.length === 0) {
       const expected = [...g.terminals, end].filter((t) => row?.has(t));
-      return stop('rejected', unexpected(token, expected, end));
+      return stop('rejected', unexpected(isEnd() ? null : token, expected, end));
     }
     if (actions.length > 1) {
       return stop(

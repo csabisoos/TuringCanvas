@@ -169,6 +169,7 @@ test('the chosen branch can be seen among many', async ({ page }) => {
   const file = test.info().outputPath('many.json');
   await writeFile(file, manyBranches(60, 55));
   await app.openFile(file);
+  await expect(app.states()).toHaveCount(61);
   await app.run('a');
   await expect(page.getByRole('main')).toContainText('Step 1, 60 branches');
   await expect(

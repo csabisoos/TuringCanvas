@@ -122,3 +122,10 @@ describe('RegexParser (Task 2.4)', () => {
     );
   });
 });
+
+it('says so when brackets are nested too deeply', () => {
+  const nested = (n: number): string => `${'('.repeat(n)}a${')'.repeat(n)}`;
+  expect(() => parseRegex(nested(300))).not.toThrow();
+  expect(() => parseRegex(nested(4000))).toThrow('Too many brackets inside each other.');
+  expect(() => parseRegex(nested(100_000))).toThrow(RegexSyntaxError);
+});

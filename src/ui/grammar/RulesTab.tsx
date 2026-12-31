@@ -70,22 +70,27 @@ export function RulesTab({
                     {n}
                   </span>
                   {/* As wide as its text, so that long names stay readable. */}
-                  <div
-                    className="max-w-45 min-w-15"
-                    style={{ width: `${(Array.from(left).length + 3.5).toString()}ch` }}
-                  >
-                    <Field
-                      id={`${id}-left`}
-                      label={`Variable of rule ${n}`}
-                      hideLabel
-                      math
-                      value={left}
-                      describedBy={error && `${id}-problem`}
-                      onChange={(text) => {
-                        write(id, 'left', text);
-                      }}
-                      onKeyDown={onKeyDown}
-                    />
+                  <div className="grid max-w-45 min-w-15 overflow-hidden">
+                    <span
+                      aria-hidden="true"
+                      className="invisible col-start-1 row-start-1 h-0 px-3.5 font-math text-xl whitespace-pre"
+                    >
+                      {left}
+                    </span>
+                    <div className="col-start-1 row-start-1 w-0 min-w-full">
+                      <Field
+                        id={`${id}-left`}
+                        label={`Variable of rule ${n}`}
+                        hideLabel
+                        math
+                        value={left}
+                        describedBy={error && `${id}-problem`}
+                        onChange={(text) => {
+                          write(id, 'left', text);
+                        }}
+                        onKeyDown={onKeyDown}
+                      />
+                    </div>
                   </div>
                   <span aria-hidden="true" className="text-center font-math text-2xl">
                     →

@@ -159,3 +159,72 @@ describe('all methods', () => {
     expect(performance.now() - start).toBeLessThan(3000);
   });
 });
+
+describe('unusual input', () => {
+  it('a typed $ is not the end of the input', () => {
+    for (const grammar of [read('S -> a'), read('S -> a | ε')]) {
+      for (const method of METHODS) {
+        for (const word of ['a$', '$', 'a$a', '$a']) {
+          expect(parseWith(grammar, method, word).outcome).toBe('rejected');
+        }
+      }
+    }
+    for (const method of ['ll1', 'slr1'] as const) {
+      expect(parseWith(read('S -> a'), method, 'a$').reason).toBe(
+        '$ comes next, but the end was expected.',
+      );
+    }
+  });
+
+  it('a lone ε is the empty word', () => {
+    for (const method of METHODS) {
+      for (const word of ['ε', ' λ ']) {
+        expect(parseWith(read('S -> aSb | ε'), method, word).outcome).toBe('accepted');
+        expect(parseWith(read('S -> aSb | ab'), method, word).outcome).toBe('rejected');
+      }
+    }
+  });
+
+  it('the same rule written twice is no conflict', () => {
+    for (const method of METHODS) {
+      expect(parseWith(read('S -> a | a'), method, 'a').outcome).toBe('accepted');
+    }
+  });
+});
+
+describe('the worst grammars', () => {
+  const quickly = (work: () => unknown): void => {
+    const start = performance.now();
+    work();
+    // They take a tenth of it alone; other tests run at the same time.
+    expect(performance.now() - start).toBeLessThan(3000);
+  };
+  const levels = (n: number): GrammarData =>
+    read(
+      [
+        ...Array.from(
+          { length: n },
+          (_, i) =>
+            `V${i.toString()} -> V${i.toString()} o${i.toString()} V${(i + 1).toString()} | V${(i + 1).toString()}`,
+        ),
+        `V${n.toString()} -> ( V0 ) | i`,
+      ].join('\n'),
+    );
+
+  it('many levels of precedence do not freeze SLR(1)', () => {
+    quickly(() => parseWith(levels(100), 'slr1', 'i'));
+    quickly(() => parseWith(levels(149), 'slr1', 'i'));
+  });
+
+  it('many optional variables do not freeze CYK', () => {
+    const names = Array.from('ABCDEFGHIJKL');
+    const text = [`S -> ${names.join('')}`, ...names.map((v) => `${v} -> x | ε`)].join('\n');
+    quickly(() => parseWith(read(text), 'cyk', 'xxx'));
+  });
+
+  it('long input does not freeze CYK', () => {
+    for (const length of [300, 400, 500, 660]) {
+      quickly(() => parseWith(read('S -> SS | a'), 'cyk', 'a'.repeat(length)));
+    }
+  });
+});

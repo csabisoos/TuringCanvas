@@ -17,6 +17,7 @@ export interface CYKCell {
   startIdx: number; // 0-based index of the first terminal in input
   length: number; // substring length (1..n)
   variables: Set<string>;
+  /** At most two for each variable: the first way, and whether there is another. */
   backPointers: CYKBackPointer[];
 }
 
@@ -101,13 +102,21 @@ export function runCYK(grammar: GrammarData, input: string): CYKResult {
   for (let l = 2; l <= n; l++) {
     for (let i = 0; i <= n - l; i++) {
       const cell = table[l - 1][i];
+      const ways = new Map<string, number>();
 
-      for (let k = 1; k < l; k++) {
+      /** Without those whose variable has two ways already. */
+      let open = binaryRules;
+
+      for (let k = 1; k < l && open.length > 0; k++) {
         const leftCell = table[k - 1][i];
         const rightCell = table[l - k - 1][i + k];
 
-        for (const rule of binaryRules) {
+        for (const rule of open) {
           if (leftCell.variables.has(rule.b) && rightCell.variables.has(rule.c)) {
+            const found = ways.get(rule.lhs) ?? 0;
+            if (found === 2) continue;
+            ways.set(rule.lhs, found + 1);
+            if (found === 1) open = open.filter(({ lhs }) => lhs !== rule.lhs);
             cell.variables.add(rule.lhs);
             cell.backPointers.push({
               variable: rule.lhs,
