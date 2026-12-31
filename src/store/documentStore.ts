@@ -44,15 +44,24 @@ const isBlank = (doc: TcDocument): boolean =>
 
 /**
  * Clears the history. Edits of the file before are saved first. A document that is not in the
- * library yet is stored at once unless it is blank.
+ * library yet is stored at once unless it is blank. Returns false and keeps the file open if its
+ * last edits cannot be saved.
  */
-export function openDocument(doc: TcDocument, loadedAt: number | null): void {
+export function openDocument(doc: TcDocument, loadedAt: number | null): boolean {
   saveNow();
+  if (getState().saveState === 'failed') return false;
   lastMerge = undefined;
   const isNew = loadedAt === null && !isBlank(doc);
   const openCount = getState().openCount + 1;
   setState({ ...CLOSED, doc, loadedAt, openCount, saveState: isNew ? 'saving' : 'saved' });
   saveNow();
+  return true;
+}
+
+/** The user gives up the edits that cannot be saved, so another file can be opened. */
+export function discardEdits(): void {
+  clearTimeout(timer);
+  setState({ saveState: 'saved' });
 }
 
 /** Returns false and keeps the file open if its last edits cannot be saved. */

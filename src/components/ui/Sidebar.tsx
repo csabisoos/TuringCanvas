@@ -217,7 +217,7 @@ function EditPanel(): ReactElement {
         onClick={() => {
           setNfaToDfaModalOpen(true);
         }}
-        disabled={isEmpty}
+        disabled={isEmpty || machineType !== 'fa'}
       >
         NFA → DFA Wizard
       </SidebarButton>
@@ -228,7 +228,7 @@ function EditPanel(): ReactElement {
         onClick={() => {
           setMinimizationModalOpen(true);
         }}
-        disabled={isEmpty}
+        disabled={isEmpty || machineType !== 'fa'}
       >
         DFA Minimizer
       </SidebarButton>
@@ -239,7 +239,7 @@ function EditPanel(): ReactElement {
         onClick={() => {
           setGnfaModalOpen(true);
         }}
-        disabled={isEmpty}
+        disabled={isEmpty || machineType !== 'fa'}
       >
         State Elimination (RegEx)
       </SidebarButton>
@@ -260,7 +260,7 @@ function EditPanel(): ReactElement {
         onClick={() => {
           setCompareModalOpen(true);
         }}
-        disabled={isEmpty}
+        disabled={isEmpty || machineType !== 'fa'}
       >
         Equivalence Checker
       </SidebarButton>

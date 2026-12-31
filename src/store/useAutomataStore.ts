@@ -258,13 +258,14 @@ interface AutomataActions {
   /** Adds a canvas sticky note annotation. */
   addAnnotation: (position: { x: number; y: number }, text?: string) => void;
   /** Updates the text of an existing annotation. */
-  updateAnnotation: (id: string, text: string) => void;
+  /** Consecutive calls with the same `merge` are one step for undo. */
+  updateAnnotation: (id: string, text: string, merge?: string) => void;
   /** Deletes an annotation from the canvas. */
   deleteAnnotation: (id: string) => void;
   /** Replaces the current canvas with the converted DFA nodes and edges. */
   applyConvertedDFA: (nodes: AutomataNode[], edges: AutomataEdge[]) => void;
   /** Opens a converted machine as a new file, because its kind is another one. */
-  openConverted: (kind: GraphKind, nodes: AutomataNode[], edges: AutomataEdge[]) => void;
+  openConverted: (kind: GraphKind, nodes: AutomataNode[], edges: AutomataEdge[]) => string | null;
   /**
    * Clears all simulation state back to the "not started" baseline.
    */
@@ -303,13 +304,14 @@ type AutomataStore = AutomataState & AutomataActions;
 const isGraph = (doc: TcDocument | null): doc is GraphDocument =>
   doc !== null && doc.kind !== 'grammar' && doc.kind !== 'regex';
 
-/** Puts states and transitions of the old shape into a document. */
+/** Puts states and transitions of the old shape into a finite automaton. */
 function withGraph<D extends GraphDocument>(
   doc: D,
   nodes: AutomataNode[],
   edges: AutomataEdge[],
 ): D {
-  const { states, transitions } = fromLegacyGraph(doc.kind, { nodes, edges }).doc;
+  if (doc.kind !== 'fa') return doc;
+  const { states, transitions } = fromLegacyGraph('fa', { nodes, edges }).doc;
   return { ...doc, states, transitions };
 }
 
@@ -401,7 +403,12 @@ export const useAutomataStore = create<AutomataStore>()(
       setStateText: (nodeId, text): string | null => {
         const { doc } = useDocumentStore.getState();
         if (!isGraph(doc)) return null;
-        const slash = doc.kind === 'moore' ? text.indexOf('/') : -1;
+        const state = doc.states.find((s) => s.id === nodeId);
+        const shown =
+          state?.output === undefined ? state?.name : `${state.name} / ${state.output || 'ε'}`;
+        // A name may have a slash of its own.
+        if (text === shown) return null;
+        const slash = doc.kind === 'moore' ? text.lastIndexOf('/') : -1;
         const name = slash < 0 ? text : text.slice(0, slash);
         const problem = renameProblem(doc, nodeId, name);
         if (problem !== null) return problem;
@@ -664,8 +671,8 @@ export const useAutomataStore = create<AutomataStore>()(
         editGraph((doc) => addNote(doc, position, text).doc);
       },
 
-      updateAnnotation: (id, text): void => {
-        editGraph((doc) => setNoteText(doc, id, text));
+      updateAnnotation: (id, text, merge): void => {
+        editGraph((doc) => setNoteText(doc, id, text), { merge });
       },
 
       deleteAnnotation: (id): void => {
@@ -681,10 +688,15 @@ export const useAutomataStore = create<AutomataStore>()(
         set(ALL_CLOSED);
       },
 
-      openConverted: (kind, nodes, edges): void => {
+      openConverted: (kind, nodes, edges): string | null => {
         const name = useDocumentStore.getState().doc?.name;
-        openDocument(fromLegacyGraph(kind, { nodes, edges }, { name }).doc, null);
+        const { doc, unreadable } = fromLegacyGraph(kind, { nodes, edges }, { name });
+        if (unreadable > 0) {
+          return 'The characters , ; / and | separate parts of labels and cannot be symbols.';
+        }
+        if (!openDocument(doc, null)) return 'The open drawing is not saved.';
         set({ contentView: 'editor' });
+        return null;
       },
 
       openEditor: (type): void => {
@@ -699,8 +711,9 @@ export const useAutomataStore = create<AutomataStore>()(
               ? type
               : null;
         if (kind) {
-          openDocument(createDocument(kind, { tapes: type === 'mtm' ? 2 : 1 }), null);
-          set({ contentView: 'editor' });
+          if (openDocument(createDocument(kind, { tapes: type === 'mtm' ? 2 : 1 }), null)) {
+            set({ contentView: 'editor' });
+          }
           return;
         }
         // These screens do not work on a document yet.
@@ -814,7 +827,12 @@ useDocumentStore.subscribe(({ doc, openCount }, before) => {
     return {
       ...next,
       // A run of the drawing as it was would be wrong now.
-      ...(isSameMachine ? {} : SIMULATION_RESET),
+      ...(isSameMachine
+        ? {}
+        : {
+            ...SIMULATION_RESET,
+            testCases: state.testCases.map(({ id, input, expected }) => ({ id, input, expected })),
+          }),
       selectedNodeIds: state.selectedNodeIds.filter((id) => kept.has(id)),
       selectedEdgeIds: state.selectedEdgeIds.filter((id) => kept.has(id)),
     };

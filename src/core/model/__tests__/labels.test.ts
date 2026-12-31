@@ -95,6 +95,20 @@ describe('label text', () => {
     expect(parseLabels(kind, text, tapes)).toEqual({ ok: false, error });
   });
 
+  it.each([
+    ['fa', ','],
+    ['fa', ' ,, '],
+    ['moore', ','],
+    ['mealy', ','],
+    ['pda', '|'],
+    ['tm', '|'],
+  ] as const)('does not take separators alone for ε: %s %s', (kind, text) => {
+    expect(parseLabels(kind, text)).toEqual({
+      ok: false,
+      error: 'The characters , ; / and | separate parts and cannot be symbols.',
+    });
+  });
+
   it('writes ε and blanks out', () => {
     expect(formatLabel('fa', { read: '' })).toBe('ε');
     expect(formatLabel('pda', { read: 'a', pop: ['Z'], push: ['a', 'Z'] })).toBe('a, Z; aZ');

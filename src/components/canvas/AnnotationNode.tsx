@@ -2,6 +2,9 @@ import { useState, type ReactElement } from 'react';
 import type { NodeProps } from '@xyflow/react';
 import { useAutomataStore } from '../../store/useAutomataStore';
 
+/** Every time a note is edited is one step for undo. */
+let editCount = 0;
+
 export interface AnnotationNodeData {
   text: string;
   [key: string]: unknown;
@@ -14,11 +17,6 @@ export function AnnotationNode({ id, data }: NodeProps): ReactElement {
   const saved = (data as AnnotationNodeData).text;
   const [text, setText] = useState(saved);
   const [isEditing, setIsEditing] = useState(false);
-
-  const handleBlur = (): void => {
-    setIsEditing(false);
-    updateAnnotation(id, text);
-  };
 
   return (
     <div className="min-w-44 max-w-72 rounded-xl border shadow-lg backdrop-blur-md p-3 flex flex-col gap-2 transition-all bg-amber-950/80 border-amber-600/70">
@@ -43,8 +41,11 @@ export function AnnotationNode({ id, data }: NodeProps): ReactElement {
           value={text}
           onChange={(e) => {
             setText(e.target.value);
+            updateAnnotation(id, e.target.value, `note ${editCount.toString()}`);
           }}
-          onBlur={handleBlur}
+          onBlur={() => {
+            setIsEditing(false);
+          }}
           className="nodrag w-full bg-transparent resize-none focus:outline-none font-sans text-xs leading-relaxed text-amber-100"
           rows={3}
         />
@@ -52,6 +53,7 @@ export function AnnotationNode({ id, data }: NodeProps): ReactElement {
         <div
           onClick={() => {
             setText(saved);
+            editCount++;
             setIsEditing(true);
           }}
           className="font-sans text-xs leading-relaxed min-h-8 cursor-text select-text whitespace-pre-wrap text-amber-100"

@@ -3,6 +3,7 @@ import { useAutomataStore } from '../../store/useAutomataStore';
 import { validateAutomaton } from '../../core/validation';
 
 export function ValidationBadge(): ReactElement | null {
+  const isFinite = useAutomataStore((s) => s.machineType === 'fa');
   const nodes = useAutomataStore((s) => s.nodes);
   const edges = useAutomataStore((s) => s.edges);
   const completeDFAWithTrap = useAutomataStore((s) => s.completeDFAWithTrap);
@@ -10,9 +11,9 @@ export function ValidationBadge(): ReactElement | null {
   const [isOpen, setIsOpen] = useState(false);
 
   const validation = useMemo(() => {
-    if (nodes.length === 0) return null;
+    if (!isFinite || nodes.length === 0) return null;
     return validateAutomaton(nodes, edges);
-  }, [nodes, edges]);
+  }, [isFinite, nodes, edges]);
 
   if (!validation) return null;
 

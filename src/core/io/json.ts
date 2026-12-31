@@ -13,11 +13,21 @@ import type { AutomataEdge, AutomataNode, CanvasAnnotation } from '../../types/u
 import { fromLegacyGraph } from '../model/adapters';
 import { formatLabel, parseLabels, sameLabel } from '../model/labels';
 
+interface MachineKind {
+  kind: GraphKind;
+  tapes: number;
+}
+/** What an old file probably is; its kind may be a word this version does not know. */
+export interface LikelyKind {
+  kind: string;
+  tapes: number;
+}
+
 export type ReadResult =
   | { status: 'ok'; doc: TcDocument; notice: string | null }
   | {
       status: 'ask';
-      kinds: { kind: GraphKind; tapes: number }[];
+      kinds: MachineKind[];
       choose: (index: number) => ReadResult;
     }
   | { status: 'error'; message: string };
@@ -33,7 +43,7 @@ export function serializeDocument(doc: TcDocument): string {
 }
 
 /** Checks everything, so that nothing on screen changes when a file is refused. */
-export function readJson(text: string, name: string): ReadResult {
+export function readJson(text: string, name: string, likely?: LikelyKind): ReadResult {
   try {
     const file = parse(text);
     if (isRecord(file) && file.format === 'turingcanvas' && typeof file.version === 'number') {
@@ -43,7 +53,7 @@ export function readJson(text: string, name: string): ReadResult {
       return { status: 'ok', doc: readDocument(record(file.document, 'The file')), notice: null };
     }
     if (isRecord(file) && Array.isArray(file.nodes) && Array.isArray(file.edges)) {
-      return readOldFile(file, name);
+      return readOldFile(file, name, likely);
     }
     throw new FileError(NOT_OUR_FILE);
   } catch (error) {
@@ -258,7 +268,7 @@ function readLabel(kind: GraphKind, value: unknown, tapes: number, place: string
 
 // ── Files of the old version: { nodes, edges, annotations? } without a kind ──
 
-const OLD_KINDS: { kind: GraphKind; tapes: number }[] = [
+const OLD_KINDS: MachineKind[] = [
   { kind: 'fa', tapes: 1 },
   { kind: 'pda', tapes: 1 },
   ...[1, 2, 3, 4, 5].map((tapes) => ({ kind: 'tm' as const, tapes })),
@@ -266,7 +276,7 @@ const OLD_KINDS: { kind: GraphKind; tapes: number }[] = [
   { kind: 'moore', tapes: 1 },
 ];
 
-function readOldFile(file: Fields, name: string): ReadResult {
+function readOldFile(file: Fields, name: string, likely?: LikelyKind): ReadResult {
   const flag = (value: unknown): value is boolean | undefined =>
     value === undefined || isBoolean(value);
   const position = (item: Fields, place: string): { x: number; y: number } => {
@@ -299,27 +309,31 @@ function readOldFile(file: Fields, name: string): ReadResult {
           position: position(item, place),
         }));
 
-  const open = ({ kind, tapes }: { kind: GraphKind; tapes: number }): ReadResult => {
+  const open = ({ kind, tapes }: MachineKind): ReadResult => {
     const graph = { nodes, edges, annotations };
     const { doc, unreadable } = fromLegacyGraph(kind, graph, { name, tapes });
     return { status: 'ok', doc, notice: unreadableNotice(unreadable) };
   };
 
-  const hasOutput = nodes.some((node) => node.mooreOutput !== undefined);
+  // Only Moore machines have outputs in their states.
+  const wanted = nodes.some((node) => node.mooreOutput !== undefined)
+    ? { kind: 'moore', tapes: 1 }
+    : likely;
+  const matches = (k: MachineKind): boolean => k.kind === wanted?.kind && k.tapes === wanted.tapes;
   const symbols = edges.flatMap((edge) => edge.symbols);
   if (symbols.length === 0) {
-    if (hasOutput) return open({ kind: 'moore', tapes: 1 });
+    const known = OLD_KINDS.find(matches);
+    if (known) return open(known);
     const kinds = OLD_KINDS.filter(({ tapes }) => tapes <= 2);
     return { status: 'ask', kinds, choose: (index) => open(kinds[index]) };
   }
   // Every new transition used to be labelled ε, whatever the machine, so ε alone says nothing.
   const telling = symbols.filter((symbol) => symbol.trim() !== 'ε');
-  const fits = OLD_KINDS.filter(({ kind, tapes }) =>
-    (telling.length > 0 ? telling : symbols).every((s) => parseLabels(kind, s, tapes).ok),
+  const readable = OLD_KINDS.map(
+    ({ kind, tapes }) => telling.filter((s) => parseLabels(kind, s, tapes).ok).length,
   );
-  // Plain letters fit finite automata and Moore machines; only the latter have outputs.
-  const moore = hasOutput ? fits.find(({ kind }) => kind === 'moore') : undefined;
-  return open(moore ?? [...fits, OLD_KINDS[0]][0]);
+  const best = OLD_KINDS.filter((_, i) => readable[i] === Math.max(...readable));
+  return open(best.find(matches) ?? best[0]);
 }
 
 export function unreadableNotice(count: number): string | null {

@@ -10,7 +10,14 @@ import { parseGrammar } from '../grammar/Grammar';
 import { noteUnreadable } from '../model/adapters';
 import { arrange, connect, createDocument, freeStateName, moveItems } from '../model/edit';
 import { BLANK, formatStack, parseLabels } from '../model/labels';
-import { FileError, NOT_OUR_FILE, readJson, type ReadResult, unreadableNotice } from './json';
+import {
+  FileError,
+  type LikelyKind,
+  NOT_OUR_FILE,
+  readJson,
+  type ReadResult,
+  unreadableNotice,
+} from './json';
 
 /*
  * JFLAP 7.1 files. Finite automata, pushdown automata and Turing machines with one tape are
@@ -29,10 +36,11 @@ const MIN_DISTANCE = 90;
 const SEPARATOR = /[,;/|]/;
 
 /** Opens a file of either format. */
-export function openText(fileName: string, text: string): ReadResult {
+/** `likely`: the kind to choose if the content of an old file fits several. */
+export function openText(fileName: string, text: string, likely?: LikelyKind): ReadResult {
   const content = text.replace(/^\uFEFF/, '').trim();
   const name = fileName.replace(/\.[^.]*$/, '') || fileName;
-  return content.startsWith('<') ? readJff(content, name) : readJson(content, name);
+  return content.startsWith('<') ? readJff(content, name) : readJson(content, name, likely);
 }
 
 // ── Reading ──────────────────────────────────────────────────────────────────

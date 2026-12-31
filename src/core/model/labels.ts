@@ -136,7 +136,10 @@ export function parseLabels<K extends GraphKind>(
   const parts = text
     .split(kind === 'pda' || kind === 'tm' ? /[\n|]/ : /[\n,]/)
     .filter((part) => part.trim() !== '');
-  if (parts.length === 0) parts.push('');
+  if (parts.length === 0) {
+    if (/[,|]/.test(text)) return { ok: false, error: SEPARATORS };
+    parts.push('');
+  }
   const labels: LabelByKind[K][] = [];
   try {
     for (const part of parts) {

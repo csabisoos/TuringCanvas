@@ -1,6 +1,6 @@
 /** The files in the browser's storage: one key for each file, and an index of all of them. */
 import { openText } from '../core/io/jff';
-import { type ReadResult, readJson, serializeDocument } from '../core/io/json';
+import { readJson, serializeDocument } from '../core/io/json';
 import { newDocumentId } from '../core/model/edit';
 import type { DocumentKind, TcDocument } from '../types/document';
 
@@ -129,13 +129,8 @@ function importOldFile(entry: unknown): boolean {
     Record<string, unknown>
   >;
   if (typeof name !== 'string' || typeof json !== 'string') return false;
-  let result: ReadResult = openText(name, json);
-  if (result.status === 'ask') {
-    const { kinds, choose } = result;
-    const [kind, tapes] = machineType === 'mtm' ? ['tm', 2] : [machineType, 1];
-    const index = kinds.findIndex((k) => k.kind === kind && k.tapes === tapes);
-    if (index >= 0) result = choose(index);
-  }
+  const [kind, tapes] = machineType === 'mtm' ? ['tm', 2] : [String(machineType), 1];
+  const result = openText(name, json, { kind, tapes });
   if (result.status !== 'ok') return false;
   // A file saved by the new version keeps its id; the library may have it already.
   const doc = { ...result.doc, id: newDocumentId() };

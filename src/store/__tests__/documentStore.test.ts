@@ -3,6 +3,7 @@ import { addNote, addState, createDocument, moveItems, renameState } from '../..
 import type { GraphDocument, TcDocument } from '../../types/document';
 import {
   closeDocument,
+  discardEdits,
   edit,
   editGraph,
   openDocument,
@@ -191,11 +192,25 @@ describe('document store', () => {
       expect(state().saveState).toBe('failed');
       expect(names()).toEqual(['q0']);
       expect(closeDocument()).toBe(false);
+      expect(openDocument(createDocument('pda'), null)).toBe(false);
       expect(names()).toEqual(['q0']);
       full.mockRestore();
       saveNow();
       expect(state().saveState).toBe('saved');
       expect(listFiles()).toHaveLength(1);
+    });
+
+    it('does not lose an edit that nobody tried to save yet', () => {
+      vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+        throw new DOMException('full', 'QuotaExceededError');
+      });
+      add();
+      expect(state().saveState).toBe('saving');
+      expect(openDocument(createDocument('pda'), null)).toBe(false);
+      expect(names()).toEqual(['q0']);
+      discardEdits();
+      expect(openDocument(createDocument('pda'), null)).toBe(true);
+      expect(graph().kind).toBe('pda');
     });
 
     it('goes on with a copy if another tab changed the file', () => {

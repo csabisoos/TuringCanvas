@@ -8,7 +8,7 @@ import type {
 } from '../../types/document';
 import type { PDAData, PDATransition } from '../../types/pda';
 import type { AutomataEdge, AutomataNode, CanvasAnnotation } from '../../types/ui';
-import { addNote, arrange, connect, createDocument, freeStateName } from './edit';
+import { addNote, arrange, connect, createDocument, freeStateName, newDocumentId } from './edit';
 import { formatLabel, parseLabels } from './labels';
 
 /** The shape the existing algorithms in src/core work on. ε is the letter 'ε' there. */
@@ -70,13 +70,13 @@ export function fromLegacyGraph(
   let doc: GraphDocument = {
     ...(createDocument(kind, options) as GraphDocument),
     states: [...states.values()],
-    notes: (graph.annotations ?? []).map((a) => ({
-      id: a.id,
-      x: a.position.x,
-      y: a.position.y,
-      text: a.text,
-    })),
   };
+  const taken = new Set([...states.keys(), ...graph.edges.map((edge) => edge.id)]);
+  for (const { id, position, text } of graph.annotations ?? []) {
+    const note = { id: taken.has(id) ? newDocumentId() : id, ...position, text };
+    taken.add(note.id);
+    doc = { ...doc, notes: [...doc.notes, note] };
+  }
 
   let unreadable = 0;
   for (const edge of graph.edges) {

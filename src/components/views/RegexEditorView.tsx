@@ -1,6 +1,7 @@
 import type React from 'react';
 import { useState, useMemo } from 'react';
 import { useAutomataStore } from '../../store/useAutomataStore';
+import { openConverted } from '../../ui/OpenFile';
 import { parseRegex } from '../../core/regex/RegexParser';
 import { ThompsonCompiler } from '../../core/regex/ThompsonCompiler';
 import type { RegexNode } from '../../core/regex/RegexAST';
@@ -30,7 +31,6 @@ const PRESETS: { label: string; regex: string; desc: string }[] = [
 
 export const RegexEditorView: React.FC = (): React.ReactElement => {
   const returnToDashboard = useAutomataStore((s) => s.returnToDashboard);
-  const openConverted = useAutomataStore((s) => s.openConverted);
 
   const [regexInput, setRegexInput] = useState<string>('(0+1)*00');
 

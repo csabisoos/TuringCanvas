@@ -136,6 +136,25 @@ describe('library', () => {
       ]);
     });
 
+    it('keep their kind although a label is wrong or says little', () => {
+      const files = [
+        entry('typo', graph(['a, Z; aZ', 'a, a; aa', 'b, a']), 'pda'),
+        entry('new', graph(['ε']), 'pda'),
+        entry('letters', graph(['a']), 'moore'),
+        // The old version noted the kind that was open before this file.
+        entry('misnamed', graph(['a, Z; Z']), 'fa'),
+      ];
+      localStorage.setItem(OLD_KEY, JSON.stringify(files));
+      importOldRecentFiles();
+      const kinds = Object.fromEntries(listFiles().map((f) => [f.name, f.kind]));
+      expect(kinds).toEqual({ typo: 'pda', new: 'pda', letters: 'moore', misnamed: 'pda' });
+      const typo = loadFile(listFiles().find((f) => f.name === 'typo')?.id ?? '')?.doc;
+      expect(typo).toMatchObject({
+        transitions: [{ labels: [{ read: 'a' }, { read: 'a' }] }],
+        notes: [{ text: 'q0 → q0: "b, a"' }],
+      });
+    });
+
     it('stay in the old list if they cannot be read', () => {
       const bad = entry('bad', 'junk');
       const unclear = entry('unclear', graph([]), 'regex');

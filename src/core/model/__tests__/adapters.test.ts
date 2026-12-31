@@ -1,3 +1,4 @@
+import { readJson, serializeDocument } from '../../io/json';
 import { describe, expect, it } from 'vitest';
 import { randomLabel, rng } from '../../../__tests__/helpers/random';
 import type { AutomataEdge, AutomataNode } from '../../../types/ui';
@@ -59,6 +60,14 @@ describe('adapters for the existing algorithms', () => {
       expect(back.unreadable).toBe(0);
       expect({ ...back.doc, id: doc.id }).toEqual(doc);
     }
+  });
+
+  it('gives notes with the same id new ones', () => {
+    const position = { x: 0, y: 0 };
+    const annotations = ['one', 'two'].map((text) => ({ id: 'k', text, position }));
+    const { doc } = fromLegacyGraph('fa', { nodes: [], edges: [], annotations });
+    expect(doc.notes.map((n) => n.text)).toEqual(['one', 'two']);
+    expect(readJson(serializeDocument(doc), 'x')).toMatchObject({ status: 'ok' });
   });
 
   it('merges parallel transitions and drops loose ends', () => {

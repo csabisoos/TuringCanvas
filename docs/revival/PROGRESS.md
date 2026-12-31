@@ -180,6 +180,19 @@ Screenshots at 1440 and 820 px were looked at for the grammar, LL(1) and pumping
 
 - Later on 2026-12-31 the owner corrected this: the work goes to `main`, the default branch. `7294150` was pushed there as a fast-forward, which starts the deployment. `develop` stays on GitHub at `63d20c9` until the owner decides about it.
 
+### Milestone 3: done
+
+- Review by a fresh reviewer: 2 critical, 5 important and 3 minor findings, all confirmed in the code. Fixed test-first: 16 unit tests and 3 browser tests failed before.
+  - A conversion or a new file no longer replaces a drawing that cannot be saved. `openDocument` refuses, and only `discardEdits`, after the user's yes, gets past that.
+  - Old recent files keep their kind although a label is wrong. The kind that reads most labels wins; the recorded kind decides between equals. It cannot always win, because the old version recorded the kind that was open before the file.
+  - A comma alone is an error instead of ε, and a converted machine whose symbols do not fit into labels is refused with a message.
+  - Completing, determinising, minimising, eliminating and comparing are offered for finite automata only.
+  - Text in a note is saved while it is typed.
+  - Batch results disappear when the machine changes, a Moore state named `a/b` survives confirming its text, and notes with equal ids get new ones.
+- Left to Milestone 4, which has tests for both: the old runner ignores "accept by empty stack" and splits `<T_a>` into letters.
+- Known limit until Milestone 6, Task 6: the rows of the batch window are not part of the file, so a reload loses them.
+- Published: `7294150` on `main` was deployed on 2026-12-31. The live start screen and finite automaton editor open without errors.
+
 ## Milestone 4: Simulation engine
 
 ### Task 1: Engine and finite automata: done

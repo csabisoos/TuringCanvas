@@ -194,6 +194,54 @@ test('the user is told when the browser cannot store the file', async ({ page })
   expect((await download).suggestedFilename()).toBe('Untitled.json');
 });
 
+test('a conversion asks before it replaces a drawing that is not saved', async ({ page }) => {
+  const app = new App(page);
+  await app.open();
+  await page.evaluate(() => {
+    Storage.prototype.setItem = (): void => {
+      throw new DOMException('full', 'QuotaExceededError');
+    };
+  });
+  await app.newFile('Mealy machine');
+  await app.addState(200, 300);
+  await app.connect('q0', 'q0', 'a/1');
+  await expect(page.getByText('Not saved')).toBeVisible();
+  const convert = async (answer: 'accept' | 'dismiss'): Promise<void> => {
+    await page.getByRole('button', { name: 'Open Transducer Conversion Modal' }).click();
+    page.once('dialog', (dialog) => void dialog[answer]());
+    await page.getByRole('button', { name: /^Apply/ }).click();
+  };
+  await convert('dismiss');
+  await expect(app.transition('q0', 'q0')).toHaveText('a/1');
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  await convert('accept');
+  await expect(app.transition('q0', 'q0')).toHaveCount(0);
+});
+
+test('an expression with a comma is not turned into a wrong automaton', async ({ page }) => {
+  const app = new App(page);
+  await app.open();
+  await app.newFile('Finite automaton');
+  await page.getByRole('button', { name: /Regular Expression to NFA/ }).click();
+  await page.getByLabel('Regular Expression').fill('a,b');
+  await page.getByRole('button', { name: /Generate|Compile/ }).click();
+  await expect(page.getByRole('alert')).toContainText('cannot be symbols');
+});
+
+test('text in a note is saved while it is typed', async ({ page }) => {
+  const app = new App(page);
+  await app.open();
+  await app.newFile('Finite automaton');
+  await page.getByRole('button', { name: 'Add Sticky Note Annotation' }).click();
+  const note = page.locator('.react-flow__node-annotationNode');
+  await note.getByText('Click to write note...').click();
+  await note.getByRole('textbox').pressSequentially('long text');
+  await expect(page.getByText('Saved in this browser')).toBeVisible();
+  await page.reload();
+  await app.openRecent('Untitled');
+  await expect(note).toContainText('long text');
+});
+
 test('labels of an opened file are not covered by states', async ({ page }) => {
   const app = new App(page);
   await app.open();

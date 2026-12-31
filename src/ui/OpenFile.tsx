@@ -4,10 +4,17 @@ import { openText } from '../core/io/jff';
 import type { ReadResult } from '../core/io/json';
 import { newDocumentId } from '../core/model/edit';
 import { pickTextFile } from '../platform/files';
-import { dismissCopyNotice, openDocument, useDocumentStore } from '../store/documentStore';
+import {
+  discardEdits,
+  dismissCopyNotice,
+  openDocument,
+  saveNow,
+  useDocumentStore,
+} from '../store/documentStore';
 import { loadFile } from '../store/library';
 import { useAutomataStore } from '../store/useAutomataStore';
 import type { GraphKind, TcDocument } from '../types/document';
+import type { AutomataEdge, AutomataNode } from '../types/ui';
 
 type Question = Extract<ReadResult, { status: 'ask' }>;
 
@@ -33,10 +40,23 @@ export function showNotice(notice: string): void {
 
 /** False if the open drawing could not be saved and the user wants to keep it. */
 export function mayLeaveDrawing(): boolean {
-  return (
-    useDocumentStore.getState().saveState !== 'failed' ||
-    window.confirm('Your drawing is not saved. Open another file and lose it?')
-  );
+  saveNow();
+  if (useDocumentStore.getState().saveState !== 'failed') return true;
+  if (!window.confirm('Your drawing is not saved. Open another file and lose it?')) return false;
+  discardEdits();
+  return true;
+}
+
+/** Opens the result of a conversion as a new file; false if that did not happen. */
+export function openConverted(
+  kind: GraphKind,
+  nodes: AutomataNode[],
+  edges: AutomataEdge[],
+): boolean {
+  if (!mayLeaveDrawing()) return false;
+  const error = useAutomataStore.getState().openConverted(kind, nodes, edges);
+  useMessages.setState({ ...NONE, error });
+  return error === null;
 }
 
 function show(doc: TcDocument, loadedAt: number | null): void {
