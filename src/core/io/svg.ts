@@ -9,6 +9,8 @@ import {
   LINE_HEIGHT,
   nameParts,
   placeName,
+  room,
+  roomOf,
   STATE_RADIUS as R,
   svg,
   transitionLayout,
@@ -138,14 +140,15 @@ function wrap(text: string): string[] {
     // shortcut: counts letters instead of measuring them, a wide text may come close to the frame
     for (const word of paragraph.split(' ')) {
       const last = lines[lines.length - 1];
-      if (last !== '' && last.length + 1 + word.length <= NOTE.letters) {
+      if (last !== '' && room(last) + 1 + room(word) <= NOTE.letters) {
         lines[lines.length - 1] = `${last} ${word}`;
         continue;
       }
-      const pieces = Array.from(word);
-      const start = last === '' ? lines.length - 1 : lines.length;
-      for (let i = 0; i === 0 || i < pieces.length; i += NOTE.letters) {
-        lines[start + i / NOTE.letters] = pieces.slice(i, i + NOTE.letters).join('');
+      if (last !== '') lines.push('');
+      for (const letter of word) {
+        const line = lines[lines.length - 1];
+        if (room(line) + roomOf(letter) > NOTE.letters) lines.push(letter);
+        else lines[lines.length - 1] = line + letter;
       }
     }
     return lines;

@@ -48,6 +48,33 @@ test.describe('without a connection', () => {
     await page.getByRole('button', { name: 'Load again' }).click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Help');
   });
+
+  test('a lost stylesheet can be loaded again too', async ({ page }) => {
+    const styles = '**/assets/EditorScreen*.css';
+    await page.route(styles, (route) => route.abort());
+    const app = new App(page);
+    await app.open();
+    await app.newFile('Finite automaton');
+    await expect(page.getByRole('alert')).toContainText('This screen could not be loaded.');
+    await page.unroute(styles);
+    await page.getByRole('button', { name: 'Load again' }).click();
+    await app.addState(200, 200);
+  });
+
+  test('without the conversions the editor still works', async ({ page }) => {
+    await page.route('**/assets/Conversions*.js', (route) => route.abort());
+    const app = new App(page);
+    await app.open();
+    await page.waitForLoadState('networkidle');
+    await app.newFile('Finite automaton');
+    await app.addState(200, 200);
+    await app.menu('Convert', 'NFA to DFA');
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toContainText('This screen could not be loaded.');
+    await dialog.getByRole('button', { name: 'Close' }).click();
+    await expect(dialog).toHaveCount(0);
+    await app.addState(400, 200);
+  });
 });
 
 test('a screen that is already loaded opens without a pause', async ({ page }) => {

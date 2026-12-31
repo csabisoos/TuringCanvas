@@ -156,6 +156,13 @@ export class App {
   }
 
   /** Opens a file from the start screen's list. */
+  /** From the start screen. */
+  async openExample(name: string): Promise<void> {
+    await this.page.getByRole('button', { name: 'Examples' }).click();
+    await this.page.getByRole('dialog').getByRole('button', { name }).click();
+    await this.states().first().waitFor();
+  }
+
   async openRecent(name: string): Promise<void> {
     await this.page
       .getByRole('region', { name: 'Recent' })

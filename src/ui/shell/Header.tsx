@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactElement } from 'react';
+import { Fragment, useEffect, useRef, useState, type ReactElement } from 'react';
 import { redo, undo, useDocumentStore, edit } from '../../store/documentStore';
 import { stopRun, useSessionStore } from '../../store/sessionStore';
 import { Button } from '../components/Button';
@@ -100,7 +100,8 @@ function FileControls({ isRunning }: { isRunning: boolean }): ReactElement | nul
       <SaveState />
       <span className="flex-1" />
       {isRunning ? (
-        <>
+        // The keys keep "Stop and edit" from becoming "Redo" with the focus on it.
+        <Fragment key="run">
           <Button
             icon="fit"
             title="Presentation view"
@@ -113,9 +114,9 @@ function FileControls({ isRunning }: { isRunning: boolean }): ReactElement | nul
           <Button variant="outline" icon="close" onClick={stopRun}>
             Stop and edit
           </Button>
-        </>
+        </Fragment>
       ) : (
-        <>
+        <Fragment key="edit">
           <Button icon="undo" label="Undo" disabled={!canUndo} onClick={undo} />
           <Button
             icon="redo"
@@ -143,7 +144,7 @@ function FileControls({ isRunning }: { isRunning: boolean }): ReactElement | nul
               ]}
             />
           </div>
-        </>
+        </Fragment>
       )}
       {isDeleting && (
         <Dialog

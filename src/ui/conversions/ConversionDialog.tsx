@@ -128,7 +128,7 @@ function Steps({
         </div>
       }
     >
-      <div className="border-t border-line min-[1100px]:hidden">
+      <div className="flex-none border-t border-line min-[1100px]:hidden">
         <Tabs
           label="Drawings"
           tabs={[
@@ -139,7 +139,7 @@ function Steps({
           onSelect={setTab}
         />
       </div>
-      <div className="grid h-[656px] min-h-0 shrink grid-cols-1 grid-rows-[45%_1fr] border-line min-[1100px]:grid-cols-2 min-[1100px]:border-t">
+      <div className="grid h-[656px] min-h-[480px] shrink grid-cols-1 grid-rows-[45%_1fr] border-line min-[1100px]:grid-cols-2 min-[1100px]:border-t">
         <Pane
           title={`Your ${sourceNoun(source)}`}
           className={`min-[1100px]:border-r ${tab === 'source' ? '' : 'max-[1099px]:hidden'}`}

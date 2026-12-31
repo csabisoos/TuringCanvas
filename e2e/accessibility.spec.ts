@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
-import { App } from './app';
+import { App, box } from './app';
 import { expect, test } from './fixtures';
 import { SCREENS } from './screens';
 
@@ -65,8 +65,10 @@ for (const [name, { opener }] of Object.entries(DIALOGS)) {
     await SCREENS[name](app);
     const dialog = page.getByRole('dialog');
     await expect(dialog).toBeVisible();
+    let inside = 0;
     for (let i = 0; i < 30; i++) {
       await page.keyboard.press('Tab');
+      if (await dialog.evaluate((el) => el.contains(document.activeElement))) inside++;
       // The browser's own controls may be between the last and the first element.
       expect(
         await page.evaluate(() => document.activeElement?.closest('dialog, body')?.tagName),
@@ -77,11 +79,33 @@ for (const [name, { opener }] of Object.entries(DIALOGS)) {
       );
       expect(outside).toBe(false);
     }
+    expect(inside).toBeGreaterThan(10);
     await page.keyboard.press('Escape');
     await expect(dialog).toHaveCount(0);
     await expect(page.getByRole('button', { name: opener, exact: true })).toBeFocused();
   });
 }
+
+test('AC18 with 200 % zoom a conversion can be read', async ({ page }) => {
+  // 1280 x 720 at 200 %.
+  await page.setViewportSize({ width: 640, height: 360 });
+  const app = new App(page);
+  await app.open();
+  await app.openExample('Ends with ab Nondeterministic');
+  await app.menu('Convert', 'NFA to DFA');
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('button', { name: 'Finish all steps' }).click();
+  const drawing = dialog.getByRole('region', { name: /^Result/ }).locator('svg');
+  await drawing.scrollIntoViewIfNeeded();
+  expect((await box(drawing)).height).toBeGreaterThan(100);
+  await expect(drawing).toBeInViewport({ ratio: 0.9 });
+  const step = dialog.getByRole('region', { name: 'This step' });
+  await step.locator('p').scrollIntoViewIfNeeded();
+  await expect(step.locator('p')).toBeInViewport({ ratio: 1 });
+  await step.getByRole('table').scrollIntoViewIfNeeded();
+  await expect(step.getByRole('row').nth(1)).toBeInViewport({ ratio: 1 });
+  expect((await box(step)).height).toBeGreaterThan(150);
+});
 
 test('AC18 with 200 % zoom an automaton is drawn and run', async ({ page }) => {
   // 1440 x 900 at 200 %.

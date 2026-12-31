@@ -22,12 +22,12 @@ An app in the browser for drawing, running and converting automata and grammars.
 
 ESLint enforces these rules:
 
-- `src/core`, `src/types` and `src/examples` are pure TypeScript. They import nothing from React, Zustand, React Flow, `src/store`, `src/ui` or `src/platform`, and do not use `window`, `document` or `localStorage`. Only `src/core/io` uses `DOMParser`.
+- `src/core`, `src/types` and `src/examples` are pure TypeScript. They import nothing from React, Zustand, React Flow, `src/store`, `src/ui` or `src/platform`, and do not use `window`, `document` or `localStorage`.
 - `src/store` does not import `src/ui`.
 
 And these are agreed:
 
-- `src/ui` may call pure functions of `src/core`.
+- `src/ui` may call pure functions of `src/core`. In `src/core`, only `io` uses `DOMParser`.
 - Only `src/platform`, `src/store/library.ts` and `src/store/settingsStore.ts` use storage, files or downloads.
 - A document changes only through `edit` or `editGraph` in `src/store/documentStore.ts` with a function of `src/core/model/edit.ts`. Then undo and saving work by themselves.
 - Style with Tailwind classes. Colours come from the names in `src/ui/theme/tokens.css`, never as raw values.

@@ -39,7 +39,13 @@ export async function svgToPng(
   svg: string,
   scale: number,
 ): Promise<{ png: Blob; isSmaller: boolean }> {
-  const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+  // The browser waits only for fonts that a text names first. Without this, a text that needs the
+  // second one for a single letter is missing completely.
+  const ready = svg.replace(
+    /<\/svg>$/,
+    `<text visibility="hidden" font-family="'STIX Two Math'">□</text></svg>`,
+  );
+  const url = URL.createObjectURL(new Blob([ready], { type: 'image/svg+xml' }));
   try {
     const image = new Image();
     image.src = url;

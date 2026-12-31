@@ -1,4 +1,4 @@
-import type { ReactElement } from 'react';
+import { Fragment, type ReactElement } from 'react';
 import { arrowHead, LINE_HEIGHT, svg, type TransitionLayout } from '../../core/model/notation';
 
 export type TransitionMark = 'none' | 'next' | 'used';
@@ -28,9 +28,13 @@ export function TransitionShape({
         className={`stroke-paper stroke-[5px] font-math text-[21px] [paint-order:stroke] [stroke-linejoin:round] ${isStrong ? 'font-bold' : ''} ${isSpot ? 'fill-spot' : 'fill-ink'}`}
       >
         {lines.map((line, i) => (
-          <tspan key={i} x={label.x} y={label.y + (i - (lines.length - 1) / 2) * LINE_HEIGHT + 6}>
-            {line}
-          </tspan>
+          <Fragment key={i}>
+            {/* Keeps the lines apart when the text is read, without moving them. */}
+            {i > 0 && <tspan fontSize={0}> </tspan>}
+            <tspan x={label.x} y={label.y + (i - (lines.length - 1) / 2) * LINE_HEIGHT + 6}>
+              {line}
+            </tspan>
+          </Fragment>
         ))}
       </text>
     </g>

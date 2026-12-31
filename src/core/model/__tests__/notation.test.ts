@@ -35,10 +35,17 @@ describe('names of states', () => {
     ['reject', 'reject', true],
     ['a name with 18 cha', 'a name with 18 cha', true],
     ['a name with more than that', 'a name with more t…', true],
-    ['😀😀😀😀😀', '😀😀😀😀😀', false],
+    ['😀😀', '😀😀', false],
+    ['😀😀😀😀😀', '😀😀😀😀😀', true],
   ])('%s is written as %s', (name, text, below) => {
     expect(placeName(name)).toEqual({ text, below });
   });
+});
+
+it('wide scripts take twice the room', () => {
+  expect(measureText('状態')).toBe(2 * measureText('ab'));
+  expect(placeName('開始状態').below).toBe(true);
+  expect(placeName('開始').below).toBe(false);
 });
 
 describe('labels', () => {

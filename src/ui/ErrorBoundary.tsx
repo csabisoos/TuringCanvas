@@ -3,6 +3,8 @@ import { Button } from './components/Button';
 
 interface Props {
   children: ReactNode;
+  /** Around the message, for example a window. */
+  frame?: (message: ReactNode) => ReactNode;
   /** A new value shows the children again, for example the name of the open view. */
   resetKey: string;
 }
@@ -28,8 +30,10 @@ export class ErrorBoundary extends Component<Props, State> {
     const { error } = this.state;
     if (!error) return this.props.children;
     // The browsers word it differently. Only a new page asks for the file again.
-    const isLost = /module script failed|dynamically imported module/i.test(error.message);
-    return (
+    const isLost = /module script failed|dynamically imported module|preload CSS/i.test(
+      error.message,
+    );
+    const message = (
       <div role="alert" className="m-auto flex max-w-md flex-col items-start gap-4 p-6">
         <p>
           {isLost
@@ -48,5 +52,6 @@ export class ErrorBoundary extends Component<Props, State> {
         </Button>
       </div>
     );
+    return this.props.frame ? this.props.frame(message) : message;
   }
 }

@@ -32,12 +32,22 @@ export function nameParts(name: string): { base: string; index: string | null } 
   return { base, index };
 }
 
+/** Chinese, Japanese and Korean letters and emoji. */
+const WIDE =
+  /[\u1100-\u115f\u2e80-\ua4cf\uac00-\ud7a3\uf900-\ufaff\ufe30-\ufe6f\uff00-\uff60\uffe0-\uffe6\u{1f300}-\u{1faff}]/u;
+
+/** How many usual letters take the same room. */
+export const roomOf = (letter: string): number => (WIDE.test(letter) ? 2 : 1);
+
+export const room = (text: string): number =>
+  Array.from(text).reduce((sum, letter) => sum + roomOf(letter), 0);
+
 /** Long names stand below the circle. */
 export function placeName(name: string): { text: string; below: boolean } {
   const letters = Array.from(name);
   return {
     text: letters.length > NAME_BELOW ? `${letters.slice(0, NAME_BELOW).join('')}…` : name,
-    below: letters.length > NAME_INSIDE,
+    below: room(name) > NAME_INSIDE,
   };
 }
 
@@ -69,7 +79,7 @@ export function labelLines(
 
 /** Estimated width in px of a label or name, which are written in 21 px. */
 export function measureText(text: string): number {
-  return Array.from(text).length * 9.5;
+  return room(text) * 9.5;
 }
 
 export interface TransitionLayout extends EdgeGeometry {

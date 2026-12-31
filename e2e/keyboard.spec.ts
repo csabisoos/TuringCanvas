@@ -111,3 +111,12 @@ test('arrow keys move a selected state, and Delete removes it', async ({ page })
   await page.keyboard.press('Delete');
   await expect(app.states()).toHaveCount(0);
 });
+
+test('the keyboard stays on the screen when a run is stopped', async ({ page }) => {
+  const app = new App(page);
+  await app.open();
+  await app.openExample('Ends with ab Nondeterministic');
+  await app.run('ab');
+  await page.getByRole('button', { name: 'Stop and edit' }).press('Enter');
+  await expect(page.getByRole('main')).toBeFocused();
+});

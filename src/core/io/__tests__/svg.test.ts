@@ -88,3 +88,12 @@ it('the background is white', () => {
       ?.getAttribute('fill'),
   ).toBe('#ffffff');
 });
+
+it('breaks a note in a wide script earlier', () => {
+  const doc = {
+    ...machine('fa', 'q0', []),
+    notes: [{ id: 'n', x: 0, y: 0, text: '状'.repeat(30) }],
+  };
+  const lines = [...parse(doc).querySelectorAll('[data-note] tspan')].map((t) => t.textContent);
+  expect(lines.map((line) => line?.length)).toEqual([12, 12, 6]);
+});

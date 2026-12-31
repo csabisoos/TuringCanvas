@@ -9,7 +9,7 @@ interface Props {
   onClose: () => void;
   children: ReactNode;
   footer?: ReactNode;
-  /** The content goes to the edges and scrolls by itself. */
+  /** The content goes to the edges, and its parts scroll by themselves if they are high enough. */
   flush?: boolean;
 }
 
@@ -54,7 +54,9 @@ export function Dialog({
         </h2>
         <Button icon="close" label="Close" onClick={onClose} />
       </header>
-      <div className={`min-h-0 flex-1 ${flush ? 'flex flex-col' : 'overflow-auto px-7 pb-6'}`}>
+      <div
+        className={`min-h-0 flex-1 ${flush ? 'flex flex-col overflow-y-auto' : 'overflow-auto px-7 pb-6'}`}
+      >
         {children}
       </div>
       {footer && (

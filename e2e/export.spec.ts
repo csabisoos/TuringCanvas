@@ -68,6 +68,16 @@ for (const theme of ['Light', 'Dark']) {
   });
 }
 
+test('AC16 the first PNG has all letters, also those of other fonts', async ({ page }) => {
+  const app = new App(page);
+  await app.open();
+  await app.openExample('Binary increment');
+  await app.renameState('done', 'Конец');
+  const first = await look(page, await save(app, page, 'Export image (PNG)'), 'image/png');
+  const second = await look(page, await save(app, page, 'Export image (PNG)'), 'image/png');
+  expect(first.dark).toBe(second.dark);
+});
+
 test('a very large drawing becomes a smaller PNG, with a notice', async ({ page }) => {
   const app = new App(page);
   await app.open();
@@ -111,6 +121,12 @@ test('AC16 the LaTeX text can be copied and saved', async ({ page, context }) =>
   await dialog.getByRole('button', { name: 'Copy' }).click();
   await expect(dialog.getByRole('status')).toHaveText('Copied');
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(text);
+  // Not every page may use the clipboard, for example without https.
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'clipboard', { value: undefined });
+  });
+  await dialog.getByRole('button', { name: 'Copy' }).click();
+  await expect(dialog.getByRole('status')).toContainText('Select the text and copy it.');
   const download = page.waitForEvent('download');
   await dialog.getByRole('button', { name: 'Save as .tex' }).click();
   const file = await download;

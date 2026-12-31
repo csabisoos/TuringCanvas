@@ -1,6 +1,7 @@
-import { Suspense, useEffect, useRef, type ReactElement } from 'react';
+import { Suspense, useEffect, useRef, type ReactElement, type ReactNode } from 'react';
 import { useDocumentStore } from './store/documentStore';
 import { useSessionStore } from './store/sessionStore';
+import { Dialog } from './ui/components/Dialog';
 import { NoticeArea } from './ui/components/Notice';
 import { ErrorBoundary } from './ui/ErrorBoundary';
 import { followAddress } from './ui/files';
@@ -42,7 +43,7 @@ function App(): ReactElement {
     else window.addEventListener('load', loadAllScreens, { once: true });
   }, []);
 
-  useAnnouncedScreen(route);
+  useAnnouncedScreen(route, isRunning);
 
   const mode =
     route.view === 'file'
@@ -64,14 +65,39 @@ function App(): ReactElement {
           <Suspense key={address} fallback={<Loading />}>
             <View route={route} />
           </Suspense>
-          <Suspense>{route.view === 'file' && <Conversions key={address} />}</Suspense>
         </ErrorBoundary>
+        {route.view === 'file' && <ConversionWindow key={address} />}
       </Shell>
       <FileDrop />
       <NoticeArea />
       <KindQuestion />
       <ShortcutsDialog />
     </>
+  );
+}
+
+const OTHER_WINDOWS = ['tests', 'examples', 'tree', 'shortcuts', 'latex'];
+
+const closeWindow = (): void => {
+  useSessionStore.setState({ dialog: null });
+};
+
+const inWindow = (content: ReactNode): ReactElement => (
+  <Dialog title="Conversion" onClose={closeWindow}>
+    {content}
+  </Dialog>
+);
+
+/** Apart from the screen, which goes on if the conversions cannot be loaded. */
+function ConversionWindow(): ReactElement | null {
+  const dialog = useSessionStore((s) => s.dialog);
+  if (dialog === null || OTHER_WINDOWS.includes(dialog)) return null;
+  return (
+    <ErrorBoundary resetKey={dialog} frame={inWindow}>
+      <Suspense fallback={inWindow(<Loading />)}>
+        <Conversions />
+      </Suspense>
+    </ErrorBoundary>
   );
 }
 
@@ -86,7 +112,7 @@ function Loading(): ReactElement {
 const TITLES = { settings: 'Settings, ', help: 'Help, ', pumping: 'Pumping lemma, ', start: '' };
 
 /** A change of the screen shows in the title, and the keyboard goes on in the new screen. */
-function useAnnouncedScreen(route: Route): void {
+function useAnnouncedScreen(route: Route, isRunning: boolean): void {
   const address = formatRoute(route);
   const fileName = useDocumentStore((s) => s.doc?.name ?? 'TuringCanvas');
   const title =
@@ -100,6 +126,15 @@ function useAnnouncedScreen(route: Route): void {
     shown.current = address;
     if (document.activeElement === document.body) document.querySelector('main')?.focus();
   }, [address]);
+  // Stopping a run takes its buttons away.
+  const wasRunning = useRef(isRunning);
+  useEffect(() => {
+    const hasStopped = wasRunning.current && !isRunning;
+    wasRunning.current = isRunning;
+    if (hasStopped && document.activeElement === document.body) {
+      document.querySelector('main')?.focus();
+    }
+  }, [isRunning]);
 }
 
 function View({ route }: { route: Route }): ReactElement | null {

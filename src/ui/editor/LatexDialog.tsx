@@ -24,7 +24,11 @@ export function LatexDialog({
           <Button
             variant="primary"
             onClick={() => {
-              navigator.clipboard.writeText(text).then(
+              // Async, because without https there is no clipboard at all.
+              const write = async (): Promise<void> => {
+                await navigator.clipboard.writeText(text);
+              };
+              write().then(
                 () => {
                   setCopy('done');
                 },

@@ -63,6 +63,29 @@ export const SCREENS: Record<string, (app: App) => Promise<void>> = {
     await app.openFile('tests/fixtures/json/moore-mod3.json');
     await expect(app.states()).toHaveCount(3);
   },
+  'pushdown automaton': async (app) => {
+    await app.openExample('Even palindromes');
+  },
+  'two tapes': async (app) => {
+    await app.openExample('Copy to a second tape');
+  },
+  'unusual names': async (app) => {
+    await drawMultiples(app);
+    await app.renameState('q0', 'a<b&c');
+    await app.connect('a<b&c', 'a<b&c', '#, &, <, a');
+  },
+  'convert menu': async (app) => {
+    await drawMultiples(app);
+    await app.page.getByRole('button', { name: 'Convert', exact: true }).click();
+  },
+  'check menu': async (app) => {
+    await drawMultiples(app);
+    await app.page.getByRole('button', { name: 'Check', exact: true }).click();
+  },
+  'help menu': async (app) => {
+    await drawMultiples(app);
+    await app.page.getByRole('button', { name: 'Help', exact: true }).click();
+  },
   'file menu': async (app) => {
     await drawMultiples(app);
     await app.page.getByRole('button', { name: 'File', exact: true }).click();

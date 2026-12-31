@@ -494,10 +494,31 @@ Commits `7d0a245` and `d2968c8` (review findings); CI of `7d0a245` succeeded and
   `docs/JFLAP_GAP_ANALYSIS.md`, and the empty `src/components/`.
 - Correction to the spec: PT Sans is under the ParaType Free Font License.
 
-### Task 7 Acceptance run: in progress
+### Task 7 Acceptance run: done
 
 - Every one of AC01 to AC21 has a browser test.
 - Screenshots of the 31 screen states, light and dark, at 1440 × 900 and 768 × 1024 (the file menu and
   the regular expression only at 1440): nothing covered, clipped or unreadable, and they match the
   mockups. They showed one fault, fixed with a test: screens already loaded still showed "Loading…"
   for 300 ms.
+- `GITHUB_ACTIONS=true npm run test:e2e` before the review: 298 passed.
+
+### Review of milestone 10
+
+A fresh reviewer found one critical and five important faults. All fixed, each with a test seen failing:
+
+- Critical: the first PNG after the page was opened lost every text with a sign that STIX Two Text lacks,
+  such as □ in Turing machines, without a word. It was live since `d2968c8`.
+- At 200 % zoom on a 1280 px screen conversions could not be read. The window scrolls now.
+- If the script of the conversions was lost, the working editor disappeared. The error now shows in a
+  window, and only when a conversion is opened. A lost stylesheet offers "Load again" too.
+- Labels of pushdown automata and Turing machines ran together for screen readers. AC18 now also covers
+  a pushdown automaton, two tapes and unusual names.
+
+Minor ones, also fixed: Chinese, Japanese and Korean text was cut in pictures; "Stop and edit" gave the
+focus to Undo or Redo; Copy in the LaTeX window did nothing without https; AC21 could not notice a dead
+menu item (it does now, and presses the menus Convert, Check and Help as well); a sentence in `AGENTS.md`.
+
+Changed expectation: a name of five emoji now stands below the circle, because it is wider than it.
+
+Not fixed: a name of many W or M may be cut a little in pictures; AC20 is not measured on GitHub.

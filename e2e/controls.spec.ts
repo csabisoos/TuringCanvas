@@ -11,6 +11,9 @@ const WITH_HEADER = ['start with a file', 'state selected', 'run rejected', 'hel
 const PLAIN = [
   'examples',
   'file menu',
+  'convert menu',
+  'check menu',
+  'help menu',
   'label popover',
   'presentation',
   'test many',
@@ -53,8 +56,8 @@ async function controls(page: Page, withHeader: boolean): Promise<Locator> {
   return area.locator(ROLES).filter({ visible: true });
 }
 
-/** On, or asked again with the same answer. */
-const SAME = ['Check'];
+/** On, or asked again with the same answer. The zoom is 100 % already. */
+const SAME = ['Check', 'Run all', '100%'];
 
 /** Everything a click can change that the user can see. */
 const look = (page: Page): Promise<string> =>
@@ -71,6 +74,7 @@ const look = (page: Page): Promise<string> =>
 /** The screen once nothing on it changes by itself any more. */
 async function settled(page: Page): Promise<string> {
   await expect(page.getByText('Loading…')).toHaveCount(0);
+  await expect(page.getByText('Saving…')).toHaveCount(0);
   let before = '';
   await expect
     .poll(
@@ -117,10 +121,14 @@ for (const name of [...WITH_HEADER, ...PLAIN]) {
       }
       const isOn = await control.evaluate((el) =>
         ['aria-pressed', 'aria-selected', 'aria-current'].some((a) =>
-          /true|step|page/.test(el.getAttribute(a) ?? ''),
+          /true|step|page/.test(el.closest(`[${a}]`)?.getAttribute(a) ?? ''),
         ),
       );
+      // That the menu closes does not count, so compare with the closed menu.
+      const isInMenu = (await control.getAttribute('role')) === 'menuitem';
+      if (isInMenu) await page.keyboard.press('Escape');
       const before = await settled(page);
+      if (isInMenu) await page.keyboard.press('Enter');
       let hasEvent = false;
       const note = (): void => {
         hasEvent = true;
