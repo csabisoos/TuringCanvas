@@ -1,6 +1,14 @@
 import type { PdaDocument } from '../../types/document';
 import type { Family, Node } from './engine';
-import { initialStateId, interner, moves, startsAt, stateNames, type Cell } from './shared';
+import {
+  initialStateId,
+  interner,
+  moves,
+  startsAt,
+  stateNames,
+  symbolsOf,
+  type Cell,
+} from './shared';
 
 interface PushdownNode extends Node {
   /** The top; null is the empty stack. */
@@ -17,12 +25,6 @@ function popped(stack: Cell | null, symbols: string[]): Cell | null | undefined 
     rest = rest.rest;
   }
   return rest;
-}
-
-function symbolsOf(stack: Cell | null): string[] {
-  const symbols: string[] = [];
-  for (let cell = stack; cell; cell = cell.rest) symbols.push(cell.symbol);
-  return symbols;
 }
 
 export function pushdownFamily(doc: PdaDocument, input: string[]): Family<PushdownNode> {

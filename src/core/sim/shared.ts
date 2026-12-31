@@ -52,3 +52,9 @@ export function interner(): (symbol: string, rest: Cell | null) => Cell {
     return cell;
   };
 }
+
+export function symbolsOf(list: Cell | null): string[] {
+  const symbols: string[] = [];
+  for (let cell = list; cell; cell = cell.rest) symbols.push(cell.symbol);
+  return symbols;
+}

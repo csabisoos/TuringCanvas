@@ -5,6 +5,8 @@
 import type { GraphDocument } from '../../types/document';
 import { finiteFamily } from './finite';
 import { pushdownFamily } from './pushdown';
+import { transducerFamily } from './transducer';
+import { turingFamily } from './turing';
 import type { Configuration, Outcome, RunResult, Simulation, SimStep } from './types';
 
 export interface Node {
@@ -43,19 +45,22 @@ export function createSimulation(
   options: Options = {},
 ): Simulation {
   const letters = Array.from(input);
+  // These always end by themselves within this many steps; the others may run for ever.
+  const everyConfiguration = {
+    maxSteps: (letters.length + 1) * (doc.states.length + 1),
+    ...options,
+  };
+  const endless = { maxSteps: 1000 + 10 * letters.length, ...options };
   switch (doc.kind) {
     case 'fa':
-      return simulate(finiteFamily(doc, letters), input, {
-        maxSteps: (letters.length + 1) * (doc.states.length + 1),
-        ...options,
-      });
+      return simulate(finiteFamily(doc, letters), input, everyConfiguration);
+    case 'mealy':
+    case 'moore':
+      return simulate(transducerFamily(doc, letters), input, everyConfiguration);
     case 'pda':
-      return simulate(pushdownFamily(doc, letters), input, {
-        maxSteps: 1000 + 10 * letters.length,
-        ...options,
-      });
-    default:
-      throw new Error(`Machines of the kind ${doc.kind} cannot run yet.`);
+      return simulate(pushdownFamily(doc, letters), input, endless);
+    case 'tm':
+      return simulate(turingFamily(doc, letters), input, endless);
   }
 }
 

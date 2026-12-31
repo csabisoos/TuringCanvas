@@ -207,3 +207,13 @@ Screenshots at 1440 and 820 px were looked at for the grammar, LL(1) and pumping
 - Corrected expectation: the plan says `WwrPDA.jff` accepts `abba`. The machine in that file has no loop on q2, so it accepts only `aa` and `bb`. The engine follows the file.
 - The comparison with random grammars uses 80 seeds instead of 60: about a third of these grammars recurse without end and can never be decided, so 60 seeds gave only 38 of the 40 required.
 - `toPda` turns "empty stack" into "empty stack and accepting state" when it splits a longer pop. The stack can be empty for a moment inside such a chain, and that must not accept.
+
+### Task 3: Turing machines with one to five tapes: done
+
+- Evidence: 12 tests failed first. A machine that writes for ever stops after 1,000 steps without a verdict and goes on for 10,000 more when asked.
+- Corrected expectation: the plan says `TManbncn.jff` accepts `abc`. That file writes blanks as the letter `#`, also in front of the input, so no input is accepted. The test pins this, and also that the machine is right once `#` is a real blank.
+- Decision: a tape moves with the head, so "repeats itself" also covers a machine that runs along an empty tape. The part shown is the written area with 3 blanks on both sides, stretched to the head if that is further out.
+
+### Task 4: Mealy and Moore machines: done
+
+- Evidence: 6 tests failed first, among them 100 random Mealy machines converted to Moore and back with equal outputs.
