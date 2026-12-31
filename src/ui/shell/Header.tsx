@@ -218,10 +218,7 @@ function FileName({
 }
 
 function SaveState(): ReactElement {
-  const state = useDocumentStore((s) =>
-    // A blank new file is not stored.
-    s.saveState === 'saved' && s.loadedAt === null ? 'new' : s.saveState,
-  );
+  const state = useDocumentStore((s) => s.saveState);
   if (state === 'failed') {
     return (
       <span
@@ -235,7 +232,7 @@ function SaveState(): ReactElement {
   }
   return (
     <span role="status" className="text-sm whitespace-nowrap text-soft max-[1099px]:sr-only">
-      {state === 'new' ? '' : state === 'saving' ? 'Saving…' : 'Saved in this browser'}
+      {state === 'saving' ? 'Saving…' : 'Saved in this browser'}
     </span>
   );
 }

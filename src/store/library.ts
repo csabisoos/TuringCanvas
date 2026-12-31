@@ -1,7 +1,7 @@
 /** The files in the browser's storage: one key for each file, and an index of all of them. */
 import { openText } from '../core/io/jff';
 import { readJson, serializeDocument } from '../core/io/json';
-import { newDocumentId } from '../core/model/edit';
+import { createDocument, newDocumentId } from '../core/model/edit';
 import type { DocumentKind, TcDocument } from '../types/document';
 
 export interface FileEntry {
@@ -9,6 +9,8 @@ export interface FileEntry {
   name: string;
   kind: DocumentKind;
   updatedAt: number;
+  /** Nothing is in it and it has no name yet. */
+  isBlank?: boolean;
 }
 
 const INDEX = 'turingcanvas-files';
@@ -24,9 +26,9 @@ function read(key: string): string | null {
   }
 }
 
-function readArray(key: string): unknown[] {
+function parseArray(text: string | null): unknown[] {
   try {
-    const value: unknown = JSON.parse(read(key) ?? '[]');
+    const value: unknown = JSON.parse(text ?? '[]');
     return Array.isArray(value) ? value : [];
   } catch {
     return [];
@@ -55,9 +57,28 @@ export function canStore(): boolean {
   }
 }
 
+/** The stored index as text, which changes whenever a file is stored or deleted. */
+export const filesIndex = (): string | null => read(INDEX);
+
+const listeners = new Set<() => void>();
+/** Also hears of changes in other tabs. */
+export function subscribeToFiles(onChange: () => void): () => void {
+  listeners.add(onChange);
+  window.addEventListener('storage', onChange);
+  return () => {
+    listeners.delete(onChange);
+    window.removeEventListener('storage', onChange);
+  };
+}
+
+function writeIndex(files: FileEntry[]): void {
+  localStorage.setItem(INDEX, JSON.stringify(files));
+  for (const onChange of listeners) onChange();
+}
+
 /** Newest first. */
-export function listFiles(): FileEntry[] {
-  return readArray(INDEX)
+export function listFiles(index = filesIndex()): FileEntry[] {
+  return parseArray(index)
     .filter(isEntry)
     .sort((a, b) => b.updatedAt - a.updatedAt);
 }
@@ -70,14 +91,28 @@ export function loadFile(id: string): { doc: TcDocument; updatedAt: number } | n
   return result.status === 'ok' ? { doc: result.doc, updatedAt: entry.updatedAt } : null;
 }
 
+export const isBlank = (doc: TcDocument): boolean =>
+  doc.name === createDocument(doc.kind).name &&
+  (doc.kind === 'grammar'
+    ? doc.rules.length === 0
+    : doc.kind === 'regex'
+      ? doc.expression === '' && doc.tests.length === 0
+      : doc.states.length === 0 && doc.notes.length === 0 && doc.tests.length === 0);
+
 function store(doc: TcDocument, updatedAt: number): boolean {
   const key = fileKey(doc.id);
   const before = read(key);
   try {
     localStorage.setItem(key, serializeDocument(doc));
-    const entry: FileEntry = { id: doc.id, name: doc.name, kind: doc.kind, updatedAt };
+    const entry: FileEntry = {
+      id: doc.id,
+      name: doc.name,
+      kind: doc.kind,
+      updatedAt,
+    };
+    if (isBlank(doc)) entry.isBlank = true;
     const others = listFiles().filter((file) => file.id !== doc.id);
-    localStorage.setItem(INDEX, JSON.stringify([entry, ...others]));
+    writeIndex([entry, ...others]);
     return true;
   } catch {
     // A file without an entry in the index would take up space nobody can free.
@@ -113,16 +148,24 @@ export function saveFile(
 export function deleteFile(id: string): void {
   try {
     const others = listFiles().filter((file) => file.id !== id);
-    localStorage.setItem(INDEX, JSON.stringify(others));
+    writeIndex(others);
   } catch {
     return;
   }
   remove(fileKey(id));
 }
 
+/** A blank file is kept only for a reload and the browser's Back. */
+export function dropOldBlankFiles(): void {
+  const yesterday = Date.now() - 24 * 60 * 60 * 1000;
+  for (const { id, isBlank, updatedAt } of listFiles()) {
+    if (isBlank && updatedAt < yesterday) deleteFile(id);
+  }
+}
+
 /** Moves the old list into the library. What cannot be read stays where it is. */
 export function importOldRecentFiles(): void {
-  const old = readArray(OLD_RECENT_FILES);
+  const old = parseArray(read(OLD_RECENT_FILES));
   if (old.length === 0) return;
   const left = old.filter((entry) => !importOldFile(entry));
   if (left.length === 0) {

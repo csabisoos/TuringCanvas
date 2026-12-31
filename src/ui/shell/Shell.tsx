@@ -10,7 +10,9 @@ export function Shell({
   return (
     <div className="flex h-dvh flex-col bg-paper font-ui text-ink">
       {header}
-      <main className="flex min-h-0 flex-1 flex-col overflow-auto">{children}</main>
+      <main tabIndex={-1} className="outline-none flex min-h-0 flex-1 flex-col overflow-auto">
+        {children}
+      </main>
     </div>
   );
 }

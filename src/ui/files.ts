@@ -12,7 +12,7 @@ import {
   saveNow,
   useDocumentStore,
 } from '../store/documentStore';
-import { deleteFile, listFiles, loadFile } from '../store/library';
+import { deleteFile, isBlank, listFiles, loadFile } from '../store/library';
 import type { DocumentKind, GraphKind, TcDocument } from '../types/document';
 import type { AutomataEdge, AutomataNode } from '../types/ui';
 import { clearNotices, notify } from './components/notices';
@@ -39,14 +39,25 @@ export const useQuestion = create<{ question: Question | null; fileName: string 
 /** False if the open drawing could not be saved and the user wants to keep it. */
 export function mayLeaveDrawing(): boolean {
   saveNow();
-  if (useDocumentStore.getState().saveState !== 'failed') return true;
-  if (!window.confirm('Your drawing is not saved. Open another file and lose it?')) return false;
+  const { doc, saveState } = useDocumentStore.getState();
+  if (saveState !== 'failed') return true;
+  if (
+    doc &&
+    !isBlank(doc) &&
+    !window.confirm('Your drawing is not saved. Open another file and lose it?')
+  )
+    return false;
   discardEdits();
   return true;
 }
 
 function show(doc: TcDocument, loadedAt: number | null): boolean {
-  if (!mayLeaveDrawing() || !openDocument(doc, loadedAt)) return false;
+  if (!mayLeaveDrawing() || !openDocument(doc, loadedAt)) {
+    const kept = useDocumentStore.getState().doc;
+    const replace = parseRoute(location.hash)?.view === 'file';
+    if (kept) navigate({ view: 'file', id: kept.id }, { replace });
+    return false;
+  }
   clearNotices();
   // Another tab may have changed the file; then this one is a copy with its own id.
   const id = useDocumentStore.getState().doc?.id ?? doc.id;
@@ -132,31 +143,44 @@ export async function openDropped(file: File): Promise<void> {
 
 /** Shows the file of the address, or goes to the start screen and says why. */
 export function openFromLibrary(id: string): void {
-  if (useDocumentStore.getState().doc?.id === id) {
-    navigate({ view: 'file', id });
-    return;
+  const { doc, saveState, loadedAt } = useDocumentStore.getState();
+  if (doc?.id === id) {
+    const stored = listFiles().find((entry) => entry.id === id);
+    // Another tab may have saved a newer version. It must not replace edits made here.
+    if (saveState !== 'saved' || !stored || stored.updatedAt <= (loadedAt ?? 0)) return;
   }
   const file = loadFile(id);
   if (file) {
-    if (show(file.doc, file.updatedAt)) return;
-    const kept = useDocumentStore.getState().doc;
-    if (kept) navigate({ view: 'file', id: kept.id }, { replace: true });
+    show(file.doc, file.updatedAt);
     return;
   }
-  const isDamaged = listFiles().some((entry) => entry.id === id);
-  notify({
-    kind: 'error',
-    title: isDamaged ? 'This file is damaged' : 'This file is not in this browser',
-    text: isDamaged
-      ? 'It cannot be opened.'
-      : 'It was deleted, or it was made in another browser. Files stay where they were made.',
-  });
+  notify(
+    listFiles().some((entry) => entry.id === id)
+      ? {
+          kind: 'error',
+          title: 'This file is damaged',
+          text: 'It cannot be opened.',
+          action: {
+            label: 'Remove it from the list',
+            onSelect: () => {
+              deleteFile(id);
+              clearNotices();
+            },
+          },
+        }
+      : {
+          kind: 'error',
+          title: 'This file is not in this browser',
+          text: 'It was deleted, or it was made in another browser. Files stay where they were made.',
+        },
+  );
   navigate({ view: 'start' }, { replace: true });
 }
 
 /** Follows the address after a reload, Back, Forward or a typed address. */
 export function followAddress(): void {
   const route = parseRoute(location.hash);
+  answerQuestion(null);
   if (!route) {
     notify({ kind: 'error', title: 'This address leads nowhere' });
     navigate({ view: 'start' }, { replace: true });
@@ -164,7 +188,7 @@ export function followAddress(): void {
     saveNow();
     // What went wrong with a file says nothing about these screens.
     if (route.view !== 'start') clearNotices();
-  } else if (route.id !== useDocumentStore.getState().doc?.id) {
+  } else {
     openFromLibrary(route.id);
   }
 }

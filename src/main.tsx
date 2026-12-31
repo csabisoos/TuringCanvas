@@ -2,7 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import './index.css';
 import App from './App';
-import { importOldRecentFiles } from './store/library';
+import { dropOldBlankFiles, importOldRecentFiles } from './store/library';
 import { applyTheme, useSettings } from './store/settingsStore';
 
 const rootElement = document.getElementById('root');
@@ -12,6 +12,7 @@ if (!rootElement) {
 
 applyTheme(useSettings.getState().theme);
 importOldRecentFiles();
+dropOldBlankFiles();
 
 createRoot(rootElement).render(
   <StrictMode>

@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import type { GraphDocument, TcDocument } from '../types/document';
-import { saveFile } from './library';
+import { isBlank, saveFile } from './library';
 
 /** The open file. Every change goes through `edit`, so all of them can be undone and are saved. */
 export interface DocumentState {
@@ -35,23 +35,16 @@ const { getState, setState } = useDocumentStore;
 let timer: ReturnType<typeof setTimeout> | undefined;
 let lastMerge: string | undefined;
 
-const isBlank = (doc: TcDocument): boolean =>
-  doc.kind === 'grammar'
-    ? doc.rules.length === 0
-    : doc.kind === 'regex'
-      ? doc.expression === ''
-      : doc.states.length === 0 && doc.notes.length === 0;
-
 /**
  * Clears the history. Edits of the file before are saved first. A document that is not in the
- * library yet is stored at once unless it is blank. Returns false and keeps the file open if its
+ * library yet is stored at once, so that its address works. Returns false and keeps the file open if its
  * last edits cannot be saved.
  */
 export function openDocument(doc: TcDocument, loadedAt: number | null): boolean {
   saveNow();
   if (getState().saveState === 'failed') return false;
   lastMerge = undefined;
-  const isNew = loadedAt === null && !isBlank(doc);
+  const isNew = loadedAt === null;
   const openCount = getState().openCount + 1;
   setState({ ...CLOSED, doc, loadedAt, openCount, saveState: isNew ? 'saving' : 'saved' });
   saveNow();
@@ -152,8 +145,11 @@ export function dismissCopyNotice(): void {
 }
 
 window.addEventListener('pagehide', saveNow);
+// Before any screen reacts to the new address, because the start screen lists the stored files.
+window.addEventListener('hashchange', saveNow);
 window.addEventListener('beforeunload', (event) => {
   saveNow();
   // The browser asks before it throws the drawing away.
-  if (getState().saveState === 'failed') event.preventDefault();
+  const { doc, saveState } = getState();
+  if (saveState === 'failed' && doc && !isBlank(doc)) event.preventDefault();
 });

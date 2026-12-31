@@ -31,7 +31,8 @@ function stored(): Settings {
 export const useSettings = create<Settings>()(stored);
 
 export function updateSettings(patch: Partial<Settings>): void {
-  useSettings.setState(patch);
+  // Another tab may have changed the others.
+  useSettings.setState({ ...stored(), ...patch });
   const settings = useSettings.getState();
   applyTheme(settings.theme);
   try {
@@ -49,4 +50,8 @@ systemIsDark.addEventListener('change', () => {
 export function applyTheme(theme: Settings['theme']): void {
   const dark = theme === 'dark' || (theme === 'system' && systemIsDark.matches);
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  // The title bar of the installed app.
+  document
+    .querySelector('meta[name=theme-color]')
+    ?.setAttribute('content', dark ? '#131b21' : '#ffffff');
 }

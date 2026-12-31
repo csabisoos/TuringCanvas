@@ -1,13 +1,21 @@
-import { useEffect, useState, type ReactElement, type ReactNode } from 'react';
-import { canStore, listFiles, loadFile, type FileEntry } from '../../store/library';
+import { useRef, useState, useSyncExternalStore, type ReactElement, type ReactNode } from 'react';
+import { flushSync } from 'react-dom';
+import {
+  canStore,
+  filesIndex,
+  listFiles,
+  subscribeToFiles,
+  loadFile,
+  type FileEntry,
+} from '../../store/library';
+import { useDocumentStore } from '../../store/documentStore';
 import type { TcDocument } from '../../types/document';
-import { KIND_NAMES, newFile, openDropped } from '../files';
+import { KIND_NAMES, newFile } from '../files';
 import { formatRoute } from '../shell/route';
 import { ageOf } from './age';
 
 /** The recent files, and every kind of file in the class of languages it can describe. */
 export function StartScreen(): ReactElement {
-  const isDropping = useFileDrop();
   return (
     <div className="relative grid min-h-full flex-none grid-cols-[376px_1fr] max-[1279px]:grid-cols-[300px_1fr] max-[1099px]:grid-cols-1 max-[1099px]:content-start">
       <RecentFiles />
@@ -26,11 +34,6 @@ export function StartScreen(): ReactElement {
         </p>
         <Languages />
       </section>
-      {isDropping && (
-        <p className="pointer-events-none fixed inset-x-4 top-[72px] bottom-4 z-10 flex items-center justify-center rounded-lg border-2 border-dashed border-spot bg-wash font-math text-2xl font-semibold">
-          Drop the file to open it
-        </p>
-      )}
     </div>
   );
 }
@@ -41,10 +44,15 @@ const SHOWN = 8;
 const SHOWN_NARROW = 3;
 
 function RecentFiles(): ReactElement {
-  const [files] = useState(listFiles);
+  // A new file is listed once it holds something or has a name.
+  const files = listFiles(useSyncExternalStore(subscribeToFiles, filesIndex)).filter(
+    (file) => !file.isBlank,
+  );
+  const unsaved = useDocumentStore((s) => (s.saveState === 'failed' ? s.doc : null));
   const [isStoring] = useState(canStore);
   const [now] = useState(Date.now);
   const [showAll, setShowAll] = useState(false);
+  const list = useRef<HTMLUListElement>(null);
   const shown = showAll ? files : files.slice(0, SHOWN);
 
   return (
@@ -55,10 +63,18 @@ function RecentFiles(): ReactElement {
       <h2 id="recent-title" className="font-math text-2xl font-semibold">
         Recent
       </h2>
-      {files.length === 0 ? (
+      {unsaved && (
+        <p className="mt-3 border-t border-line py-2.5">
+          <a href={formatRoute({ view: 'file', id: unsaved.id })} className="group block rounded">
+            <b className="block truncate group-hover:underline">{unsaved.name}</b>
+            <small className="block text-sm font-bold text-no">Not saved</small>
+          </a>
+        </p>
+      )}
+      {files.length === 0 && !unsaved ? (
         <p className="mt-2 text-soft">Your files will appear here.</p>
       ) : (
-        <ul className="mt-3">
+        <ul ref={list} className="mt-3">
           {shown.map((file, i) => (
             <li
               key={file.id}
@@ -81,7 +97,14 @@ function RecentFiles(): ReactElement {
         <button
           type="button"
           onClick={() => {
-            setShowAll(true);
+            const visible = [...(list.current?.querySelectorAll('a') ?? [])].filter(
+              (link) => link.offsetParent !== null,
+            ).length;
+            flushSync(() => {
+              setShowAll(true);
+            });
+            // The button is gone, so the focus goes on at the first new file.
+            list.current?.querySelectorAll('a')[visible]?.focus();
           }}
           className={`h-10 cursor-pointer self-start rounded font-bold text-spot underline underline-offset-4 pointer-coarse:h-11 ${files.length <= SHOWN ? 'min-[1100px]:hidden' : ''}`}
         >
@@ -247,38 +270,4 @@ function Pumping({ family }: { family: 'regular' | 'context-free' }): ReactEleme
       Pumping lemma<span className="sr-only">&nbsp;for {family} languages</span>
     </a>
   );
-}
-
-// ── Dropping a file ──────────────────────────────────────────────────────────
-
-/** Whether a file is held over the page. */
-function useFileDrop(): boolean {
-  const [isOver, setIsOver] = useState(false);
-  useEffect(() => {
-    const onDragOver = (event: DragEvent): void => {
-      if (!event.dataTransfer?.types.includes('Files')) return;
-      // Without this the browser would leave the page and show the file.
-      event.preventDefault();
-      setIsOver(true);
-    };
-    const onDragLeave = (event: DragEvent): void => {
-      if (event.relatedTarget === null) setIsOver(false);
-    };
-    const onDrop = (event: DragEvent): void => {
-      const file = event.dataTransfer?.files[0];
-      if (!file) return;
-      event.preventDefault();
-      setIsOver(false);
-      void openDropped(file);
-    };
-    window.addEventListener('dragover', onDragOver);
-    window.addEventListener('dragleave', onDragLeave);
-    window.addEventListener('drop', onDrop);
-    return () => {
-      window.removeEventListener('dragover', onDragOver);
-      window.removeEventListener('dragleave', onDragLeave);
-      window.removeEventListener('drop', onDrop);
-    };
-  }, []);
-  return isOver;
 }

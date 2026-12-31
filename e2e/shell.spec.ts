@@ -1,4 +1,4 @@
-import { App, box, type FileKind } from './app';
+import { App, box, centre, type FileKind } from './app';
 import { expect, test } from './fixtures';
 
 const KINDS: FileKind[] = [
@@ -222,10 +222,17 @@ test('grammars and expressions are files too', async ({ page }) => {
   await expect(app.saveState()).toHaveText('Saved in this browser');
   await page.reload();
   await expect(rules).toHaveValue('S -> aSb | ab\nA -> b');
+  // What was typed just before a preset or the wizard comes back too.
+  await rules.fill('S -> aSb | ab\nA -> bb');
   await page.getByRole('button', { name: 'Balanced Parentheses' }).click();
   await expect(rules).toHaveValue(/S S/);
   await page.getByRole('button', { name: 'Undo' }).click();
-  await expect(rules).toHaveValue('S -> aSb | ab\nA -> b');
+  await expect(rules).toHaveValue('S -> aSb | ab\nA -> bb');
+  await page.getByRole('button', { name: 'Simplify & CNF Wizard' }).click();
+  await page.getByRole('button', { name: /^Apply Full/ }).click();
+  await expect(rules).not.toHaveValue('S -> aSb | ab\nA -> bb');
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(rules).toHaveValue('S -> aSb | ab\nA -> bb');
 
   await page.getByRole('link', { name: 'TuringCanvas' }).click();
   await app.newFile('Regular expression');
@@ -233,6 +240,11 @@ test('grammars and expressions are files too', async ({ page }) => {
   await expect(app.saveState()).toHaveText('Saved in this browser');
   await page.reload();
   await expect(page.getByRole('textbox')).toHaveValue('(a|b)*abb');
+  await page.getByRole('textbox').fill('(a|b)*mine');
+  await page.getByText('Contains abb').click();
+  await expect(page.getByRole('textbox')).toHaveValue('(a+b)*abb');
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(page.getByRole('textbox')).toHaveValue('(a|b)*mine');
 });
 
 for (const width of [1440, 1024, 768, 390]) {
@@ -251,6 +263,24 @@ for (const width of [1440, 1024, 768, 390]) {
     await expectHeaderToFit(page, width);
     await app.fileMenu('Delete file');
     await expect(page.getByRole('dialog')).toBeInViewport({ ratio: 1 });
+    await page.getByRole('button', { name: 'Keep file' }).click();
+    // A name without spaces has no place where it breaks by itself.
+    await app.fileMenu('Rename');
+    await page
+      .getByRole('textbox', { name: 'File name' })
+      .fill('homework_4_binary_multiples_of_3_group_B_final');
+    await page.keyboard.press('Enter');
+    await app.fileMenu('Delete file');
+    for (const name of ['Close', 'Delete file', 'Keep file']) {
+      const button = page.getByRole('dialog').getByRole('button', { name });
+      await expect(button).toBeInViewport({ ratio: 1 });
+      const { x, y } = await centre(button);
+      const isOnTop = await button.evaluate(
+        (el, at) => el.contains(document.elementFromPoint(at.x, at.y)),
+        { x, y },
+      );
+      expect(isOnTop, `${name} is not covered or clipped`).toBe(true);
+    }
   });
 }
 
@@ -274,4 +304,39 @@ test('an error does not follow the user to another screen', async ({ page }) => 
   await page.getByRole('link', { name: 'Settings' }).click();
   await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible();
   await expect(page.getByRole('alert')).toHaveCount(0);
+});
+
+test('a line without an arrow is still reported after a reload', async ({ page }) => {
+  const app = new App(page);
+  await app.open();
+  await app.newFile('Context-free grammar');
+  await page.getByRole('textbox').fill('S -> aSb | ε\nB ->\nA');
+  await expect(page.getByText(/Line 3 .*arrow/)).toBeVisible();
+  await expect(app.saveState()).toHaveText('Saved in this browser');
+  await page.reload();
+  await expect(page.getByRole('textbox')).toHaveValue('S -> aSb | ε\nB -> ε\nA');
+  await expect(page.getByText(/Line 3 .*arrow/)).toBeVisible();
+});
+
+test('a change of the screen is announced', async ({ page }) => {
+  const app = new App(page);
+  await app.open();
+  await expect(page).toHaveTitle('TuringCanvas');
+  await page.getByRole('button', { name: 'Finite automaton' }).press('Enter');
+  await expect(page).toHaveTitle('Untitled, TuringCanvas');
+  await expect(page.getByRole('main')).toBeFocused();
+  await page.getByRole('link', { name: 'TuringCanvas' }).click();
+  await page.getByRole('link', { name: 'Settings' }).click();
+  await expect(page).toHaveTitle('Settings, TuringCanvas');
+});
+
+test('a question about a file closes with its screen', async ({ page }) => {
+  const app = new App(page);
+  await app.open();
+  await app.newFile('Finite automaton');
+  await app.openFile('tests/fixtures/json/old-ambiguous.json');
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole('region', { name: 'Recent' })).toBeVisible();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
 });

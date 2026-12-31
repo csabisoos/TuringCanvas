@@ -26,3 +26,14 @@ test('the system theme follows the operating system while the app is open', asyn
   await page.emulateMedia({ colorScheme: 'light' });
   await expect(root).toHaveAttribute('data-theme', 'light');
 });
+
+test('two tabs do not undo each other’s settings', async ({ page, context }) => {
+  await page.goto('./#/settings');
+  const other = await context.newPage();
+  await other.goto('./#/settings');
+  await page.getByLabel('Theme').selectOption('Dark');
+  await other.getByLabel(/grid/i).check();
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expect(page.locator('meta[name=theme-color]')).toHaveAttribute('content', '#131b21');
+});

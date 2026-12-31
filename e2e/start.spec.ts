@@ -167,3 +167,110 @@ for (const [width, height] of [
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
   });
 }
+
+test('the list is up to date right after an edit', async ({ page }) => {
+  const app = new App(page);
+  await app.open();
+  await app.newFile('Finite automaton');
+  await app.addState(200, 300);
+  await page.goBack();
+  const recent = page.getByRole('region', { name: 'Recent' });
+  await expect(recent.getByRole('link')).toContainText('1 state');
+  await app.openRecent('Untitled');
+  await app.fileMenu('Rename');
+  await page.getByRole('textbox', { name: 'File name' }).fill('Homework');
+  await page.getByRole('link', { name: 'TuringCanvas' }).click();
+  await expect(recent.getByRole('link')).toContainText('Homework');
+});
+
+test('an empty file can be reloaded and reached with Back, but is not listed', async ({ page }) => {
+  const app = new App(page);
+  await app.open();
+  await app.newFile('Finite automaton');
+  await expect(app.canvas()).toBeVisible();
+  await page.reload();
+  await expect(app.canvas()).toBeVisible();
+  const first = page.url();
+  await page.getByRole('link', { name: 'TuringCanvas' }).click();
+  await expect(page.getByText('Your files will appear here.')).toBeVisible();
+  await app.newFile('Moore machine');
+  await expect(app.canvas()).toBeVisible();
+  await page.goBack();
+  await page.goBack();
+  await expect(page).toHaveURL(first);
+  await expect(app.canvas()).toBeVisible();
+  await expect(page.getByRole('alert')).toHaveCount(0);
+});
+
+test('a drawing that cannot be saved can be reached from the start screen', async ({ page }) => {
+  const app = new App(page);
+  await app.open();
+  await page.evaluate(() => {
+    Storage.prototype.setItem = (): void => {
+      throw new DOMException('full', 'QuotaExceededError');
+    };
+  });
+  // An empty file is nothing to lose, so nobody is asked.
+  await app.newFile('Mealy machine');
+  await expect(app.canvas()).toBeVisible();
+  await page.goBack();
+  await app.newFile('Finite automaton');
+  await app.addState(200, 300);
+  await page.getByRole('link', { name: 'TuringCanvas' }).click();
+  const unsaved = page
+    .getByRole('region', { name: 'Recent' })
+    .getByRole('link', { name: 'Untitled' });
+  await expect(unsaved).toContainText('Not saved');
+  page.once('dialog', (dialog) => void dialog.dismiss());
+  await app.newFile('Moore machine');
+  await expect(app.state('q0')).toBeVisible();
+});
+
+test('a file changed in another tab opens in its new version', async ({ page, context }) => {
+  const app = new App(page);
+  await app.open();
+  await app.newFile('Finite automaton');
+  await app.addState(200, 300);
+  const url = page.url();
+  await page.getByRole('link', { name: 'TuringCanvas' }).click();
+  const other = new App(await context.newPage());
+  await other.page.goto(url);
+  await other.addState(400, 300);
+  await expect(other.saveState()).toHaveText('Saved in this browser');
+  await app.openRecent('Untitled');
+  await expect(app.state('q1')).toBeVisible();
+});
+
+test('a damaged file can be removed from the list', async ({ page }) => {
+  await page.addInitScript(() => {
+    const file = { id: 'x', name: 'Broken', kind: 'fa', updatedAt: 1 };
+    if (sessionStorage.getItem('done')) return;
+    sessionStorage.setItem('done', '1');
+    localStorage.setItem('turingcanvas-files', JSON.stringify([file]));
+    localStorage.setItem('turingcanvas-file:x', '{');
+  });
+  const app = new App(page);
+  await app.open();
+  await app.openRecent('Broken');
+  await page.getByRole('button', { name: 'Remove it from the list' }).click();
+  await expect(page.getByText('Your files will appear here.')).toBeVisible();
+  await page.reload();
+  await expect(page.getByText('Your files will appear here.')).toBeVisible();
+});
+
+test('a file dropped on the editor opens too', async ({ page }) => {
+  const app = new App(page);
+  await app.open();
+  await app.newFile('Finite automaton');
+  await expect(app.canvas()).toBeVisible();
+  const data = await page.evaluateHandle(
+    (content) => {
+      const transfer = new DataTransfer();
+      transfer.items.add(new File([content], 'WwrPDA.jff'));
+      return transfer;
+    },
+    await readFile('tests/fixtures/jflap/opendsa/WwrPDA.jff', 'utf8'),
+  );
+  await page.dispatchEvent('main', 'drop', { dataTransfer: data });
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('WwrPDA');
+});

@@ -31,8 +31,9 @@ const PRESETS: { label: string; regex: string; desc: string }[] = [
 
 export const RegexEditorView: React.FC = (): React.ReactElement => {
   const regexInput = useDocumentStore((s) => (s.doc?.kind === 'regex' ? s.doc.expression : ''));
-  const setRegexInput = (expression: string): void => {
-    edit((doc) => (doc.kind === 'regex' ? { ...doc, expression } : doc), { merge: 'text' });
+  /** Typing is one step for undo, a preset is a step of its own. */
+  const setRegexInput = (expression: string, merge?: 'text'): void => {
+    edit((doc) => (doc.kind === 'regex' ? { ...doc, expression } : doc), { merge });
   };
 
   // Real-time AST parsing & validation
@@ -94,7 +95,7 @@ export const RegexEditorView: React.FC = (): React.ReactElement => {
               type="text"
               value={regexInput}
               onChange={(e): void => {
-                setRegexInput(e.target.value);
+                setRegexInput(e.target.value, 'text');
               }}
               placeholder="(a+b)*abb"
               className="w-full bg-gray-950 border border-gray-700 rounded-xl px-4 py-3 font-mono text-lg text-emerald-400 placeholder-gray-600 focus:outline-none focus:border-purple-500 focus:ring-1 focus:ring-purple-500"

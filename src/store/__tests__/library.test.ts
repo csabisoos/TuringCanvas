@@ -1,7 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { addState, createDocument } from '../../core/model/edit';
 import type { GraphDocument } from '../../types/document';
-import { deleteFile, importOldRecentFiles, listFiles, loadFile, saveFile } from '../library';
+import {
+  deleteFile,
+  dropOldBlankFiles,
+  importOldRecentFiles,
+  listFiles,
+  loadFile,
+  saveFile,
+} from '../library';
 
 const OLD_KEY = 'turingcanvas_recent_files';
 
@@ -45,6 +52,16 @@ describe('library', () => {
     ]);
     expect(loadFile(a.id)).toEqual({ doc: { ...a, name: 'a2' }, updatedAt: 1020 });
     expect(loadFile('nothing')).toBeNull();
+  });
+
+  it('drops blank files after a day', () => {
+    saveFile(createDocument('fa'), null);
+    save(automaton('a'), null);
+    dropOldBlankFiles();
+    expect(listFiles()).toHaveLength(2);
+    vi.advanceTimersByTime(25 * 60 * 60 * 1000);
+    dropOldBlankFiles();
+    expect(listFiles().map((f) => f.name)).toEqual(['a']);
   });
 
   it('deletes a file', () => {

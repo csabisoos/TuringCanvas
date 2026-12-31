@@ -71,7 +71,7 @@ export function fileMenus(
       : doc.kind === 'grammar'
         ? [
             {
-              label: 'To or from a pushdown automaton',
+              label: 'To a pushdown automaton',
               disabled: doc.rules.length === 0 ? 'Write a rule first' : undefined,
               onSelect: () => {
                 old.setCfgPdaModalOpen(true);

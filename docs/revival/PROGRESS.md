@@ -303,3 +303,17 @@ The five tasks are done and `f6036bd` is deployed. The live start screen and edi
 - `drawingBounds` was added to `notation.ts`, because the dialogs now and the export in Milestone 10 need the same rectangle. `edgeGeometry` also returns the place of the arrowhead.
 
 - The test "agree with grammars turned into automata" ran out of its 5 s twice more, also without the browser tests beside it. Profiling showed pure computation (80 grammars with 31 words each in one case), 1.3 s alone and about 3 s in the full suite while other programs kept the computer busy. It is now four cases of 20 grammars with the same seeds and checks; each block must decide at least 10, which is stricter than 40 in all. The time limit is unchanged. The local check runs the unit tests before the browser tests.
+
+### Review of Milestone 5: handled
+
+A fresh reviewer read `bf54759..a873336` and tried it in a browser: 1 critical, 6 important, 9 minor findings. Every fix below has a browser or unit test that failed first (15 browser tests failed before the fixes).
+
+- **C1, lost text (was live):** a preset or "Apply" in the grammar wizard was merged with the typing before it, so Undo did not bring the user's text back. Presets and transformations are now steps of their own. The old test had hidden this with a reload.
+- **I1:** a long file name without spaces pushed the buttons out of the delete dialog. Dialog titles now break anywhere.
+- **I2, M4 in part:** the list of recent files follows the storage, and the open file is saved before the start screen shows.
+- **I3:** a line without an arrow came back from a reload as a rule for ε. It now stays a line without an arrow and is reported again; an empty right side is stored as ε. The unit test "writes an empty right side as ε" was changed for that. Comments are still not kept, and the view says so. Milestone 8 replaces the text field by rows.
+- **I4:** a new empty file is stored at once, so a reload and Back work. It is not listed until it holds something or has a name, and it is dropped after a day. The unit tests that expected empty files not to be stored were changed.
+- **I5:** the start screen shows a drawing that could not be saved, and refusing to lose it leads back to it. Nobody is asked about an empty one.
+- **I6:** a file that another tab changed is loaded again when it is opened.
+- **Minor, fixed:** titles and focus after a change of the screen (M2), files dropped on the editor (M3), the open question after Back (M5), settings of two tabs and the colour of the title bar (M7), removing a damaged file (M8), the name of the grammar conversion (M9).
+- **Minor, left:** clicks without effect in the old grammar view (M1, replaced in Milestone 8), old windows that open again after Back and Ctrl+Z behind them (M5, M6, replaced in Milestone 7), a name still being typed when the browser's Back is used (M4). "Playback speed" gets its use in Milestone 6.

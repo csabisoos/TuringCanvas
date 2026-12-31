@@ -1,4 +1,4 @@
-import { useEffect, type ReactElement } from 'react';
+import { useEffect, useRef, type ReactElement } from 'react';
 import { useDocumentStore } from './store/documentStore';
 import { useAutomataStore } from './store/useAutomataStore';
 import { EditorView } from './components/views/EditorView';
@@ -10,6 +10,7 @@ import { SettingsView } from './components/views/SettingsView';
 import { NoticeArea } from './ui/components/Notice';
 import { ErrorBoundary } from './ui/ErrorBoundary';
 import { followAddress } from './ui/files';
+import { FileDrop } from './ui/FileDrop';
 import { KindQuestion } from './ui/KindQuestion';
 import { Header } from './ui/shell/Header';
 import { formatRoute, useRoute, type Route } from './ui/shell/route';
@@ -29,6 +30,8 @@ function App(): ReactElement {
     };
   }, []);
 
+  useAnnouncedScreen(route);
+
   const mode =
     route.view === 'file'
       ? isRunning
@@ -44,10 +47,30 @@ function App(): ReactElement {
           <View route={route} />
         </ErrorBoundary>
       </Shell>
+      <FileDrop />
       <NoticeArea />
       <KindQuestion />
     </>
   );
+}
+
+const TITLES = { settings: 'Settings, ', help: 'Help, ', pumping: 'Pumping lemma, ', start: '' };
+
+/** A change of the screen shows in the title, and the keyboard goes on in the new screen. */
+function useAnnouncedScreen(route: Route): void {
+  const address = formatRoute(route);
+  const fileName = useDocumentStore((s) => s.doc?.name ?? 'TuringCanvas');
+  const title =
+    route.view === 'file' ? `${fileName}, TuringCanvas` : `${TITLES[route.view]}TuringCanvas`;
+  useEffect(() => {
+    document.title = title;
+  }, [title]);
+  const shown = useRef(address);
+  useEffect(() => {
+    if (shown.current === address) return;
+    shown.current = address;
+    if (document.activeElement === document.body) document.querySelector('main')?.focus();
+  }, [address]);
 }
 
 function View({ route }: { route: Route }): ReactElement | null {

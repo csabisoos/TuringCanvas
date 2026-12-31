@@ -13,9 +13,9 @@ it('reads one rule from each line and writes it back', () => {
 });
 
 it('writes an empty right side as ε', () => {
-  expect(rulesToText([{ id: 'r', left: 'S', right: '' }])).toBe('S -> ε');
+  expect(rulesToText(rulesFromText('S ->\nA -> '))).toBe('S -> ε\nA -> ε');
 });
 
-it('keeps a line without an arrow', () => {
-  expect(rulesFromText('hello').map((rule) => rule.left)).toEqual(['hello']);
+it('does not turn a line without an arrow into a rule', () => {
+  expect(rulesToText(rulesFromText('S -> a\nhello'))).toBe('S -> a\nhello');
 });

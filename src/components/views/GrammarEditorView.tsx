@@ -53,10 +53,11 @@ export function GrammarEditorView(): ReactElement {
   // The text as it was typed, unless the document changed in another way, for example by undo.
   const saved = rulesToText(rules);
   const rulesText = rulesToText(rulesFromText(draft)) === saved ? draft : saved;
-  const setRulesText = (text: string): void => {
+  /** Typing is one step for undo; a preset or a transformation is a step of its own. */
+  const setRulesText = (text: string, merge?: 'text'): void => {
     setDraft(text);
     edit((doc) => (doc.kind === 'grammar' ? { ...doc, rules: rulesFromText(text) } : doc), {
-      merge: 'text',
+      merge,
     });
   };
   const start = rules[0]?.left;
@@ -185,7 +186,8 @@ export function GrammarEditorView(): ReactElement {
             <div className="flex flex-col gap-2">
               <div className="flex justify-between items-center">
                 <span className="text-xs font-bold uppercase tracking-wider text-gray-400">
-                  Production Rules (one per line, e.g. &apos;S -&gt; a S b | ε&apos;):
+                  Production Rules (one per line, e.g. &apos;S -&gt; a S b | ε&apos;). Comments are
+                  not saved:
                 </span>
                 <span className="text-xs font-mono text-gray-500">
                   {String(grammarData.productions.length)} productions,{' '}
@@ -196,7 +198,7 @@ export function GrammarEditorView(): ReactElement {
               <textarea
                 value={rulesText}
                 onChange={(e) => {
-                  setRulesText(e.target.value);
+                  setRulesText(e.target.value, 'text');
                 }}
                 rows={10}
                 className="w-full p-4 bg-gray-900 border border-gray-800 rounded-xl font-mono text-sm text-gray-100 placeholder-gray-600 focus:outline-none focus:ring-2 focus:ring-indigo-500 shadow-inner"

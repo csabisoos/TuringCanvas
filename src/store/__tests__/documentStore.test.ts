@@ -111,7 +111,11 @@ describe('document store', () => {
       openDocument(createDocument('fa', { name: 'other' }), null);
       undo();
       expect(state().doc?.name).toBe('other');
-      expect(listFiles().map((f) => f.name)).toEqual(['homework']);
+      expect(
+        listFiles()
+          .map((f) => f.name)
+          .sort(),
+      ).toEqual(['homework', 'other']);
     });
 
     it('leaves grammars alone when a drawing is edited', () => {
@@ -128,7 +132,7 @@ describe('document store', () => {
       vi.advanceTimersByTime(400);
       add();
       vi.advanceTimersByTime(400);
-      expect(listFiles()).toEqual([]);
+      expect((loadFile(graph().id)?.doc as GraphDocument).states).toEqual([]);
       vi.advanceTimersByTime(100);
       expect(state().saveState).toBe('saved');
       expect(loadFile(graph().id)?.doc).toEqual(graph());
@@ -154,11 +158,16 @@ describe('document store', () => {
       expect((loadFile(id)?.doc as GraphDocument).states).toHaveLength(2);
     });
 
-    it('does not store a file nobody edited', () => {
-      vi.advanceTimersByTime(5000);
+    it('stores an empty file for its address, and marks it blank while it has no name', () => {
+      const untitled = createDocument('fa');
+      openDocument(untitled, null);
+      const blank = (): string[] => listFiles().flatMap((f) => (f.isBlank ? [f.name] : []));
+      expect(loadFile(untitled.id)?.doc).toEqual(untitled);
+      expect(listFiles()).toHaveLength(2);
+      expect(blank()).toEqual(['Untitled']);
+      add();
       saveNow();
-      closeDocument();
-      expect(listFiles()).toEqual([]);
+      expect(blank()).toEqual([]);
     });
 
     it('stores an opened or converted drawing without waiting for an edit', () => {
@@ -167,7 +176,7 @@ describe('document store', () => {
         y: 0,
       });
       openDocument(doc.doc, null);
-      expect(listFiles().map((f) => f.name)).toEqual(['opened']);
+      expect(listFiles().map((f) => f.name)).toContain('opened');
       expect(state()).toMatchObject({ saveState: 'saved', past: [] });
     });
 
