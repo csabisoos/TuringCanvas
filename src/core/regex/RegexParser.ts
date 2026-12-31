@@ -41,7 +41,10 @@ export function parseRegex(input: string): RegexNode {
       case '(': {
         const inner = parseExpression();
         if (peek() !== ')') {
-          throw new RegexSyntaxError('This parenthesis is never closed.', start);
+          throw new RegexSyntaxError(
+            `Close the bracket opened at position ${(start + 1).toString()}.`,
+            start,
+          );
         }
         pos++;
         return inner;
@@ -104,6 +107,10 @@ export function parseRegex(input: string): RegexNode {
 
   if (input.trim() === '') throw new RegexSyntaxError('Type a regular expression.', 0);
   const ast = parseExpression();
-  if (peek() !== '') throw new RegexSyntaxError('This ")" has no matching "(".', pos);
+  if (peek() !== '')
+    throw new RegexSyntaxError(
+      `The bracket closed at position ${(pos + 1).toString()} was never opened.`,
+      pos,
+    );
   return ast;
 }

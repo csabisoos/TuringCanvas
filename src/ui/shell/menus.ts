@@ -49,7 +49,7 @@ const CONVERSIONS: Record<DocumentKind, [label: string, name: ConversionName][]>
   moore: [['To a Mealy machine', 'toMealy']],
   tm: [],
   grammar: [],
-  regex: [],
+  regex: [['To an ε-NFA', 'toNfa']],
 };
 
 /** The menus of an open file. */

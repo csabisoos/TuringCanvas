@@ -4,7 +4,7 @@ import { parseGrammar } from '../../core/grammar/Grammar';
 import { rulesToText } from '../../core/grammar/text';
 import { fromLegacyGraph } from '../../core/model/adapters';
 import { parseRegex } from '../../core/regex/RegexParser';
-import { ThompsonCompiler } from '../../core/regex/ThompsonCompiler';
+import { compileRegex } from '../../core/regex/ThompsonCompiler';
 import { runBatch } from '../../core/sim/engine';
 import type { DocTest, GraphDocument, TcDocument } from '../../types/document';
 import { EXAMPLES } from '..';
@@ -12,7 +12,7 @@ import { EXAMPLES } from '..';
 const machineOf = (doc: TcDocument): GraphDocument | null => {
   if (doc.kind === 'grammar') return null;
   if (doc.kind !== 'regex') return doc;
-  const { nodes, edges } = ThompsonCompiler.compile(parseRegex(doc.expression));
+  const { nodes, edges } = compileRegex(parseRegex(doc.expression));
   return fromLegacyGraph('fa', { nodes, edges }).doc;
 };
 const verdict = { accepted: 'accept', rejected: 'reject', limit: null } as const;

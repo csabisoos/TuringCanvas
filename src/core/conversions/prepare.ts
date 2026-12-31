@@ -4,8 +4,10 @@ import type {
   FaDocument,
   FaLabel,
   GraphDocument,
+  PdaDocument,
 } from '../../types/document';
 import type { AutomataEdge, AutomataNode } from '../../types/ui';
+import { UPPER_CASE_NAME } from '../grammar/Grammar';
 import { toLegacyGraph } from '../model/adapters';
 import { diagnose, firstError } from '../model/diagnose';
 import { createDocument, freeStateName } from '../model/edit';
@@ -22,6 +24,15 @@ export function requireDfa(doc: FaDocument): string | null {
   return choice
     ? `${choice.message.replace('Nondeterministic:', 'Convert it to a DFA first.')}.`
     : null;
+}
+
+/** Why the letters of an automaton cannot be terminals of a grammar, or null. */
+export function capitalLetters(doc: FaDocument | PdaDocument): string | null {
+  const reads = doc.transitions.flatMap((t) => t.labels.map((l) => l.read));
+  const capital = reads.find((read) => UPPER_CASE_NAME.test(read));
+  return capital === undefined
+    ? null
+    : `The automaton reads ${capital}, but capital letters are variables in a grammar. Use small letters in the automaton.`;
 }
 
 interface Move {

@@ -9,7 +9,7 @@ import { list, setText, step, type Conversion, type ConversionStep, type Mark } 
 export function minimise(doc: FaDocument): Conversion {
   const source = splitLongReads(doc);
   const problem = requireDfa(source);
-  if (problem !== null) return { ok: false, reason: problem };
+  if (problem !== null) return { ok: false, reason: splitNote(doc, source) + problem };
   const { nodes, edges } = indexedGraph(source);
   const { dfaData, error } = DFAMinimizer.buildDFADataFromCanvas(nodes, edges);
   if (!dfaData) return { ok: false, reason: error ?? '' };
@@ -94,7 +94,7 @@ export function minimise(doc: FaDocument): Conversion {
       step(
         reasons.slice(0, 3).join(' ') +
           (more > 0 ? ` In the same way ${more.toString()} more split.` : ''),
-        { table: tableOf(groups), sourceMarks: marks },
+        { table: tableOf(before), sourceMarks: marks },
       ),
     );
   }

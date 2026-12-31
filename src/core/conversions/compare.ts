@@ -9,7 +9,7 @@ import {
   SUBSET_LIMIT_MESSAGE,
 } from '../powersetStepEngine';
 import { parseRegex, RegexSyntaxError } from '../regex/RegexParser';
-import { ThompsonCompiler } from '../regex/ThompsonCompiler';
+import { compileRegex } from '../regex/ThompsonCompiler';
 import { indexedGraph, requireRunnable, splitLongReads } from './prepare';
 
 export type Comparison =
@@ -40,7 +40,7 @@ function toDfa(doc: FaDocument | RegexDocument): DFAData | string {
   let graph;
   if (doc.kind === 'regex') {
     try {
-      graph = ThompsonCompiler.compile(parseRegex(doc.expression));
+      graph = compileRegex(parseRegex(doc.expression));
     } catch (error) {
       if (error instanceof RegexSyntaxError) return error.message;
       throw error;

@@ -12,7 +12,8 @@ export interface GrammarError {
 }
 
 export const ARROW = /-->|->|→|::=/;
-const UPPER_CASE_NAME = /^[A-Z](?:[0-9A-Z_]*|_\S_\d+)$/;
+/** Names that are variables even without a rule. */
+export const UPPER_CASE_NAME = /^[A-Z](?:[0-9A-Z_]*|_\S_\d+)$/;
 /** A name such as [p,A,q], made when a pushdown automaton becomes a grammar. */
 const TRIPLE = String.raw`\[[^[\],]+(?:,[^[\],]+){2}\](?:_\d+)?`;
 /** One symbol of an alternative without spaces: a triple, C_1, T_a_1, or one character. */

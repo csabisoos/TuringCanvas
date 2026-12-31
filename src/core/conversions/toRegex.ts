@@ -35,12 +35,14 @@ export function automatonToRegex(doc: FaDocument): Conversion {
   ];
   for (let next = gnfa.nextToEliminate(); next !== null; next = gnfa.nextToEliminate()) {
     const loop = gnfa.getTransitions().find((t) => t.from === next && t.to === next);
+    const others = gnfa.getTransitions().filter((t) => (t.from === next) !== (t.to === next));
+    const isPassed = others.some((t) => t.to === next) && others.some((t) => t.from === next);
     gnfa.eliminateState(next);
     if (gnfa.getTransitions().some((t) => t.expression.length > MAX_LENGTH)) {
       return {
         ok: false,
         reason:
-          'The expression would be longer than 20,000 characters. Minimise the automaton first.',
+          'The expression would be longer than 20,000 characters. Minimising the automaton first can make it shorter.',
       };
     }
     const isLast = gnfa.nextToEliminate() === null;
@@ -54,7 +56,7 @@ export function automatonToRegex(doc: FaDocument): Conversion {
         : ' Only the way from the start to the end is left. That is the result.';
     steps.push(
       step(
-        `${name(next)} is removed. Every way through it becomes one expression: into ${name(next)}${around || ' and'} out again.${isLast ? ending : ''}`,
+        `${name(next)} is removed. ${isPassed ? `Every way through it becomes one expression: into ${name(next)}${around || ' and'} out again.` : 'No way leads through it, so nothing else changes.'}${isLast ? ending : ''}`,
         {
           text: expressions(gnfa, name),
           sourceMarks: new Map([[doc.states[Number(next)].id, 'active']]),

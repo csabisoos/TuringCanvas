@@ -235,15 +235,14 @@ test('grammars and expressions are files too', async ({ page }) => {
 
   await page.getByRole('link', { name: 'TuringCanvas' }).click();
   await app.newFile('Regular expression');
-  await page.getByRole('textbox').fill('(a|b)*abb');
+  const expression = page.getByRole('textbox', { name: 'Expression' });
+  await expression.fill('(a|b)*abb');
   await expect(app.saveState()).toHaveText('Saved in this browser');
   await page.reload();
-  await expect(page.getByRole('textbox')).toHaveValue('(a|b)*abb');
-  await page.getByRole('textbox').fill('(a|b)*mine');
-  await page.getByText('Contains abb').click();
-  await expect(page.getByRole('textbox')).toHaveValue('(a+b)*abb');
+  await expect(expression).toHaveValue('(a|b)*abb');
+  await expression.fill('(a|b)*mine');
   await page.getByRole('button', { name: 'Undo' }).click();
-  await expect(page.getByRole('textbox')).toHaveValue('(a|b)*mine');
+  await expect(expression).toHaveValue('(a|b)*abb');
 });
 
 for (const width of [1440, 1024, 768, 390]) {

@@ -8,6 +8,7 @@ import type { FaDocument, RegexDocument, TcDocument } from '../../types/document
 import { Button } from '../components/Button';
 import { Dialog } from '../components/Dialog';
 import { KIND_NAMES } from '../files';
+import { ageOf } from '../start/age';
 
 type Comparable = FaDocument | RegexDocument;
 const isComparable = (doc: TcDocument): doc is Comparable =>
@@ -31,6 +32,7 @@ export function CompareDialog({
       ),
     [index, doc.id],
   );
+  const [now] = useState(() => Date.now());
   const [chosen, setChosen] = useState('');
   const [fromDisk, setFromDisk] = useState<Comparable | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
@@ -49,6 +51,10 @@ export function CompareDialog({
     }
     return { ...compareLanguages(doc, other), other };
   }, [chosen, fromDisk, files, doc]);
+
+  const isSameName = verdict !== null && 'other' in verdict && verdict.other.name === doc.name;
+  const own = isSameName ? 'this file' : doc.name;
+  const other = ({ name }: Comparable): string => (isSameName ? 'the other file' : name);
 
   const openFile = async (): Promise<void> => {
     setProblem(null);
@@ -89,7 +95,7 @@ export function CompareDialog({
           {fromDisk && <option value={FROM_DISK}>{fromDisk.name}</option>}
           {files.map((f) => (
             <option key={f.id} value={f.id}>
-              {f.name} ({KIND_NAMES[f.kind].toLowerCase()})
+              {f.name} ({KIND_NAMES[f.kind].toLowerCase()}, edited {ageOf(f.updatedAt, now)})
             </option>
           ))}
         </select>
@@ -112,8 +118,8 @@ export function CompareDialog({
             <p className="text-lg font-bold text-no">Different languages</p>
             <p className="wrap-anywhere">
               <span className="font-math text-lg">{verdict.word || 'ε'}</span> is accepted by{' '}
-              {verdict.acceptedByFirst ? doc.name : verdict.other.name} but not by{' '}
-              {verdict.acceptedByFirst ? verdict.other.name : doc.name}.
+              {verdict.acceptedByFirst ? own : other(verdict.other)} but not by{' '}
+              {verdict.acceptedByFirst ? other(verdict.other) : own}.
             </p>
             {doc.kind === 'fa' && (
               <Button

@@ -357,3 +357,23 @@ A fresh reviewer read `c3a07dc..76d53fe` and tried it in a browser: no critical,
 - Decision: a Mealy machine that becomes a Moore machine gets an initial state with the output ε only when its initial state is entered by a transition; the step explains it.
 - Changed tests: `a+b` became `a|b` in `gnfa.test.ts` as the plan says; completing and Mealy → Moore now go through the dialog in `definition.spec.ts` and `files.spec.ts`.
 - Removed: the six windows in `src/components/conversions/` that the plan names, and their switches in `useAutomataStore`. The grammar view has no "Convert to/from PDA" button until Milestone 8.
+
+### Review of Milestone 7: handled
+
+A fresh reviewer read `76d53fe..8459f29`, compared 1,500 random automata and 400 PDAs with an own simulator, and tried the dialogs: no critical, 6 important, 8 minor findings. Each fix has a test that failed first.
+
+- **I1:** a PDA that reads capital letters gave a grammar with another language, because a grammar reads capitals as variables. It is refused now, with the reason. **I2:** NFA → DFA could mark a wrong cell of its table; the letters are now taken in sorted order. **I3:** the table under a split of "Minimise" already had the new groups; it shows the ones the sentence talks about. One loop over 100 random machines now compares sentence and table for both.
+- **I4:** arranged states of a layer stand 150 px apart instead of 110, so a loop and its label fit between them. **I5:** the sentence of a step no longer scrolls away with a long table, and the table head stays. **I6:** files with the same name are "this file" and "the other file", and the list says when each was edited.
+- **Minor, fixed:** M1 (advice when an expression is too long), M2 (sets are D0, D1, … when the states are called A, B, …), M3 (states without a way through), M4 (split labels are mentioned), M5 (a window closes when its file is left), M7 (the keyboard starts at "Next step").
+- **Minor, left:** M6: in dense drawings some curves still cross a state or a label (fewer since I4); students can move states. M8: Mealy → Moore may add one state more than needed; the result is right.
+
+## Milestone 8: Expressions and grammars
+
+### Task 1: Regular expression screen: done
+
+- Evidence: `toNfa.test.ts` failed first (no file), then passed: 200 random expressions agree with JavaScript's `RegExp`; `e2e/regex.spec.ts` covers AC12, the last valid drawing, kept test words and the 60 state limit. Compared with the mockup at 1440 and 820 px.
+- Decision: the construction joins the end of one part with the start of the next, like the mockup (11 states for `(a|b)*abb` instead of 14), and places the states by the structure of the expression.
+- Decision: a wrong bracket is named as the spec asks, with the position; this changed one expected text in `conversions.test.ts`.
+- Decision: what a test word should give is typed after two spaces, as in "Test many", because the margin has no room for another field.
+- Decision: an expression with a letter such as `,` can be tested but not opened in the editor, because labels use it as a separator.
+- Removed: `RegexEditorView.tsx`, as planned, with its four presets.

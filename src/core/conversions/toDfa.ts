@@ -17,6 +17,13 @@ function letterName(index: number): string {
   return String.fromCharCode(65 + (index % 26)) + (round === 0 ? '' : round.toString());
 }
 
+/** The first way to name the sets that uses no name of a state. */
+function namesFor(taken: ReadonlySet<string>): (index: number) => string {
+  if (!Array.from(taken).some((name) => /^[A-Z]\d*$/.test(name))) return letterName;
+  const prefix = ['D', 'S', 'X'].find((p) => !Array.from(taken).some((name) => name.startsWith(p)));
+  return (index) => `${prefix ?? 'Set'}${index.toString()}`;
+}
+
 /** The subset construction, one move of one set in each step. */
 export function nfaToDfa(doc: FaDocument): Conversion {
   const problem = requireRunnable(doc);
@@ -48,7 +55,8 @@ export function nfaToDfa(doc: FaDocument): Conversion {
     foundAt.set(toKey, i + 1);
     found.push(toKey);
   });
-  const nameOf = new Map(found.map((key, i) => [key, letterName(i)]));
+  const setName = namesFor(new Set(source.states.map((s) => s.name)));
+  const nameOf = new Map(found.map((key, i) => [key, setName(i)]));
   const name = (key: string): string => nameOf.get(key) ?? '';
   const members = (key: string): string[] =>
     (sets.get(key) ?? []).map((i) => source.states[i].name);

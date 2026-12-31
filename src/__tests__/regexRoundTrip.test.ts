@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { automatonToGNFA } from '../core/GNFA';
 import { parseRegex } from '../core/regex/RegexParser';
-import { ThompsonCompiler } from '../core/regex/ThompsonCompiler';
+import { compileRegex } from '../core/regex/ThompsonCompiler';
 import { accepts, randomNfa, rng, wordsUpTo, type RandomGraph } from './helpers/random';
 
 function toRegex(graph: RandomGraph): string {
@@ -16,7 +16,7 @@ function wrongSeeds(count: number, alphabet: string[], length: number): number[]
   const wrong: number[] = [];
   for (let seed = 1; seed <= count; seed++) {
     const graph = randomNfa(rng(seed), { alphabet });
-    const back = ThompsonCompiler.compile(parseRegex(toRegex(graph)));
+    const back = compileRegex(parseRegex(toRegex(graph)));
     if (words.some((word) => accepts(graph, word) !== accepts(back, word))) wrong.push(seed);
   }
   return wrong;

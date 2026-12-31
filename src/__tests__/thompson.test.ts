@@ -1,12 +1,12 @@
 import { describe, it, expect } from 'vitest';
 import { parseRegex } from '../core/regex/RegexParser';
-import { ThompsonCompiler } from '../core/regex/ThompsonCompiler';
+import { compileRegex } from '../core/regex/ThompsonCompiler';
 import { fromLegacyGraph } from '../core/model/adapters';
 import { runBatch } from '../core/sim/engine';
 
 function matches(regexStr: string, input: string): boolean {
   const ast = parseRegex(regexStr);
-  const { nodes, edges } = ThompsonCompiler.compile(ast);
+  const { nodes, edges } = compileRegex(ast);
   const { doc } = fromLegacyGraph('fa', { nodes, edges });
   return runBatch(doc, [input])[0].outcome === 'accepted';
 }
@@ -57,7 +57,7 @@ describe('ThompsonCompiler (Task 2.4)', () => {
 
   it('produces valid nodes with exactly one initial and at least one accepting state', () => {
     const ast = parseRegex('(0+1)*00');
-    const { nodes, edges } = ThompsonCompiler.compile(ast);
+    const { nodes, edges } = compileRegex(ast);
 
     const initials = nodes.filter((n) => n.isInitial);
     const acceptings = nodes.filter((n) => n.isAccepting);

@@ -33,7 +33,7 @@ export function ConversionDialog({
       onClose={onClose}
       footer={
         <Button variant="primary" onClick={onClose}>
-          Back to the drawing
+          Back to the file
         </Button>
       }
     >
@@ -60,9 +60,12 @@ function Steps({
   const names = useMemo(() => namesOf(source, result), [source, result]);
 
   const footer = useRef<HTMLDivElement>(null);
+  const isOpen = useRef(false);
   useEffect(() => {
     // The button that was pressed may be off now; the keyboard goes on with the one that is next.
-    if (document.activeElement?.matches('body, dialog, :disabled') === false) return;
+    const isLost = document.activeElement?.matches('body, dialog, :disabled') !== false;
+    if (isOpen.current && !isLost) return;
+    isOpen.current = true;
     footer.current?.querySelector<HTMLElement>('[data-next]')?.focus();
   }, [index]);
 
@@ -138,7 +141,7 @@ function Steps({
       </div>
       <div className="grid h-[656px] min-h-0 shrink grid-cols-1 grid-rows-[45%_1fr] border-line min-[1100px]:grid-cols-2 min-[1100px]:border-t">
         <Pane
-          title={`Your ${isGraph(source) ? 'automaton' : 'file'}`}
+          title={`Your ${sourceNoun(source)}`}
           className={`min-[1100px]:border-r ${tab === 'source' ? '' : 'max-[1099px]:hidden'}`}
         >
           <Drawing doc={source} marks={step.sourceMarks} label="Your automaton" />
@@ -157,18 +160,27 @@ function Steps({
         </Pane>
         <section
           aria-label="This step"
-          tabIndex={0}
-          className="min-h-0 overflow-auto border-line px-7 py-4 -outline-offset-3 max-[1099px]:border-t min-[1100px]:border-t min-[1100px]:border-r"
+          className="flex min-h-0 flex-col border-line py-4 max-[1099px]:border-t min-[1100px]:border-t min-[1100px]:border-r"
         >
-          <p aria-live="polite" className="max-w-[60ch] wrap-anywhere">
+          <p
+            aria-live="polite"
+            className="max-h-1/2 max-w-[65ch] flex-none overflow-y-auto px-7 wrap-anywhere"
+          >
             <WithNames text={step.explanation} names={names} />
           </p>
-          {step.table && <Table table={step.table} names={names} />}
+          {step.table && (
+            <div tabIndex={0} className="mt-3 min-h-0 flex-1 overflow-auto px-7 -outline-offset-3">
+              <Table table={step.table} names={names} />
+            </div>
+          )}
         </section>
       </div>
     </Dialog>
   );
 }
+
+const sourceNoun = ({ kind }: TcDocument): string =>
+  kind === 'regex' ? 'expression' : kind === 'grammar' ? 'grammar' : 'automaton';
 
 function namesOf(...docs: TcDocument[]): ReadonlySet<string> {
   return new Set(docs.flatMap((d) => (isGraph(d) ? d.states.map((s) => s.name) : [])));
@@ -254,13 +266,13 @@ function Table({
   const shown = rows.slice(start, start + MAX_ROWS);
   const line = 'border-ink py-1';
   return (
-    <table ref={ref} className="mt-4 border-collapse font-math text-xl">
+    <table ref={ref} className="border-separate border-spacing-0 font-math text-xl">
       <caption className="pb-1 text-left font-ui text-base font-bold whitespace-nowrap">
         {caption}
         {rows.length > MAX_ROWS &&
           `, ${(start + 1).toLocaleString('en-US')} to ${(start + shown.length).toLocaleString('en-US')} of ${rows.length.toLocaleString('en-US')}`}
       </caption>
-      <thead>
+      <thead className="sticky top-0 bg-paper">
         <tr>
           {columns.map((column, i) => (
             <th key={i} scope="col" className={`${line} border-b-[1.5px] px-4 font-normal`}>

@@ -197,8 +197,8 @@ export function followAddress(): void {
     navigate({ view: 'start' }, { replace: true });
   } else if (route.view !== 'file') {
     saveNow();
-    // The view hides the header, which these screens need.
-    useSessionStore.setState({ presenting: false });
+    // The view hides the header, which these screens need; a window belongs to its file.
+    useSessionStore.setState({ presenting: false, dialog: null });
     // What went wrong with a file says nothing about these screens.
     if (route.view !== 'start') clearNotices();
   } else {

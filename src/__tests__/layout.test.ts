@@ -57,6 +57,14 @@ describe('Graph Auto-Layout Algorithms', () => {
     });
   });
 
+  it('leaves room for a loop and its label between the states of a layer', () => {
+    const nodes = ['q0', 'q1', 'q2'].map((id) => ({ ...sampleNodes[0], id }));
+    const edges = ['q1', 'q2'].map((id) => ({ id, source: 'q0', target: id, symbols: ['a'] }));
+    const [, a, b] = applyHierarchicalLayout(nodes, edges);
+    // The label of a loop reaches 100 above the centre, a state 24 below its own.
+    expect(b.position.y - a.position.y).toBeGreaterThan(130);
+  });
+
   describe('applyForceLayout', () => {
     it('disentangles overlapping nodes via spring forces', () => {
       const overlapping: AutomataNode[] = [

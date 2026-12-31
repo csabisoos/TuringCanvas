@@ -91,7 +91,7 @@ export function applyHierarchicalLayout(
 
   const result: AutomataNode[] = [];
   const rankGapX = 180;
-  const nodeGapY = 110;
+  const nodeGapY = 150;
   const startX = 100;
   const centerY = 240;
 

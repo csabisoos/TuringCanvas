@@ -4,7 +4,6 @@ import { useSessionStore } from './store/sessionStore';
 import { GrammarEditorView } from './components/views/GrammarEditorView';
 import { HelpView } from './components/views/HelpView';
 import { PumpingGameView } from './components/views/PumpingGameView';
-import { RegexEditorView } from './components/views/RegexEditorView';
 import { SettingsView } from './components/views/SettingsView';
 import { NoticeArea } from './ui/components/Notice';
 import { Conversions } from './ui/conversions/Conversions';
@@ -13,6 +12,7 @@ import { ErrorBoundary } from './ui/ErrorBoundary';
 import { followAddress } from './ui/files';
 import { FileDrop } from './ui/FileDrop';
 import { KindQuestion } from './ui/KindQuestion';
+import { RegexScreen } from './ui/regex/RegexScreen';
 import { Header } from './ui/shell/Header';
 import { formatRoute, useRoute, type Route } from './ui/shell/route';
 import { Shell } from './ui/shell/Shell';
@@ -92,7 +92,7 @@ function View({ route }: { route: Route }): ReactElement | null {
     case 'file':
       if (kind === null) return null; // It opens, or the address changes.
       if (kind === 'grammar') return old(<GrammarEditorView />);
-      if (kind === 'regex') return old(<RegexEditorView />);
+      if (kind === 'regex') return <RegexScreen />;
       return <EditorScreen />;
   }
 }

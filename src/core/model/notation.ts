@@ -108,7 +108,8 @@ function clearBend(
     );
   if (isClear(bend, 6)) return bend;
   // Once it bends, it also leaves room for the labels of the transitions along its way.
-  for (let by = bend + 6; by <= bend + MOST_BEND; by += 6) if (isClear(by, 52)) return by;
+  const most = bend + Math.max(MOST_BEND, length / 5);
+  for (let by = bend + 6; by <= most; by += 6) if (isClear(by, 52)) return by;
   return bend;
 }
 

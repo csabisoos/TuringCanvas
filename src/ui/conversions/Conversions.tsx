@@ -6,6 +6,7 @@ import type { Conversion } from '../../core/conversions/steps';
 import { nfaToDfa } from '../../core/conversions/toDfa';
 import { automatonToRegex } from '../../core/conversions/toRegex';
 import { mealyToMoore, mooreToMealy } from '../../core/conversions/transducers';
+import { regexToNfa } from '../../core/regex/toNfa';
 import { useDocumentStore } from '../../store/documentStore';
 import { useSessionStore, type ConversionName } from '../../store/sessionStore';
 import type { TcDocument } from '../../types/document';
@@ -13,6 +14,7 @@ import { CompareDialog } from './CompareDialog';
 import { ConversionDialog } from './ConversionDialog';
 
 const TITLES: Record<ConversionName, string> = {
+  toNfa: 'Convert to an ε-NFA',
   toDfa: 'Convert NFA to DFA',
   minimise: 'Minimise the DFA',
   complete: 'Complete with a trap state',
@@ -29,6 +31,8 @@ function convert(name: ConversionName, doc: TcDocument): Conversion | null {
       if (name === 'minimise') return minimise(doc);
       if (name === 'complete') return completeDfa(doc);
       return name === 'toRegex' ? automatonToRegex(doc) : null;
+    case 'regex':
+      return name === 'toNfa' ? regexToNfa(doc) : null;
     case 'pda':
       return name === 'toGrammar' ? pdaToGrammar(doc) : null;
     case 'mealy':

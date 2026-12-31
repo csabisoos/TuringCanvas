@@ -21,7 +21,7 @@ import type {
 } from '../../../types/document';
 import { fromLegacyGraph, toLegacyGraph } from '../../model/adapters';
 import { parseRegex } from '../../regex/RegexParser';
-import { ThompsonCompiler } from '../../regex/ThompsonCompiler';
+import { compileRegex } from '../../regex/ThompsonCompiler';
 import { createSimulation, runBatch, runToEnd } from '../../sim/engine';
 import { compareLanguages } from '../compare';
 import { completeDfa } from '../complete';
@@ -104,6 +104,26 @@ describe('NFA to DFA', () => {
     expect((steps[4].result as FaDocument).states).toHaveLength(3);
   });
 
+  it('says in the text what the marked cell shows', () => {
+    for (const seed of seeds(100)) {
+      const { steps } = done(nfaToDfa(fromGraph(randomNfa(rng(seed), { alphabet: ['b', 'a'] }))));
+      for (const { explanation, table } of steps.slice(1)) {
+        const [, from, letter] = /^From (\w+) on (\w):/.exec(explanation) ?? [];
+        const [, to] = /(?:The new set is|That is) (\w+)/.exec(explanation) ?? [];
+        const row = table?.rows[table.current?.row ?? -1];
+        const column = table?.current?.column ?? -1;
+        expect(row?.[0]).toMatch(new RegExp(`(^| )${from} = `));
+        expect(table?.columns[column]).toBe(letter);
+        expect(row?.[column]).toBe(to);
+      }
+    }
+  });
+
+  it('gives the sets other names than the states have', () => {
+    const { steps } = done(nfaToDfa(fa('>A *B', ['A A a', 'A B a'])));
+    expect(steps[0].explanation).toBe('The DFA starts in D0 = {A}, the initial state.');
+  });
+
   it('works with ε, long labels, no accepting state and no letters', () => {
     const silent = fa('>q0 *q1', ['q0 q1 ε']);
     expect(done(nfaToDfa(silent)).steps[0].explanation).toBe(
@@ -175,6 +195,23 @@ describe('minimise', () => {
     );
   });
 
+  it('says in the text what the table shows', () => {
+    for (const seed of seeds(100)) {
+      const { steps } = done(minimise(fromGraph(randomDfa(rng(seed), { states: 7 }))));
+      for (const { explanation, table } of steps) {
+        const found = explanation.matchAll(
+          /On (\w), (\w+) goes to group (\d+) but (\w+) goes to group (\d+)/g,
+        );
+        for (const [, letter, a, groupOfA, b, groupOfB] of found) {
+          const column = table?.columns.indexOf(letter) ?? -1;
+          const cell = (name: string): string | undefined =>
+            table?.rows.find((row) => row[0] === name)?.[column];
+          expect([cell(a), cell(b)]).toEqual([groupOfA, groupOfB]);
+        }
+      }
+    }
+  });
+
   it('leaves out states that can never accept, and says so', () => {
     const doc = fa('>q0 *q1 dead', ['q0 q1 a', 'q0 dead b', 'dead dead a, b']);
     const { result, steps } = done(minimise(doc));
@@ -186,6 +223,9 @@ describe('minimise', () => {
 
   it('wants a DFA', () => {
     expect(reason(minimise(endsWithAb))).toBe('Convert it to a DFA first. q0 has 2 moves on a.');
+    expect(reason(minimise(fa('>q0 *q1', ['q0 q1 ab, ac'])))).toBe(
+      'Labels with several letters were split with new states, so that every transition reads one letter. Convert it to a DFA first. q0 has 2 moves on a.',
+    );
     expect(reason(minimise(fa('>q0 *q1', ['q0 q1 ε'])))).toBe(
       'Convert it to a DFA first. q0 has a move on ε.',
     );
@@ -208,7 +248,7 @@ describe('automaton to regular expression', () => {
     for (const seed of seeds(100)) {
       const doc = fromGraph(randomNfa(rng(seed)));
       const { result, steps } = done(automatonToRegex(doc));
-      const back = ThompsonCompiler.compile(parseRegex((result as RegexDocument).expression));
+      const back = compileRegex(parseRegex((result as RegexDocument).expression));
       expect(WORDS.filter((w) => accepts(back, w)).join(), seed.toString()).toBe(language(doc));
       for (const { text, explanation } of steps) {
         expect(`${text ?? ''}${explanation}`).not.toMatch(/\bs\d|q_start|q_accept/);
@@ -223,6 +263,13 @@ describe('automaton to regular expression', () => {
     expect(steps[0].text).toContain('q0 to q1: b');
   });
 
+  it('says when no way leads through a state', () => {
+    const { steps } = done(automatonToRegex(fa('>q0 *q1 q2', ['q0 q1 a', 'q2 q1 a'])));
+    expect(steps.map((s) => s.explanation)).toContain(
+      'q2 is removed. No way leads through it, so nothing else changes.',
+    );
+  });
+
   it('writes unions with | and ∅ for the empty language', () => {
     const union = done(automatonToRegex(fa('>q0 *q1', ['q0 q1 a, b']))).result as RegexDocument;
     expect(union.expression).toBe('a|b');
@@ -233,7 +280,7 @@ describe('automaton to regular expression', () => {
   it('stops before the expression gets endless', () => {
     const names = seeds(14).map((i) => `q${i.toString()}`);
     const all = names.flatMap((p) => names.map((q) => `${p} ${q} ${p}${q}`));
-    expect(reason(automatonToRegex(fa(`>${names.join(' *')}`, all)))).toMatch(/Minimise/);
+    expect(reason(automatonToRegex(fa(`>${names.join(' *')}`, all)))).toMatch(/Minimising/);
   });
 });
 
@@ -283,7 +330,7 @@ describe('compare', () => {
       error: 'M: Mark one state as initial.',
     });
     expect(compareLanguages(endsWithAb, { ...regex('(a'), name: 'E' })).toEqual({
-      error: 'E: This parenthesis is never closed.',
+      error: 'E: Close the bracket opened at position 1.',
     });
   });
 });
@@ -372,6 +419,13 @@ describe('PDA to grammar', () => {
     const none = done(pdaToGrammar(machine('pda', '>q0', []) as PdaDocument));
     expect((none.result as GrammarDocument).rules).toMatchObject([{ left: 'S', right: 'S' }]);
     expect(none.steps[2].explanation).toContain('accepts no word');
+  });
+
+  it('refuses capital letters, which a grammar would read as variables', () => {
+    const doc = machine('pda', '>q0 *q1', ['q0 q1 S, Z; Z']) as PdaDocument;
+    expect(reason(pdaToGrammar(doc))).toBe(
+      'The automaton reads S, but capital letters are variables in a grammar. Use small letters in the automaton.',
+    );
   });
 
   it('refuses an automaton that would give too many rules', () => {

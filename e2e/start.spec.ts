@@ -9,7 +9,7 @@ const CLASSES = {
   'Context-free grammar': 'S -> aSb | ε',
   'Pumping lemma for context-free languages': 'Pumping Lemma',
   'Finite automaton': 'canvas',
-  'Regular expression': 'Regular Expression',
+  'Regular expression': 'Type an expression',
   'Regular grammar': 'S -> aS | b',
   'Pumping lemma for regular languages': 'Pumping Lemma',
   'Mealy machine': 'canvas',

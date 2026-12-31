@@ -45,7 +45,8 @@ function buildCoreNFA(
     }
   }
 
-  const alphabet = Array.from(alphabetSet);
+  // Sorted, so that sets are found in the order in which a table is filled.
+  const alphabet = Array.from(alphabetSet).sort();
 
   const coreStates: State[] = nodes.map((n) => ({
     id: n.id,

@@ -239,9 +239,11 @@ test('an expression with a comma is not turned into a wrong automaton', async ({
   const app = new App(page);
   await app.open();
   await app.newFile('Regular expression');
-  await page.getByLabel('Regular Expression').fill('a,b');
-  await page.getByRole('button', { name: /Generate|Compile/ }).click();
-  await expect(page.getByRole('alert')).toContainText('cannot be symbols');
+  await page.getByRole('textbox', { name: 'Expression' }).fill('a,b');
+  await expect(page.getByRole('main')).toContainText(
+    'The letter , has another meaning in the labels',
+  );
+  await expect(page.getByRole('button', { name: 'Open in editor' })).toBeDisabled();
 });
 
 test('text in a note is saved while it is typed', async ({ page }) => {

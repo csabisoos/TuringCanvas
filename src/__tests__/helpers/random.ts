@@ -171,7 +171,7 @@ export function derives(grammarText: string, word: string): boolean {
   }
 }
 
-function pick<T>(next: () => number, items: readonly T[]): T {
+export function pick<T>(next: () => number, items: readonly T[]): T {
   return items[Math.floor(next() * items.length)];
 }
 

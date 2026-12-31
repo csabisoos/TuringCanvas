@@ -77,7 +77,7 @@ test('what cannot be converted says why', async ({ page }) => {
   );
   // Keys do not reach the drawing behind the window.
   await page.keyboard.press('Delete');
-  await dialog(page).getByRole('button', { name: 'Back to the drawing' }).click();
+  await dialog(page).getByRole('button', { name: 'Back to the file' }).click();
   await expect(app.states()).toHaveCount(3);
 });
 
@@ -91,7 +91,7 @@ test('an automaton becomes a regular expression', async ({ page }) => {
   await dialog(page).getByRole('button', { name: 'Finish all steps' }).click();
   await dialog(page).getByRole('button', { name: 'Open result as new file' }).click();
   await expect(page).toHaveTitle(/^Binary multiples of 3 as expression/);
-  await expect(page.getByRole('textbox').first()).toHaveValue(/\|/);
+  await expect(page.getByRole('textbox', { name: 'Expression' })).toHaveValue(/\|/);
 });
 
 test('AC11 every conversion keeps the language, and Compare says so', async ({ page }) => {
@@ -141,6 +141,48 @@ async function compare(app: App, name: string): Promise<void> {
   const labels = await field.locator('option').allTextContents();
   await field.selectOption({ label: labels.find((text) => text.startsWith(name)) });
 }
+
+test('the sentence of a step stays in view, and the keyboard starts at the next step', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  const app = new App(page);
+  await app.open();
+  await app.newFile('Finite automaton');
+  for (const x of [200, 400, 600, 800]) await app.addState(x, 300);
+  await app.toggleAccepting('q3');
+  await app.connect('q0', 'q0', 'a, b');
+  await app.connect('q0', 'q1', 'a');
+  await app.connect('q1', 'q2', 'a, b');
+  await app.connect('q2', 'q3', 'a, b');
+  await app.menu('Convert', 'NFA to DFA');
+  await expect(dialog(page).getByRole('button', { name: 'Next step' })).toBeFocused();
+  for (let i = 0; i < 16; i++) {
+    await page.keyboard.press('Enter');
+    await expect(dialog(page)).toContainText(`Step ${String(i + 2)} of 17`);
+    await expect(dialog(page).getByText(/^From \w on/)).toBeInViewport({ ratio: 1 });
+    await expect(dialog(page).getByRole('columnheader', { name: 'b' })).toBeInViewport({
+      ratio: 1,
+    });
+  }
+  await page.goBack();
+  await page.goForward();
+  await expect(app.states().first()).toBeVisible();
+  await expect(dialog(page)).toHaveCount(0);
+});
+
+test('files with the same name are told apart when they are compared', async ({ page }) => {
+  const app = new App(page);
+  await app.open();
+  await app.newFile('Finite automaton');
+  await app.addState(300, 300);
+  await app.page.getByRole('link', { name: 'TuringCanvas' }).click();
+  await app.newFile('Finite automaton');
+  await app.addState(300, 300);
+  await app.toggleAccepting('q0');
+  await compare(app, 'Untitled (finite automaton, edited just now)');
+  await expect(dialog(page)).toContainText('ε is accepted by this file but not by the other file.');
+});
 
 test('comparing with a file that another tab deleted says so', async ({ page, context }) => {
   const app = new App(page);

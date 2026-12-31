@@ -4,7 +4,7 @@ import { removeUselessProductions } from '../grammar/GrammarTransformations';
 import { toPda } from '../model/adapters';
 import { createDocument } from '../model/edit';
 import { normalise, triplesGrammar } from './pdaToCfg';
-import { requireRunnable } from './prepare';
+import { capitalLetters, requireRunnable } from './prepare';
 import { step, type Conversion } from './steps';
 
 const MAX_RULES = 5000;
@@ -23,6 +23,8 @@ function rulesText({ productions }: GrammarData): string {
 export function pdaToGrammar(doc: PdaDocument): Conversion {
   const problem = requireRunnable(doc);
   if (problem !== null) return { ok: false, reason: problem };
+  const capitals = capitalLetters(doc);
+  if (capitals !== null) return { ok: false, reason: capitals };
   const pda = toPda(doc);
   const normal = normalise(pda);
   const all = triplesGrammar(pda, normal, MAX_RULES);
