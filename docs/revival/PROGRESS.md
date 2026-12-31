@@ -286,3 +286,7 @@ Screenshots at 1440 and 820 px were looked at for the grammar, LL(1) and pumping
 
 - Evidence: `e2e/offline.spec.ts`. The icon test failed first (two manifest links, no icons), then passed, at `/` and at `/TuringCanvas/`. AC19 already passed when its test was written: the service worker worked before, only without icons. The test also draws a state, waits for it to be saved and checks that the font is there without a network.
 - `scripts/make-icons.mjs` draws the PNG files from `public/icons/icon.svg`; run it again only if the picture changes.
+
+### A push without a green check
+
+`a873336` was pushed to `main` although one unit test (`agree with grammars turned into automata`) had timed out in the local run. The script that chains checks, commit and push read the exit code of a `grep` instead of the check. The test needs 1.2 s alone and passed 5 s only because too many processes ran at once; the test and its limit are unchanged. The local scripts now start fewer browsers and refuse to commit or push files that a full green run has not seen.
