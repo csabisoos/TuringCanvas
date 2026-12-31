@@ -3,6 +3,7 @@ import { LINE_HEIGHT, measureText, transitionLayout } from '../../core/model/not
 import type { DocTransition, GraphDocument } from '../../types/document';
 import { describeTransition } from './names';
 import { TransitionShape, type TransitionMark } from './TransitionShape';
+import { useItemRole } from './useItemRole';
 
 interface Props {
   doc: GraphDocument;
@@ -32,15 +33,14 @@ export const TransitionEdge = memo(function TransitionEdge({
   const width = Math.max(24, ...layout.lines.map(measureText)) + 8;
   const height = layout.lines.length * LINE_HEIGHT + 8;
   const name = describeTransition(doc, transition);
+  const role = useItemRole(selected);
   return (
     <g
-      role="button"
-      tabIndex={0}
+      {...role}
       aria-label={name}
-      aria-pressed={selected}
       data-item-id={transition.id}
       data-transition-id={transition.id}
-      className="nopan cursor-pointer outline-offset-4"
+      className={`nopan outline-offset-4 ${role.role === 'button' ? 'cursor-pointer' : ''}`}
     >
       {layout.hidden > 0 && <title>{name}</title>}
       {/* Wider than what is seen, so that it can be hit. */}

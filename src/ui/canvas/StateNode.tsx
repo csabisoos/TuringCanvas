@@ -5,6 +5,7 @@ import { useSessionStore } from '../../store/sessionStore';
 import type { DocState, GraphKind } from '../../types/document';
 import { describeState } from './names';
 import { StateShape, type StateMark } from './StateShape';
+import { useItemRole } from './useItemRole';
 
 export type StateNodeType = Node<{ item: DocState; kind: GraphKind; mark: StateMark }, 'state'>;
 
@@ -18,18 +19,12 @@ export const StateNode = memo(function StateNode({
   const isEnd = useSessionStore(
     ({ connecting }) => connecting?.from === item.id || connecting?.over === item.id,
   );
+  const role = useItemRole(selected);
   return (
-    <div
-      role="button"
-      tabIndex={0}
-      aria-label={describeState(item, kind, mark === 'active')}
-      aria-pressed={selected}
-      title={Array.from(item.name).length > 5 ? item.name : undefined}
-      data-item-id={item.id}
-      data-state-id={item.id}
-      className="size-16 rounded-full"
-    >
+    <div className="relative size-16">
+      {/* Beside the button, whose name says it in words. */}
       <svg
+        aria-hidden="true"
         width={SIZE}
         height={SIZE}
         viewBox={[-STATE_RADIUS, -STATE_RADIUS, SIZE, SIZE].join(' ')}
@@ -42,6 +37,14 @@ export const StateNode = memo(function StateNode({
           selected={selected}
         />
       </svg>
+      <div
+        {...role}
+        aria-label={describeState(item, kind, mark === 'active')}
+        title={Array.from(item.name).length > 5 ? item.name : undefined}
+        data-item-id={item.id}
+        data-state-id={item.id}
+        className="absolute inset-0 rounded-full"
+      />
     </div>
   );
 });

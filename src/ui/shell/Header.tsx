@@ -14,6 +14,10 @@ import { isShortcut, withCommand } from './shortcuts';
 const LINK =
   'inline-flex h-10 items-center rounded px-3 max-[699px]:px-2 text-[15px] hover:bg-wash pointer-coarse:h-11';
 
+/** The header is made anew for every address. */
+const isAt = (address: string): 'page' | undefined =>
+  window.location.hash === address ? 'page' : undefined;
+
 export function Header({
   mode,
   title,
@@ -28,6 +32,7 @@ export function Header({
     <header className="flex h-14 flex-none items-center gap-1 border-b border-line bg-paper pr-4 pl-6 font-ui text-ink max-[1099px]:pl-4 max-[699px]:pr-2">
       <a
         href="#/"
+        aria-current={mode === 'start' ? 'page' : undefined}
         className={`mr-4 max-[699px]:mr-0 rounded font-math text-[21px] font-semibold ${isFile ? 'max-[699px]:sr-only max-[699px]:focus:not-sr-only' : ''}`}
       >
         TuringCanvas
@@ -52,10 +57,10 @@ export function Header({
               </Button>
             </>
           )}
-          <a href="#/help" className={LINK}>
+          <a href="#/help" aria-current={isAt('#/help')} className={LINK}>
             Help
           </a>
-          <a href="#/settings" className={LINK}>
+          <a href="#/settings" aria-current={isAt('#/settings')} className={LINK}>
             Settings
           </a>
           {showsExamples && (

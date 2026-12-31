@@ -11,7 +11,6 @@ export function Examples({ onClose }: { onClose: () => void }): ReactElement {
           <li key={id} className="border-t border-line">
             <button
               type="button"
-              aria-label={`${title}, ${note}`}
               onClick={() => {
                 onClose();
                 openNew(create());

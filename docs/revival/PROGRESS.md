@@ -455,3 +455,21 @@ Commits `7d0a245` and `d2968c8` (review findings); CI of `7d0a245` succeeded and
   imports it, and that file is not named by the plan and was there before this project. The app
   uses neither (it uses `conversions/complete.ts` and `model/diagnose.ts`); only unit tests do.
   Both can go when the user agrees.
+
+### Task 3 Accessibility: done; AC21 (Task 5, step 3): done
+
+- `e2e/screens.ts` lists 31 states of the screens. `e2e/accessibility.spec.ts` checks each in light
+  and dark with axe 4.14 (WCAG 2.1 A and AA). The tests found, and these are fixed: the grey link
+  to React Flow (contrast, 10 px), Moore states, the current step and examples whose spoken name
+  left out visible text, key hints of 13 px, subscripts of 10.8 px.
+- Windows keep the focus inside, close with Escape and give the focus back; 720 x 450 works;
+  nothing moves with reduced motion.
+- `e2e/controls.spec.ts` (AC21) clicks every control of 24 screens. It found that during a run the
+  states, transitions and notes were still announced as buttons, although a click did nothing. They are
+  pictures now. The header says which page is open (`aria-current`).
+- Decision: controls that are off need a reason. Menus show it as text; for buttons such as
+  "Next step" at the end of a run the test names it in a table.
+- axe finds about a third of the possible problems. No screen reader was used.
+- Left as they are: arrow-key moves in a row are one undo step; Ctrl+S does not save a label that
+  is still being typed; "Show it" does not move the view; after some deletions the focus starts again
+  at the top.

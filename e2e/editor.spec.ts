@@ -94,13 +94,13 @@ test('the selected state and transition look different', async ({ page }) => {
     );
   const empty = { position: { x: 20, y: 500 } };
   await app.canvas().click(empty);
-  const plain = [await look(app.state('q0')), await look(app.transition('q0', 'q1'))];
+  const plain = [await look(app.stateDrawing('q0')), await look(app.transition('q0', 'q1'))];
   await app.state('q0').click();
-  expect(await look(app.state('q0'))).not.toBe(plain[0]);
+  expect(await look(app.stateDrawing('q0'))).not.toBe(plain[0]);
   await app.transition('q0', 'q1').click();
   expect(await look(app.transition('q0', 'q1'))).not.toBe(plain[1]);
   await app.canvas().click(empty);
-  expect(await look(app.state('q0'))).toBe(plain[0]);
+  expect(await look(app.stateDrawing('q0'))).toBe(plain[0]);
 });
 
 test('a note stays visible while the selection changes', async ({ page }) => {

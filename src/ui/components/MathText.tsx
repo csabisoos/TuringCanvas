@@ -8,7 +8,7 @@ export function StateName({ name }: { name: string }): ReactElement {
       {parts ? (
         <>
           <i>{parts[1]}</i>
-          <sub className="text-[.72em] leading-none">{parts[2]}</sub>
+          <sub className="text-[max(14px,.72em)] leading-none">{parts[2]}</sub>
         </>
       ) : (
         name

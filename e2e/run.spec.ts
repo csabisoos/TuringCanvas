@@ -40,7 +40,7 @@ test('an accepting active state keeps its double circle', async ({ page }) => {
   await app.addState(300, 300);
   await app.toggleAccepting('q0');
   await app.run('');
-  const circles = app.state('q0').locator('circle');
+  const circles = app.stateDrawing('q0').locator('circle');
   await expect(circles).toHaveCount(2);
   const [fill, inner] = [
     await circles.first().evaluate((c) => getComputedStyle(c).fill),
@@ -209,7 +209,7 @@ for (const [width, height] of [
     await expect(app.result()).toContainText('Accepted');
     expect((await box(app.canvas())).height).toBeGreaterThan(250);
     // The end is in view although the drawing got less room.
-    await expect(app.canvas().getByRole('button', { name: /accepting/ })).toBeInViewport({
+    await expect(app.canvas().getByRole('img', { name: /accepting/ })).toBeInViewport({
       ratio: 0.99,
     });
   });
@@ -267,7 +267,7 @@ test('the tree stops a run that plays', async ({ page }) => {
   await page.getByRole('button', { name: 'Examples' }).click();
   await page
     .getByRole('dialog')
-    .getByRole('button', { name: /^Ends with ab,/ })
+    .getByRole('button', { name: /^Ends with ab / })
     .click();
   await app.stepThrough('aaaaaaaaaaab');
   await app.nextStep();

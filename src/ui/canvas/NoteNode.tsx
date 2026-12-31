@@ -4,6 +4,7 @@ import { removeItems, setNoteText } from '../../core/model/edit';
 import { editGraph } from '../../store/documentStore';
 import { stopEditing, useSessionStore } from '../../store/sessionStore';
 import type { DocNote } from '../../types/document';
+import { useItemRole } from './useItemRole';
 
 export type NoteNodeType = Node<{ item: DocNote }, 'note'>;
 
@@ -12,12 +13,11 @@ export const NoteNode = memo(function NoteNode({
   selected,
 }: NodeProps<NoteNodeType>): ReactElement {
   const isEditing = useSessionStore((s) => s.editing?.id === item.id);
+  const role = useItemRole(selected);
   return (
     <div
-      role="button"
-      tabIndex={0}
+      {...role}
       aria-label={`Note: ${item.text || 'empty'}`}
-      aria-pressed={selected}
       data-item-id={item.id}
       className={`w-56 rounded border bg-paper px-3 py-2 text-[15px] ${selected ? 'border-spot ring-1 ring-spot' : 'border-edge'}`}
     >

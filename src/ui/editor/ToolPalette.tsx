@@ -33,7 +33,7 @@ export function ToolPalette(): ReactElement {
           }}
         >
           <span className="max-[699px]:sr-only">{label}</span>
-          <kbd aria-hidden="true" className="font-ui text-[13px] opacity-75 max-[1099px]:hidden">
+          <kbd aria-hidden="true" className="font-ui text-sm opacity-75 max-[1099px]:hidden">
             {key}
           </kbd>
         </Button>

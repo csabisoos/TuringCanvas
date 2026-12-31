@@ -45,17 +45,27 @@ export class App {
   }
 
   state(name: string): Locator {
-    return this.canvas().getByRole('button', { name: new RegExp(`^${name}(,|$)`) });
+    return this.item(new RegExp(`^${name}(,|$)`));
+  }
+
+  /** A part of the drawing: a button, or a picture during a run. */
+  private item(name: RegExp): Locator {
+    return this.canvas().getByRole('button', { name }).or(this.canvas().getByRole('img', { name }));
+  }
+
+  /** The picture of the state; the button lies on top of it. */
+  stateDrawing(name: string): Locator {
+    return this.canvas()
+      .locator('.react-flow__node')
+      .filter({ has: this.page.locator(`[data-state-id][aria-label^="${name}"]`) });
   }
 
   transition(from: string, to: string): Locator {
-    return this.canvas().getByRole('button', {
-      name: new RegExp(`^Transition ${from} to ${to} on `),
-    });
+    return this.item(new RegExp(`^Transition ${from} to ${to} on `));
   }
 
   notes(): Locator {
-    return this.canvas().getByRole('button', { name: /^Note: / });
+    return this.item(/^Note: /);
   }
 
   async addNote(x: number, y: number, text: string): Promise<void> {

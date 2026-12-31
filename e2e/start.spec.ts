@@ -71,7 +71,7 @@ test('an example opens as a new file every time', async ({ page }) => {
   for (const count of [1, 2]) {
     await page.getByRole('button', { name: 'Examples' }).click();
     const examples = page.getByRole('dialog', { name: 'Examples' });
-    await expect(examples.getByRole('button', { name: /,/ })).toHaveCount(12);
+    await expect(examples.getByRole('listitem').getByRole('button')).toHaveCount(12);
     await examples.getByRole('button', { name: /^Binary multiples of 3/ }).click();
     await expect(app.state('q0')).toBeVisible();
     await app.toggleAccepting('q0');

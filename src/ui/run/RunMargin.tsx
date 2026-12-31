@@ -156,25 +156,32 @@ function Chain({
           ' and ',
         );
         return (
-          <li key={configuration.id} aria-current={isNow ? 'step' : undefined}>
+          <li key={configuration.id} aria-current={isNow ? 'step' : undefined} className="relative">
             <button
               type="button"
               ref={isNow ? current : undefined}
-              aria-label={`Step ${index.toString()}: ${text}`}
               onClick={() => {
                 showStep(index);
               }}
-              className={`flex min-h-9.5 w-full cursor-pointer items-center gap-3 px-7 text-left -outline-offset-3 pointer-coarse:min-h-11 ${isNow ? 'bg-spot font-semibold text-on-spot' : index > shown ? 'text-soft hover:bg-wash' : 'hover:bg-wash'}`}
+              className={`flex min-h-9.5 w-full cursor-pointer items-center gap-3 px-7 text-left -outline-offset-3 pointer-coarse:min-h-11 ${isNow ? 'bg-spot pr-32 font-semibold text-on-spot' : index > shown ? 'text-soft hover:bg-wash' : 'hover:bg-wash'}`}
             >
-              <span className="w-5.5 flex-none text-right">{index > 0 && '⊢'}</span>
-              <ConfigurationView doc={doc} configuration={configuration} input={simulation.input} />
-              {isNow && (
-                <span className="ml-auto flex-none font-ui text-sm font-normal">
-                  step {index.toLocaleString('en-US')}
-                  {total}
-                </span>
-              )}
+              {/* The whole text, where the view may cut it. */}
+              <span className="sr-only">{`Step ${index.toString()}: ${text}`}</span>
+              <span aria-hidden="true" className="flex min-w-0 items-center gap-3">
+                <span className="w-5.5 flex-none text-right">{index > 0 && '⊢'}</span>
+                <ConfigurationView
+                  doc={doc}
+                  configuration={configuration}
+                  input={simulation.input}
+                />
+              </span>
             </button>
+            {isNow && (
+              <span className="pointer-events-none absolute inset-y-0 right-7 flex items-center font-ui text-sm text-on-spot">
+                step {index.toLocaleString('en-US')}
+                {total}
+              </span>
+            )}
           </li>
         );
       })}

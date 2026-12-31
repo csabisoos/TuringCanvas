@@ -17,7 +17,7 @@ async function openExample(app: App, name: string): Promise<void> {
   await app.page.getByRole('link', { name: 'TuringCanvas' }).click();
   await app.page.getByRole('button', { name: 'Examples' }).click();
   await dialog(app.page)
-    .getByRole('button', { name: new RegExp(`^${name},`) })
+    .getByRole('button', { name: new RegExp(`^${name} `) })
     .click();
 }
 

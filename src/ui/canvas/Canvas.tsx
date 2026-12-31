@@ -178,6 +178,7 @@ function Drawing({
         onNodesChange={onNodesChange}
         nodesConnectable={false}
         nodesFocusable={false}
+        attributionPosition="bottom-left"
         nodesDraggable={!readOnly && !isConnecting}
         elementsSelectable={!readOnly && !isConnecting}
         disableKeyboardA11y

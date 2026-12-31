@@ -25,4 +25,8 @@
 
 .react-flow__attribution {
   background: none !important;
+  font-size: 14px !important;
+}
+.react-flow__attribution a {
+  color: var(--soft) !important;
 }
