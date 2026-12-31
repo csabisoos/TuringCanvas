@@ -10,6 +10,8 @@ export interface DocumentState {
   saveState: 'saved' | 'saving' | 'failed';
   /** Another tab changed the file, so this version was saved as a copy. */
   savedAsCopy: boolean;
+  /** Grows with every file opened, so that the interface can start afresh. */
+  openCount: number;
   past: TcDocument[];
   future: TcDocument[];
 }
@@ -22,6 +24,7 @@ const CLOSED: DocumentState = {
   loadedAt: null,
   saveState: 'saved',
   savedAsCopy: false,
+  openCount: 0,
   past: [],
   future: [],
 };
@@ -32,11 +35,24 @@ const { getState, setState } = useDocumentStore;
 let timer: ReturnType<typeof setTimeout> | undefined;
 let lastMerge: string | undefined;
 
-/** Clears the history. Edits of the file before are saved first. */
+const isBlank = (doc: TcDocument): boolean =>
+  doc.kind === 'grammar'
+    ? doc.rules.length === 0
+    : doc.kind === 'regex'
+      ? doc.expression === ''
+      : doc.states.length === 0 && doc.notes.length === 0;
+
+/**
+ * Clears the history. Edits of the file before are saved first. A document that is not in the
+ * library yet is stored at once unless it is blank.
+ */
 export function openDocument(doc: TcDocument, loadedAt: number | null): void {
   saveNow();
   lastMerge = undefined;
-  setState({ ...CLOSED, doc, loadedAt });
+  const isNew = loadedAt === null && !isBlank(doc);
+  const openCount = getState().openCount + 1;
+  setState({ ...CLOSED, doc, loadedAt, openCount, saveState: isNew ? 'saving' : 'saved' });
+  saveNow();
 }
 
 /** Returns false and keeps the file open if its last edits cannot be saved. */
@@ -44,7 +60,7 @@ export function closeDocument(): boolean {
   saveNow();
   if (getState().saveState === 'failed') return false;
   lastMerge = undefined;
-  setState(CLOSED);
+  setState({ ...CLOSED, openCount: getState().openCount + 1 });
   return true;
 }
 
@@ -122,4 +138,13 @@ export function saveNow(): void {
   });
 }
 
-if (typeof window !== 'undefined') window.addEventListener('pagehide', saveNow);
+export function dismissCopyNotice(): void {
+  setState({ savedAsCopy: false });
+}
+
+window.addEventListener('pagehide', saveNow);
+window.addEventListener('beforeunload', (event) => {
+  saveNow();
+  // The browser asks before it throws the drawing away.
+  if (getState().saveState === 'failed') event.preventDefault();
+});

@@ -1,4 +1,6 @@
 import { useState, useEffect, type ReactElement } from 'react';
+import { addState } from '../../core/model/edit';
+import { editGraph } from '../../store/documentStore';
 import { useAutomataStore } from '../../store/useAutomataStore';
 import { StackVisualizer } from '../pda/StackVisualizer';
 import { TapeVisualizer } from '../tm/TapeVisualizer';
@@ -23,8 +25,8 @@ export function Sidebar(): ReactElement {
 
 function EditPanel(): ReactElement {
   const nodes = useAutomataStore((s) => s.nodes);
-  const addNode = useAutomataStore((s) => s.addNode);
-  const clearStore = useAutomataStore((s) => s.clearStore);
+  const annotations = useAutomataStore((s) => s.annotations);
+  const clearDrawing = useAutomataStore((s) => s.clearDrawing);
   const markInitial = useAutomataStore((s) => s.markInitial);
   const markAccepting = useAutomataStore((s) => s.markAccepting);
   const deleteSelected = useAutomataStore((s) => s.deleteSelected);
@@ -56,7 +58,7 @@ function EditPanel(): ReactElement {
 
   function handleAddTransition(): void {
     if (canAddTransition) {
-      // Fast path: two nodes already selected — create a ε transition between them.
+      // Fast path: two states already selected — connect them.
       // In the order they were selected, not in the order they were created.
       const [from, to] = selectedNodeIds.filter((id) => selectedStateIds.includes(id));
       addTransition(from, to);
@@ -74,13 +76,7 @@ function EditPanel(): ReactElement {
     // Offset wraps every 5 nodes to start a second row.
     const col = count % 5;
     const row = Math.floor(count / 5);
-    addNode({
-      id: crypto.randomUUID(),
-      label: `q${String(count)}`,
-      isInitial: count === 0, // first node auto-marked initial
-      isAccepting: false,
-      position: { x: 80 + col * 160, y: 120 + row * 160 },
-    });
+    editGraph((doc) => addState(doc, { x: 80 + col * 160, y: 120 + row * 160 }).doc);
   }
 
   return (
@@ -289,8 +285,8 @@ function EditPanel(): ReactElement {
         id="sidebar-clear-btn"
         icon={<TrashIcon />}
         aria-label="Clear all states and transitions"
-        onClick={clearStore}
-        disabled={isEmpty}
+        onClick={clearDrawing}
+        disabled={isEmpty && annotations.length === 0}
         danger
       >
         Clear All

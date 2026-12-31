@@ -29,27 +29,13 @@ export function StateNode({
   const initialDraft = isMoore && mooreOutput !== undefined ? `${label} / ${mooreOutput}` : label;
   const [isEditing, setIsEditing] = useState(false);
   const [draft, setDraft] = useState(initialDraft);
-  const updateNodeLabel = useAutomataStore((s) => s.updateNodeLabel);
-  const updateMooreOutput = useAutomataStore((s) => s.updateMooreOutput);
+  const [problem, setProblem] = useState<string | null>(null);
+  const setStateText = useAutomataStore((s) => s.setStateText);
 
   function commit(): void {
-    const trimmed = draft.trim();
-    if (trimmed) {
-      if (isMoore && trimmed.includes('/')) {
-        const parts = trimmed.split('/').map((s) => s.trim());
-        if (parts.length >= 2) {
-          const lbl = parts[0] ?? '';
-          const out = parts[1] ?? '';
-          if (lbl) updateNodeLabel(id, lbl);
-          updateMooreOutput(id, out);
-        } else {
-          updateNodeLabel(id, trimmed);
-        }
-      } else {
-        updateNodeLabel(id, trimmed);
-      }
-    }
-    setIsEditing(false);
+    const next = setStateText(id, draft);
+    setProblem(next);
+    setIsEditing(next !== null);
   }
 
   // Build a descriptive label for screen readers
@@ -135,6 +121,7 @@ export function StateNode({
           <span
             onDoubleClick={() => {
               setDraft(isMoore && mooreOutput !== undefined ? `${label} / ${mooreOutput}` : label);
+              setProblem(null);
               setIsEditing(true);
             }}
             className="relative z-10 flex flex-col items-center justify-center text-xs font-semibold text-gray-100 select-none text-center leading-tight px-1 break-all max-w-[3rem]"
@@ -149,6 +136,15 @@ export function StateNode({
           </span>
         )}
       </div>
+
+      {isEditing && problem !== null && (
+        <p
+          role="alert"
+          className="absolute top-full mt-3 w-max max-w-48 rounded border border-red-800 bg-red-950 px-2 py-1 text-xs text-red-200"
+        >
+          {problem}
+        </p>
+      )}
 
       {/* React Flow connection handles — enlarged hit-target so drag-to-connect is reliable */}
       <Handle

@@ -29,9 +29,8 @@ const PRESETS: { label: string; regex: string; desc: string }[] = [
 ];
 
 export const RegexEditorView: React.FC = (): React.ReactElement => {
-  const setContentView = useAutomataStore((s) => s.setContentView);
   const returnToDashboard = useAutomataStore((s) => s.returnToDashboard);
-  const applyConvertedDFA = useAutomataStore((s) => s.applyConvertedDFA);
+  const openConverted = useAutomataStore((s) => s.openConverted);
 
   const [regexInput, setRegexInput] = useState<string>('(0+1)*00');
 
@@ -56,8 +55,7 @@ export const RegexEditorView: React.FC = (): React.ReactElement => {
     if (!ast) return;
     try {
       const { nodes, edges } = ThompsonCompiler.compile(ast);
-      applyConvertedDFA(nodes, edges);
-      setContentView('editor');
+      openConverted('fa', nodes, edges);
     } catch (err: unknown) {
       alert(err instanceof Error ? err.message : 'Compilation failed.');
     }
@@ -74,14 +72,6 @@ export const RegexEditorView: React.FC = (): React.ReactElement => {
           className="px-3.5 py-1.5 bg-gray-800 hover:bg-gray-700 text-gray-300 rounded-lg text-sm font-medium transition flex items-center gap-2"
         >
           <span>←</span> Back to Dashboard
-        </button>
-        <button
-          onClick={(): void => {
-            setContentView('editor');
-          }}
-          className="px-3.5 py-1.5 bg-gray-800 hover:bg-gray-700 text-gray-300 rounded-lg text-sm font-medium transition flex items-center gap-2"
-        >
-          Go to Canvas <span>→</span>
         </button>
       </div>
 

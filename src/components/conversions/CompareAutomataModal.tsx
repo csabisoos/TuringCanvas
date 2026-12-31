@@ -3,7 +3,8 @@ import { useState, useMemo } from 'react';
 import { useAutomataStore } from '../../store/useAutomataStore';
 import { checkEquivalence, type EquivalenceCheckResult } from '../../core/automataEquivalence';
 import { DFAMinimizer } from '../../core/DFAMinimizer';
-import { parseJFF } from '../../core/io/JFFParser';
+import { openText } from '../../core/io/jff';
+import { toLegacyGraph } from '../../core/model/adapters';
 import { parseRegex } from '../../core/regex/RegexParser';
 import { ThompsonCompiler } from '../../core/regex/ThompsonCompiler';
 import {
@@ -125,15 +126,11 @@ export const CompareAutomataModal: React.FC = (): React.ReactElement | null => {
     reader.onload = (event): void => {
       const xml = event.target?.result;
       if (typeof xml === 'string') {
-        try {
-          const parsed = parseJFF(xml);
-          setM2Graph({
-            nodes: parsed.nodes,
-            edges: parsed.edges,
-            name: file.name,
-          });
-        } catch {
-          alert('Failed to parse JFLAP XML file.');
+        const result = openText(file.name, xml);
+        if (result.status === 'ok' && result.doc.kind === 'fa') {
+          setM2Graph({ ...toLegacyGraph(result.doc), name: file.name });
+        } else {
+          alert('Choose a file with a finite automaton.');
         }
       }
     };

@@ -111,7 +111,7 @@ export function HelpView(): ReactNode {
         <button
           type="button"
           onClick={() => {
-            returnToDashboard(false);
+            returnToDashboard();
           }}
           className="px-6 py-2 rounded-md bg-indigo-600 text-white font-medium text-sm hover:bg-indigo-500 transition-colors"
         >

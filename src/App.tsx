@@ -11,6 +11,7 @@ import { GrammarEditorView } from './components/views/GrammarEditorView';
 import { PumpingGameView } from './components/views/PumpingGameView';
 import { LSystemView } from './components/views/LSystemView';
 import { ErrorBoundary } from './ui/ErrorBoundary';
+import { OpenFileMessages } from './ui/OpenFile';
 
 function App(): ReactElement {
   const contentView = useAutomataStore((s) => s.contentView);
@@ -33,6 +34,7 @@ function App(): ReactElement {
     <div className="h-dvh bg-gray-950 text-gray-100 flex flex-col overflow-hidden">
       {/* ── Top bar ─────────────────────────────────────────────────────── */}
       <Topbar />
+      <OpenFileMessages />
 
       {/* ── Body: sidebar + switchable content area ─────────────────────── */}
       <div className="flex flex-1 min-h-0">

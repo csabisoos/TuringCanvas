@@ -1,7 +1,12 @@
 import { useState, useRef, useEffect, useCallback, type ReactElement } from 'react';
 import { BaseEdge, EdgeLabelRenderer, useInternalNode, type EdgeProps } from '@xyflow/react';
 import { edgeGeometry, type Point } from '../../core/model/edgeGeometry';
-import { useAutomataStore } from '../../store/useAutomataStore';
+import { labelHint } from '../../core/model/labels';
+import { useDocumentStore } from '../../store/documentStore';
+import { PENDING_ID, useAutomataStore } from '../../store/useAutomataStore';
+
+/** One array, because a new one would make the store report a change every time. */
+const NO_SYMBOLS: string[] = [];
 
 /** Half of the 56 px circle that StateNode draws. */
 const STATE_RADIUS = 28;
@@ -20,12 +25,19 @@ function useCentre(nodeId: string): Point | null {
 
 interface EdgeInputProps {
   initialValue: string;
-  onCommit: (value: string) => void;
+  /** Returns what is wrong with the text; then the field stays open. */
+  onCommit: (value: string) => string | null;
   onCancel: () => void;
 }
 
 function EdgeInput({ initialValue, onCommit, onCancel }: EdgeInputProps): ReactElement {
   const [draft, setDraft] = useState(initialValue);
+  const [problem, setProblem] = useState<string | null>(null);
+  const hint = useDocumentStore(({ doc }) =>
+    !doc || doc.kind === 'grammar' || doc.kind === 'regex'
+      ? ''
+      : labelHint(doc.kind, doc.kind === 'tm' ? doc.tapes : 1),
+  );
   const inputRef = useRef<HTMLInputElement>(null);
   // Track whether commit has been called so onBlur doesn't double-fire.
   const committedRef = useRef(false);
@@ -41,8 +53,9 @@ function EdgeInput({ initialValue, onCommit, onCancel }: EdgeInputProps): ReactE
 
   const handleCommit = useCallback(() => {
     if (committedRef.current) return;
-    committedRef.current = true;
-    onCommit(draft);
+    const next = onCommit(draft);
+    committedRef.current = next === null;
+    setProblem(next);
   }, [draft, onCommit]);
 
   const handleBlur = useCallback(() => {
@@ -69,28 +82,38 @@ function EdgeInput({ initialValue, onCommit, onCancel }: EdgeInputProps): ReactE
   );
 
   return (
-    <input
-      ref={inputRef}
-      value={draft}
-      onChange={(e) => {
-        setDraft(e.target.value);
-      }}
-      onBlur={handleBlur}
-      onKeyDown={handleKeyDown}
-      onMouseDown={(e) => {
-        e.stopPropagation();
-      }}
-      onPointerDown={(e) => {
-        e.stopPropagation();
-      }}
-      onTouchStart={(e) => {
-        e.stopPropagation();
-      }}
-      onClick={(e) => {
-        e.stopPropagation();
-      }}
-      className="min-w-24 max-w-48 text-center text-xs bg-indigo-950 border border-indigo-400 text-indigo-100 outline-none rounded px-2 py-0.5 focus:ring-1 focus:ring-indigo-400"
-    />
+    <div className="flex flex-col items-center gap-1">
+      <input
+        ref={inputRef}
+        aria-label="Transition label"
+        aria-invalid={problem !== null}
+        value={draft}
+        onChange={(e) => {
+          setDraft(e.target.value);
+        }}
+        onBlur={handleBlur}
+        onKeyDown={handleKeyDown}
+        onMouseDown={(e) => {
+          e.stopPropagation();
+        }}
+        onPointerDown={(e) => {
+          e.stopPropagation();
+        }}
+        onTouchStart={(e) => {
+          e.stopPropagation();
+        }}
+        onClick={(e) => {
+          e.stopPropagation();
+        }}
+        className="min-w-24 max-w-48 text-center text-xs bg-indigo-950 border border-indigo-400 text-indigo-100 outline-none rounded px-2 py-0.5 focus:ring-1 focus:ring-indigo-400"
+      />
+      <p
+        role={problem === null ? undefined : 'alert'}
+        className={`max-w-64 rounded border px-2 py-1 text-center text-xs ${problem === null ? 'border-gray-700 bg-gray-900 text-gray-300' : 'border-red-800 bg-red-950 text-red-200'}`}
+      >
+        {problem ?? hint}
+      </p>
+    </div>
   );
 }
 
@@ -104,12 +127,16 @@ export function EditableEdge({
   markerEnd,
 }: EdgeProps): ReactElement | null {
   // Read symbols directly from the store by edge id.
-  const storeSymbols = useAutomataStore((s) => s.edges.find((e) => e.id === id)?.symbols ?? ['ε']);
+  const storeSymbols = useAutomataStore(
+    (s) => s.edges.find((e) => e.id === id)?.symbols ?? NO_SYMBOLS,
+  );
   const sourceName = useAutomataStore((s) => s.nodes.find((n) => n.id === source)?.label ?? '');
   const targetName = useAutomataStore((s) => s.nodes.find((n) => n.id === target)?.label ?? '');
-  const updateEdgeSymbols = useAutomataStore((s) => s.updateEdgeSymbols);
+  const setEdgeText = useAutomataStore((s) => s.setEdgeText);
+  const cancelTransition = useAutomataStore((s) => s.cancelTransition);
 
-  const [isEditing, setIsEditing] = useState(false);
+  const isPending = id === PENDING_ID;
+  const [isEditing, setIsEditing] = useState(isPending);
 
   const hasOpposite = useAutomataStore(
     (s) => source !== target && s.edges.some((e) => e.source === target && e.target === source),
@@ -117,32 +144,23 @@ export function EditableEdge({
   const sourceCentre = useCentre(source);
   const targetCentre = useCentre(target);
 
-  const handleCommit = useCallback(
-    (rawValue: string) => {
-      let symbols: string[];
-      if (rawValue.includes(';')) {
-        // PDA/TM transitions: separate multiple rules by newline or pipe
-        const lines = rawValue
-          .split(/[\n|]/)
-          .map((s) => s.trim())
-          .filter(Boolean);
-        symbols = lines.length > 0 ? lines : [rawValue.trim()];
-      } else {
-        symbols = rawValue
-          .split(',')
-          .map((s) => s.trim())
-          .filter(Boolean);
-      }
-      const finalSymbols = symbols.length > 0 ? symbols : ['ε'];
-      updateEdgeSymbols(id, finalSymbols);
-      setIsEditing(false);
-    },
-    [id, updateEdgeSymbols],
-  );
-
   const handleCancel = useCallback(() => {
+    if (isPending) cancelTransition();
     setIsEditing(false);
-  }, []);
+  }, [isPending, cancelTransition]);
+
+  const handleCommit = useCallback(
+    (text: string) => {
+      if (isPending && text.trim() === '') {
+        handleCancel();
+        return null;
+      }
+      const problem = setEdgeText(id, text);
+      if (problem === null) setIsEditing(false);
+      return problem;
+    },
+    [id, isPending, handleCancel, setEdgeText],
+  );
 
   const handleLabelClick = useCallback((e: React.MouseEvent) => {
     e.stopPropagation();

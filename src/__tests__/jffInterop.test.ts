@@ -1,7 +1,22 @@
 import { describe, it, expect } from 'vitest';
-import { parseJFF } from '../core/io/JFFParser';
-import { serializeJFF } from '../core/io/JFFSerializer';
+import { readJff, serializeJff } from '../core/io/jff';
+import { fromLegacyGraph, toLegacyGraph } from '../core/model/adapters';
 import type { AutomataNode, AutomataEdge } from '../types/ui';
+
+function parseJFF(xml: string): { nodes: AutomataNode[]; edges: AutomataEdge[] } {
+  const result = readJff(xml, 'sample');
+  if (result.status !== 'ok' || result.doc.kind !== 'fa') throw new Error('not opened');
+  const { nodes, edges } = toLegacyGraph(result.doc);
+  // Ids are given anew on opening, so the states are found by their names: q0 is '0'.
+  const id = new Map(nodes.map((n) => [n.id, n.label.slice(1)]));
+  const of = (old: string): string => id.get(old) ?? '';
+  return {
+    nodes: nodes.map((n) => ({ ...n, id: of(n.id) })),
+    edges: edges.map((e) => ({ ...e, source: of(e.source), target: of(e.target) })),
+  };
+}
+const serializeJFF = (nodes: AutomataNode[], edges: AutomataEdge[]): string =>
+  serializeJff(fromLegacyGraph('fa', { nodes, edges }).doc).xml;
 
 describe('JFLAP .jff Interoperability', () => {
   const sampleJFF = `<?xml version="1.0" encoding="UTF-8"?>
@@ -115,8 +130,10 @@ describe('JFLAP .jff Interoperability', () => {
     expect(reimported1to0?.symbols).toContain('ε');
   });
 
-  it('throws an error if XML is malformed or not a supported structure', () => {
-    expect(() => parseJFF('<invalid>')).toThrow();
-    expect(() => parseJFF('<structure><type>unsupported</type></structure>')).toThrow();
+  it('reports an error if XML is malformed or not a supported structure', () => {
+    expect(readJff('<invalid>', 'sample').status).toBe('error');
+    expect(readJff('<structure><type>unsupported</type></structure>', 'sample').status).toBe(
+      'error',
+    );
   });
 });

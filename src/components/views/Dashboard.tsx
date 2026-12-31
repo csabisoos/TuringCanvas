@@ -1,7 +1,8 @@
 import { useState, type ReactElement, type ReactNode } from 'react';
 import { useAutomataStore } from '../../store/useAutomataStore';
 import { getMachineTypesByCategory } from '../../types/machineTypes';
-import { getRecentFiles, type RecentFile } from '../../core/io/recentFiles';
+import { listFiles } from '../../store/library';
+import { mayLeaveDrawing, openFromDisk, openFromLibrary } from '../../ui/OpenFile';
 import type { MachineType } from '../../types/machineTypes';
 
 const CATEGORIES_ORDER: ('automata' | 'machines' | 'formal-languages' | 'analysis')[] = [
@@ -12,12 +13,11 @@ const CATEGORIES_ORDER: ('automata' | 'machines' | 'formal-languages' | 'analysi
 ];
 
 export function Dashboard(): ReactNode {
-  const openEditor = useAutomataStore((s) => s.openEditor);
-  const setContentView = useAutomataStore((s) => s.setContentView);
-  const openFile = useAutomataStore((s) => s.openFile);
-  const deserialize = useAutomataStore((s) => s.deserialize);
-
-  const [recentFiles] = useState<RecentFile[]>(() => getRecentFiles());
+  const startEditor = useAutomataStore((s) => s.openEditor);
+  const openEditor = (type: MachineType): void => {
+    if (mayLeaveDrawing()) startEditor(type);
+  };
+  const [recentFiles] = useState(listFiles);
 
   return (
     <div className="min-h-full flex-none bg-gray-950 text-gray-100 flex flex-col items-center justify-center px-4 py-12">
@@ -94,32 +94,35 @@ export function Dashboard(): ReactNode {
       {/* Recent Files and Quick Actions */}
       <footer className="mt-8 w-full max-w-2xl space-y-4 text-center">
         {/* Recent Files */}
-        <div>
-          <h3 className="text-sm font-medium uppercase tracking-wider text-gray-400 mb-2">
-            Recent Files
+        <section aria-labelledby="recent-files">
+          <h3
+            id="recent-files"
+            className="text-sm font-medium uppercase tracking-wider text-gray-400 mb-2"
+          >
+            Recent files
           </h3>
           {recentFiles.length > 0 ? (
             <div className="flex flex-col gap-1.5 max-h-48 overflow-y-auto">
-              {recentFiles.map((rf) => (
-                <div
-                  key={rf.id}
+              {recentFiles.map((file) => (
+                <button
+                  key={file.id}
+                  type="button"
                   onClick={() => {
-                    deserialize(rf.json);
-                    openEditor((rf.machineType || 'fa') as MachineType);
+                    openFromLibrary(file.id);
                   }}
-                  className="p-2.5 bg-gray-900 hover:bg-gray-800 rounded-lg border border-gray-800 flex items-center justify-between text-xs cursor-pointer transition-colors"
+                  className="p-2.5 bg-gray-900 hover:bg-gray-800 rounded-lg border border-gray-800 flex items-center justify-between gap-4 text-xs cursor-pointer transition-colors"
                 >
-                  <span className="text-white font-medium">{rf.name}</span>
-                  <span className="text-gray-400 font-mono text-[11px]">
-                    {rf.nodeCount} states • {new Date(rf.lastModified).toLocaleDateString()}
+                  <span className="text-white font-medium truncate">{file.name}</span>
+                  <span className="text-gray-400 shrink-0">
+                    {new Date(file.updatedAt).toLocaleString()}
                   </span>
-                </div>
+                </button>
               ))}
             </div>
           ) : (
-            <p className="text-xs text-gray-500">No recently saved or opened files yet.</p>
+            <p className="text-xs text-gray-500">No files yet.</p>
           )}
-        </div>
+        </section>
 
         {/* Quick Actions */}
         <div>
@@ -130,7 +133,7 @@ export function Dashboard(): ReactNode {
             <button
               type="button"
               onClick={() => {
-                setContentView('editor');
+                openEditor('fa');
               }}
               className="px-4 py-2 rounded-md bg-indigo-600 text-white font-medium text-sm hover:bg-indigo-500 transition-colors"
             >
@@ -139,20 +142,11 @@ export function Dashboard(): ReactNode {
             <button
               type="button"
               onClick={() => {
-                void openFile();
+                void openFromDisk();
               }}
               className="px-4 py-2 rounded-md bg-gray-800 text-gray-300 font-medium text-sm hover:bg-gray-700 transition-colors"
             >
               Open
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setContentView('editor');
-              }}
-              className="px-4 py-2 rounded-md bg-gray-800 text-gray-300 font-medium text-sm hover:bg-gray-700 transition-colors"
-            >
-              Examples
             </button>
           </div>
         </div>

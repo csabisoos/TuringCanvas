@@ -157,3 +157,16 @@ Screenshots at 1440 and 820 px were looked at for the grammar, LL(1) and pumping
 - Decision: after a conflict between two tabs the whole undo history moves to the copy. Otherwise undo would lead back to the other tab's file and overwrite it.
 - Decision: old recent files for which only the kind is unclear use the kind the old list recorded. Entries that cannot be read stay in the old list, the others leave it, so nothing is imported twice.
 - `savedAsCopy` is an extra field for the message that the spec asks for in 4.5.
+
+### Task 6: The old UI on the new store: done
+
+- Evidence: 52 unit tests failed before the change. Every flow in `e2e/files.spec.ts` passes through the real interface: reload, old files, broken file, JFLAP there and back, undo of every edit, unreadable label, full storage.
+- Found by the browser test and fixed: the preferences were written on every change, so a full storage crashed the app at the first click.
+- Changed expectations, as planned: parallel transitions are one with several labels; only finite automata start with ε, for other machines the label is asked for first; 100 steps of history. The store tests for `serialize`, `deserialize`, `importJFF` and `exportJFF` went with these functions; `json.test.ts`, `jff.test.ts` and `jffInterop.test.ts` check the same on the new modules.
+- Decision: notes have no colour any more. The document of spec 4.2 has none, so a colour would be lost on reload.
+- Decision: a machine converted into another kind, and an expression turned into an automaton, open as a new file. The file they came from stays as it is.
+- Decision: an opened or converted drawing is stored at once, not only after its first edit.
+- Decision: "Examples" on the start screen did nothing and is gone until Milestone 5 adds examples. "New" makes a finite automaton.
+- Shortcut until Milestone 8: files with grammars or expressions are refused with a message, because their old screens do not work on documents.
+- Until Milestone 5 adds addresses, a reload leads to the start screen; the file is first in "Recent files".
+- If a drawing cannot be stored, the page asks before it closes or another file replaces the drawing.

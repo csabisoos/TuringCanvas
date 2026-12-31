@@ -1,7 +1,8 @@
 import { create } from 'zustand';
-import { persist, createJSONStorage } from 'zustand/middleware';
+import { persist, createJSONStorage, type StateStorage } from 'zustand/middleware';
 import type { NodeChange, EdgeChange, Connection } from '@xyflow/react';
-import type { AutomataNode, AutomataEdge, CanvasAnnotation, AnnotationColor } from '../types/ui';
+import type { DocumentKind, GraphDocument, GraphKind, TcDocument } from '../types/document';
+import type { AutomataNode, AutomataEdge, CanvasAnnotation } from '../types/ui';
 import type { FastRunResult, RunOutcome } from '../types/simulation';
 import type { TestCase } from '../types/batchTest';
 import type { PDASimulationStep } from '../types/pda';
@@ -9,21 +10,27 @@ import type { TMStep } from '../types/tm';
 import type { TransducerStep } from '../types/transducers';
 import { runLegacy } from './legacyRun';
 import { completeDFA } from '../core/trapStateGenerator';
-import { parseJFF } from '../core/io/JFFParser';
-import { serializeJFF } from '../core/io/JFFSerializer';
 import { exportToTikZ } from '../core/io/TikZExporter';
 import { generateAutomataSVG, exportSVGFile, exportPNGFile } from '../core/io/imageExporter';
-import { saveRecentFile } from '../core/io/recentFiles';
-import { autoLayout } from '../core/layout/graphLayout';
 import type { LayoutAlgorithm } from '../core/layout/graphLayout';
-
-// ── Serialized payload shape ──────────────────────────────────────────────────
-
-interface SerializedGraph {
-  nodes: AutomataNode[];
-  edges: AutomataEdge[];
-  annotations?: CanvasAnnotation[];
-}
+import { fromLegacyGraph, toLegacyGraph } from '../core/model/adapters';
+import {
+  addNote,
+  arrange,
+  connect,
+  createDocument,
+  moveItems,
+  removeItems,
+  renameProblem,
+  renameState,
+  setAccepting,
+  setInitial,
+  setLabels,
+  setNoteText,
+  setOutput,
+} from '../core/model/edit';
+import { parseLabels } from '../core/model/labels';
+import { edit, editGraph, openDocument, saveNow, useDocumentStore } from './documentStore';
 
 // ── Store types ───────────────────────────────────────────────────────────────
 
@@ -81,9 +88,14 @@ const DEFAULT_PREFERENCES: UserPreferences = {
   telemetry: false,
 };
 
+/** The transition whose label is still being typed; it is not in the document yet. */
+export const PENDING_ID = 'pending-transition';
+
 interface AutomataState {
+  /** nodes, edges, annotations and machineType only show the open document; see `project`. */
   nodes: AutomataNode[];
   edges: AutomataEdge[];
+  pendingTransition: { source: string; target: string } | null;
   editorMode: EditorMode;
   editorTool: EditorTool;
 
@@ -97,8 +109,6 @@ interface AutomataState {
   selectedNodeIds: string[];
   /** Selected transitions. */
   selectedEdgeIds: string[];
-  /** True between the first and the last change of a drag, so one drag is one history entry. */
-  isDragging: boolean;
 
   // ── Simulation state ──────────────────────────────────────────────────────
   /** The set of node ids currently highlighted as "active" in the simulation. */
@@ -147,11 +157,6 @@ interface AutomataState {
   isCfgPdaModalOpen: boolean;
   /** Generated LaTeX/TikZ code. */
   latexCode: string;
-  /** Undo history stack. */
-  past: { nodes: AutomataNode[]; edges: AutomataEdge[] }[];
-  /** Redo history stack. */
-  future: { nodes: AutomataNode[]; edges: AutomataEdge[] }[];
-
   /** Sticky notes and markdown annotations on the canvas. */
   annotations: CanvasAnnotation[];
 
@@ -160,16 +165,13 @@ interface AutomataState {
 }
 
 interface AutomataActions {
-  addNode: (node: AutomataNode) => void;
-  updateNodeLabel: (nodeId: string, label: string) => void;
-  updateMooreOutput: (nodeId: string, output: string) => void;
-  addEdge: (edge: AutomataEdge) => void;
-  /**
-   * Convenience action called by the Sidebar "Add Transition" button.
-   * Creates an edge with a default `ε` symbol between `source` and `target`.
-   */
+  /** Renames a state; 'name / output' for Moore machines. Returns what is wrong, or null. */
+  setStateText: (nodeId: string, text: string) => string | null;
+  /** Finite automata get an ε transition; for other machines the label is asked for first. */
   addTransition: (source: string, target: string) => void;
-  updateEdgeSymbols: (edgeId: string, symbols: string[]) => void;
+  cancelTransition: () => void;
+  /** Reads the text of a label field. Returns what is wrong, or null. */
+  setEdgeText: (edgeId: string, text: string) => string | null;
   /** Sets the node with `id` as the only initial state (clears others). */
   markInitial: (id: string) => void;
   /** Toggles the accepting status of the node with `id`. */
@@ -178,36 +180,17 @@ interface AutomataActions {
   setSelectedElements: (nodeIds: string[], edgeIds: string[]) => void;
   /** Removes all currently selected nodes and edges from the store, then clears selection. */
   deleteSelected: (nodeIds: string[], edgeIds: string[]) => void;
-  clearStore: () => void;
-  /** Reverts the last graph action. */
-  undo: () => void;
-  /** Re-applies the next undone graph action. */
-  redo: () => void;
-  /** Whether an undo operation is available. */
-  canUndo: () => boolean;
-  /** Whether a redo operation is available. */
-  canRedo: () => boolean;
+  /** Removes everything from the canvas. */
+  clearDrawing: () => void;
   /** Switches the editor between 'edit' and 'simulate' modes. */
   setEditorMode: (mode: EditorMode) => void;
   /** Switches the canvas interaction tool between 'select' and 'connect'. */
   setEditorTool: (tool: EditorTool) => void;
-  /** Returns a JSON string of the current nodes and edges. */
-  serialize: () => string;
-  /**
-   * Overwrites the store with the graph encoded in `json`.
-   * Throws a `TypeError` if the string is not valid JSON or the payload
-   * is structurally invalid (missing/wrong-typed `nodes` or `edges` keys).
-   * The store is left **unmodified** when an error is thrown.
-   */
-  deserialize: (json: string) => void;
   /** Applies selection and position changes from React Flow. Deleting goes through `deleteSelected`. */
   onNodesChange: (changes: NodeChange[]) => void;
   /** Applies selection changes from React Flow. */
   onEdgesChange: (changes: EdgeChange[]) => void;
-  /**
-   * Handles a new connection drawn between two handles.
-   * Creates a new `AutomataEdge` with a default `ε` symbol.
-   */
+  /** Handles a new connection drawn between two handles. */
   onConnect: (connection: Connection) => void;
 
   // ── Simulation actions ────────────────────────────────────────────────────
@@ -273,17 +256,15 @@ interface AutomataActions {
   /** Sets active highlighted node IDs on the canvas. */
   setActiveNodeIds: (ids: string[]) => void;
   /** Adds a canvas sticky note annotation. */
-  addAnnotation: (
-    position?: { x: number; y: number },
-    text?: string,
-    color?: AnnotationColor,
-  ) => void;
-  /** Updates text, color or position of an existing annotation. */
-  updateAnnotation: (id: string, updates: Partial<CanvasAnnotation>) => void;
+  addAnnotation: (position: { x: number; y: number }, text?: string) => void;
+  /** Updates the text of an existing annotation. */
+  updateAnnotation: (id: string, text: string) => void;
   /** Deletes an annotation from the canvas. */
   deleteAnnotation: (id: string) => void;
   /** Replaces the current canvas with the converted DFA nodes and edges. */
   applyConvertedDFA: (nodes: AutomataNode[], edges: AutomataEdge[]) => void;
+  /** Opens a converted machine as a new file, because its kind is another one. */
+  openConverted: (kind: GraphKind, nodes: AutomataNode[], edges: AutomataEdge[]) => void;
   /**
    * Clears all simulation state back to the "not started" baseline.
    */
@@ -298,8 +279,7 @@ interface AutomataActions {
   setSidebarCollapsed: (collapsed: boolean) => void;
   /** Switches to the editor for the given machine type. */
   openEditor: (type: MachineType) => void;
-  /** Returns to the dashboard; optionally clears the current workspace. */
-  returnToDashboard: (clearWorkspace?: boolean) => void;
+  returnToDashboard: () => void;
 
   // ── Preferences actions ────────────────────────────────────────────────────
   /** Updates preferences partially (merged with existing). */
@@ -308,53 +288,42 @@ interface AutomataActions {
   resetPreferences: () => void;
 
   // ── File operations ────────────────────────────────────────────────────────
-  /** Creates a new empty file. */
-  newFile: () => void;
-  /** Opens a file using the File System Access API. */
-  openFile: () => Promise<void>;
-  /** Saves the current file. */
-  saveFile: () => Promise<void>;
-  /** Saves the current file with a new name. */
-  saveFileAs: () => Promise<void>;
   /** Exports the current canvas as an image (PNG or SVG). */
   exportImage: (format?: 'png' | 'svg') => void;
   /** Exports the current automaton as LaTeX/TikZ. */
   exportLaTeX: () => void;
   /** Closes the LaTeX export modal. */
   closeLatexModal: () => void;
-  /** Imports a JFLAP .jff XML file string into the current workspace. */
-  importJFF: (xmlString: string) => void;
-  /** Exports the current automaton as a JFLAP .jff XML string. */
-  exportJFF: () => string;
 }
 
 type AutomataStore = AutomataState & AutomataActions;
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
-const MAX_HISTORY = 50;
+const isGraph = (doc: TcDocument | null): doc is GraphDocument =>
+  doc !== null && doc.kind !== 'grammar' && doc.kind !== 'regex';
 
-function snapshot(
+/** Puts states and transitions of the old shape into a document. */
+function withGraph<D extends GraphDocument>(
+  doc: D,
   nodes: AutomataNode[],
   edges: AutomataEdge[],
-): { nodes: AutomataNode[]; edges: AutomataEdge[] } {
-  return {
-    nodes: nodes.map((n) => ({ ...n, position: { ...n.position } })),
-    edges: edges.map((e) => ({ ...e, symbols: [...e.symbols] })),
-  };
+): D {
+  const { states, transitions } = fromLegacyGraph(doc.kind, { nodes, edges }).doc;
+  return { ...doc, states, transitions };
 }
 
-function recordPast(
-  past: { nodes: AutomataNode[]; edges: AutomataEdge[] }[],
-  nodes: AutomataNode[],
-  edges: AutomataEdge[],
-): { nodes: AutomataNode[]; edges: AutomataEdge[] }[] {
-  const newPast = [...past, snapshot(nodes, edges)];
-  if (newPast.length > MAX_HISTORY) {
-    newPast.shift();
-  }
-  return newPast;
-}
+const ALL_CLOSED = {
+  isNfaToDfaModalOpen: false,
+  isMinimizationModalOpen: false,
+  isGnfaModalOpen: false,
+  isCompareModalOpen: false,
+  isTreeModalOpen: false,
+  isCfgPdaModalOpen: false,
+} as const;
+
+/** Every finished drag gets a new key, so that each is one step for undo. */
+let dragCount = 0;
 
 /** Returns the same array when nothing changed, so subscribers do not render again. */
 function applySelection(selected: string[], changes: (NodeChange | EdgeChange)[]): string[] {
@@ -383,6 +352,7 @@ const SIMULATION_RESET = {
 const INITIAL_STATE: AutomataState = {
   nodes: [],
   edges: [],
+  pendingTransition: null,
   editorMode: 'edit',
   editorTool: 'select',
   contentView: 'dashboard',
@@ -390,50 +360,36 @@ const INITIAL_STATE: AutomataState = {
   machineType: null,
   selectedNodeIds: [],
   selectedEdgeIds: [],
-  isDragging: false,
   preferences: DEFAULT_PREFERENCES,
   testCases: [],
   isBatchModalOpen: false,
   isLatexModalOpen: false,
-  isNfaToDfaModalOpen: false,
-  isMinimizationModalOpen: false,
-  isGnfaModalOpen: false,
-  isCompareModalOpen: false,
-  isTreeModalOpen: false,
-  isCfgPdaModalOpen: false,
+  ...ALL_CLOSED,
   latexCode: '',
-  past: [],
-  future: [],
   annotations: [],
   ...SIMULATION_RESET,
 };
 
-function parseAndValidate(json: string): SerializedGraph {
-  // JSON.parse throws SyntaxError on malformed input — let it propagate.
-  const raw: unknown = JSON.parse(json);
-
-  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) {
-    throw new TypeError('Deserialization error: payload must be a JSON object.');
-  }
-
-  const obj = raw as Record<string, unknown>;
-
-  if (!Array.isArray(obj.nodes)) {
-    throw new TypeError('Deserialization error: "nodes" must be an array.');
-  }
-
-  if (!Array.isArray(obj.edges)) {
-    throw new TypeError('Deserialization error: "edges" must be an array.');
-  }
-
-  const annotations = Array.isArray(obj.annotations) ? (obj.annotations as CanvasAnnotation[]) : [];
-
-  return {
-    nodes: obj.nodes as AutomataNode[],
-    edges: obj.edges as AutomataEdge[],
-    annotations,
-  };
-}
+/** Preferences that cannot be stored must not stop the app: every change writes them. */
+const safeStorage: StateStorage = {
+  getItem: (key) => {
+    try {
+      return localStorage.getItem(key);
+    } catch {
+      return null;
+    }
+  },
+  setItem: (key, value) => {
+    try {
+      localStorage.setItem(key, value);
+    } catch {
+      // They keep working until the page closes.
+    }
+  },
+  removeItem: (key) => {
+    localStorage.removeItem(key);
+  },
+};
 
 // ── Store ─────────────────────────────────────────────────────────────────────
 
@@ -441,68 +397,60 @@ export const useAutomataStore = create<AutomataStore>()(
   persist(
     (set, get) => ({
       ...INITIAL_STATE,
-      addNode: (node): void => {
-        set((state) => ({
-          past: recordPast(state.past, state.nodes, state.edges),
-          future: [],
-          nodes: [...state.nodes, node],
-        }));
-      },
 
-      updateNodeLabel: (nodeId, label): void => {
-        set((state) => ({
-          past: recordPast(state.past, state.nodes, state.edges),
-          future: [],
-          nodes: state.nodes.map((n) => (n.id === nodeId ? { ...n, label } : n)),
-        }));
-      },
-
-      updateMooreOutput: (nodeId, output): void => {
-        set((state) => ({
-          past: recordPast(state.past, state.nodes, state.edges),
-          future: [],
-          nodes: state.nodes.map((n) => (n.id === nodeId ? { ...n, mooreOutput: output } : n)),
-        }));
-      },
-
-      addEdge: (edge): void => {
-        set((state) => ({
-          past: recordPast(state.past, state.nodes, state.edges),
-          future: [],
-          edges: [...state.edges, edge],
-        }));
+      setStateText: (nodeId, text): string | null => {
+        const { doc } = useDocumentStore.getState();
+        if (!isGraph(doc)) return null;
+        const slash = doc.kind === 'moore' ? text.indexOf('/') : -1;
+        const name = slash < 0 ? text : text.slice(0, slash);
+        const problem = renameProblem(doc, nodeId, name);
+        if (problem !== null) return problem;
+        const renamed = renameState(doc, nodeId, name);
+        if (renamed.kind !== 'moore' || slash < 0) {
+          edit(() => renamed);
+          return null;
+        }
+        const output = text.slice(slash + 1).trim();
+        edit(() => setOutput(renamed, nodeId, /^[ελ]$/.test(output) ? '' : output));
+        return null;
       },
 
       addTransition: (source, target): void => {
-        set((state) => ({
-          past: recordPast(state.past, state.nodes, state.edges),
-          future: [],
-          edges: [...state.edges, { id: crypto.randomUUID(), source, target, symbols: ['ε'] }],
-        }));
+        if (useDocumentStore.getState().doc?.kind === 'fa') {
+          editGraph((doc) => connect(doc, source, target, [{ read: '' }]).doc);
+        } else {
+          set({ pendingTransition: { source, target } });
+        }
       },
 
-      updateEdgeSymbols: (edgeId, symbols): void => {
-        set((state) => ({
-          past: recordPast(state.past, state.nodes, state.edges),
-          future: [],
-          edges: state.edges.map((e) => (e.id === edgeId ? { ...e, symbols } : e)),
-        }));
+      cancelTransition: (): void => {
+        set({ pendingTransition: null });
+      },
+
+      setEdgeText: (edgeId, text): string | null => {
+        const { doc } = useDocumentStore.getState();
+        if (!isGraph(doc)) return null;
+        const result = parseLabels(doc.kind, text, doc.kind === 'tm' ? doc.tapes : 1);
+        if (!result.ok) return result.error;
+        const { pendingTransition } = get();
+        if (edgeId !== PENDING_ID) {
+          editGraph((d) => setLabels(d, edgeId, result.labels));
+        } else if (pendingTransition) {
+          const { source, target } = pendingTransition;
+          set({ pendingTransition: null });
+          editGraph((d) => connect(d, source, target, result.labels).doc);
+        }
+        return null;
       },
 
       markInitial: (id): void => {
-        set((state) => ({
-          past: recordPast(state.past, state.nodes, state.edges),
-          future: [],
-          nodes: state.nodes.map((n) => ({ ...n, isInitial: n.id === id })),
-        }));
+        editGraph((doc) => setInitial(doc, id));
       },
 
       markAccepting: (id): void => {
-        set((state) => ({
-          past: recordPast(state.past, state.nodes, state.edges),
-          future: [],
-          nodes: state.nodes.map((n) => (n.id === id ? { ...n, isAccepting: !n.isAccepting } : n)),
-        }));
+        editGraph((doc) =>
+          setAccepting(doc, id, !doc.states.some((s) => s.id === id && s.accepting)),
+        );
       },
 
       setSelectedElements: (nodeIds, edgeIds): void => {
@@ -510,74 +458,13 @@ export const useAutomataStore = create<AutomataStore>()(
       },
 
       deleteSelected: (nodeIds, edgeIds): void => {
-        if (nodeIds.length === 0 && edgeIds.length === 0) return;
-        const nodeSet = new Set(nodeIds);
-        const edgeSet = new Set(edgeIds);
-        set((state) => ({
-          past: recordPast(state.past, state.nodes, state.edges),
-          future: [],
-          nodes: state.nodes.filter((n) => !nodeSet.has(n.id)),
-          edges: state.edges.filter(
-            (e) => !edgeSet.has(e.id) && !nodeSet.has(e.source) && !nodeSet.has(e.target),
-          ),
-          annotations: state.annotations.filter((a) => !nodeSet.has(a.id)),
-          selectedNodeIds: [],
-          selectedEdgeIds: [],
-        }));
+        editGraph((doc) => removeItems(doc, new Set([...nodeIds, ...edgeIds])));
       },
 
-      clearStore: (): void => {
-        set({
-          ...INITIAL_STATE,
-          past: [],
-          future: [],
-        });
-      },
-
-      undo: (): void => {
-        const { past, future, nodes, edges } = get();
-        if (past.length === 0) return;
-
-        const previous = past[past.length - 1];
-        const newPast = past.slice(0, -1);
-        const newFuture = [snapshot(nodes, edges), ...future];
-
-        set({
-          past: newPast,
-          future: newFuture,
-          nodes: previous.nodes,
-          edges: previous.edges,
-          selectedNodeIds: [],
-          selectedEdgeIds: [],
-          ...SIMULATION_RESET,
-        });
-      },
-
-      redo: (): void => {
-        const { past, future, nodes, edges } = get();
-        if (future.length === 0) return;
-
-        const next = future[0];
-        const newFuture = future.slice(1);
-        const newPast = [...past, snapshot(nodes, edges)];
-
-        set({
-          past: newPast,
-          future: newFuture,
-          nodes: next.nodes,
-          edges: next.edges,
-          selectedNodeIds: [],
-          selectedEdgeIds: [],
-          ...SIMULATION_RESET,
-        });
-      },
-
-      canUndo: (): boolean => {
-        return get().past.length > 0;
-      },
-
-      canRedo: (): boolean => {
-        return get().future.length > 0;
+      clearDrawing: (): void => {
+        editGraph((doc) =>
+          removeItems(doc, new Set([...doc.states, ...doc.notes].map((item) => item.id))),
+        );
       },
 
       setEditorMode: (mode): void => {
@@ -588,21 +475,8 @@ export const useAutomataStore = create<AutomataStore>()(
         set({ editorTool: tool });
       },
 
-      serialize: (): string => {
-        const { nodes, edges, annotations } = get();
-        if (annotations.length > 0) {
-          return JSON.stringify({ nodes, edges, annotations });
-        }
-        return JSON.stringify({ nodes, edges });
-      },
-
-      deserialize: (json): void => {
-        // Validate BEFORE touching the store — guarantees atomicity on error.
-        const { nodes, edges, annotations } = parseAndValidate(json);
-        set({ nodes, edges, annotations });
-      },
-
       onNodesChange: (changes): void => {
+        set((state) => ({ selectedNodeIds: applySelection(state.selectedNodeIds, changes) }));
         const moves = new Map<string, { x: number; y: number }>();
         let isDragging = false;
         for (const change of changes) {
@@ -610,24 +484,9 @@ export const useAutomataStore = create<AutomataStore>()(
           if (change.position) moves.set(change.id, change.position);
           if (change.dragging) isDragging = true;
         }
-
-        set((state) => {
-          const selectedNodeIds = applySelection(state.selectedNodeIds, changes);
-          if (moves.size === 0) return { selectedNodeIds };
-          const movesState = state.nodes.some((n) => moves.has(n.id));
-          return {
-            selectedNodeIds,
-            isDragging,
-            ...(movesState && !state.isDragging
-              ? { past: recordPast(state.past, state.nodes, state.edges), future: [] }
-              : {}),
-            nodes: state.nodes.map((n) => ({ ...n, position: moves.get(n.id) ?? n.position })),
-            annotations: state.annotations.map((a) => ({
-              ...a,
-              position: moves.get(a.id) ?? a.position,
-            })),
-          };
-        });
+        if (moves.size === 0) return;
+        editGraph((doc) => moveItems(doc, moves), { merge: `drag ${dragCount.toString()}` });
+        if (!isDragging) dragCount++;
       },
 
       onEdgesChange: (changes): void => {
@@ -769,25 +628,12 @@ export const useAutomataStore = create<AutomataStore>()(
       },
 
       completeDFAWithTrap: (): void => {
-        const { nodes, edges, past } = get();
-        const completed = completeDFA(nodes, edges);
-        set({
-          past: recordPast(past, nodes, edges),
-          future: [],
-          nodes: completed.nodes,
-          edges: completed.edges,
-        });
+        const completed = completeDFA(get().nodes, get().edges);
+        editGraph((doc) => withGraph(doc, completed.nodes, completed.edges));
       },
 
       applyAutoLayout: (algorithm): void => {
-        const { nodes, edges, past } = get();
-        if (nodes.length <= 1) return;
-        const laidOutNodes = autoLayout(nodes, edges, algorithm);
-        set({
-          past: recordPast(past, nodes, edges),
-          future: [],
-          nodes: laidOutNodes,
-        });
+        editGraph((doc) => arrange(doc, algorithm));
       },
 
       setNfaToDfaModalOpen: (open: boolean): void => {
@@ -814,81 +660,68 @@ export const useAutomataStore = create<AutomataStore>()(
         set({ isCfgPdaModalOpen: open });
       },
 
-      addAnnotation: (
-        position = { x: 100, y: 100 },
-        text = '',
-        color: AnnotationColor = 'yellow',
-      ): void => {
-        const newAnn: CanvasAnnotation = {
-          id: `ann-${String(Date.now())}-${Math.random().toString(36).slice(2, 6)}`,
-          position,
-          text,
-          color,
-          width: 200,
-        };
-        set((state) => ({
-          annotations: [...state.annotations, newAnn],
-        }));
+      addAnnotation: (position, text = ''): void => {
+        editGraph((doc) => addNote(doc, position, text).doc);
       },
 
-      updateAnnotation: (id, updates): void => {
-        set((state) => ({
-          annotations: state.annotations.map((a) => (a.id === id ? { ...a, ...updates } : a)),
-        }));
+      updateAnnotation: (id, text): void => {
+        editGraph((doc) => setNoteText(doc, id, text));
       },
 
       deleteAnnotation: (id): void => {
-        set((state) => ({
-          annotations: state.annotations.filter((a) => a.id !== id),
-        }));
+        editGraph((doc) => removeItems(doc, new Set([id])));
       },
 
       setActiveNodeIds: (ids: string[]): void => {
         set({ activeNodeIds: new Set(ids) });
       },
 
-      applyConvertedDFA: (nodes: AutomataNode[], edges: AutomataEdge[]): void => {
-        const { past, nodes: prevNodes, edges: prevEdges } = get();
-        set({
-          past: recordPast(past, prevNodes, prevEdges),
-          future: [],
-          nodes,
-          edges,
-          isNfaToDfaModalOpen: false,
-          isMinimizationModalOpen: false,
-          isGnfaModalOpen: false,
-          isCompareModalOpen: false,
-          isTreeModalOpen: false,
-          isCfgPdaModalOpen: false,
-          ...SIMULATION_RESET,
-        });
+      applyConvertedDFA: (nodes, edges): void => {
+        editGraph((doc) => withGraph(doc, nodes, edges));
+        set(ALL_CLOSED);
+      },
+
+      openConverted: (kind, nodes, edges): void => {
+        const name = useDocumentStore.getState().doc?.name;
+        openDocument(fromLegacyGraph(kind, { nodes, edges }, { name }).doc, null);
+        set({ contentView: 'editor' });
       },
 
       openEditor: (type): void => {
-        if (type === 'regex') {
-          set({ contentView: 'regex', machineType: type });
-        } else if (type === 'grammar') {
-          set({ contentView: 'grammar', machineType: type });
-        } else if (type === 'l-system') {
-          set({ contentView: 'lsystem', machineType: type });
-        } else if (type === 'reg-pumping' || type === 'cfg-pumping') {
-          set({ contentView: 'pumping', machineType: type });
-        } else {
-          set({ contentView: 'editor', machineType: type });
+        const kind: DocumentKind | null =
+          type === 'mtm'
+            ? 'tm'
+            : type === 'fa' ||
+                type === 'pda' ||
+                type === 'tm' ||
+                type === 'mealy' ||
+                type === 'moore'
+              ? type
+              : null;
+        if (kind) {
+          openDocument(createDocument(kind, { tapes: type === 'mtm' ? 2 : 1 }), null);
+          set({ contentView: 'editor' });
+          return;
         }
+        // These screens do not work on a document yet.
+        saveNow();
+        const contentView =
+          type === 'regex' || type === 'grammar'
+            ? type
+            : type === 'l-system'
+              ? 'lsystem'
+              : 'pumping';
+        set({ contentView, machineType: type });
       },
 
-      returnToDashboard: (clearWorkspace = false): void => {
-        if (clearWorkspace) {
-          set({ ...INITIAL_STATE, contentView: 'dashboard', machineType: null });
-        } else {
-          set({ contentView: 'dashboard', machineType: null });
-        }
+      returnToDashboard: (): void => {
+        get().setContentView('dashboard');
       },
 
       // ── Navigation actions ─────────────────────────────────────────────────────
 
       setContentView: (view): void => {
+        saveNow();
         set({ contentView: view });
       },
 
@@ -910,69 +743,7 @@ export const useAutomataStore = create<AutomataStore>()(
         set({ preferences: DEFAULT_PREFERENCES });
       },
 
-      // ── File operations (stubs) ─────────────────────────────────────────────────
-
-      newFile: (): void => {
-        set(() => ({
-          nodes: [],
-          edges: [],
-          annotations: [],
-          machineType: null,
-          ...SIMULATION_RESET,
-        }));
-      },
-
-      openFile: async (): Promise<void> => {
-        // Fallback using HTML input file
-        return new Promise((resolve) => {
-          if (typeof document === 'undefined') {
-            resolve();
-            return;
-          }
-          const input = document.createElement('input');
-          input.type = 'file';
-          input.accept = '.json,.jff,.xml';
-          input.onchange = async (): Promise<void> => {
-            const file = input.files?.[0];
-            if (!file) {
-              resolve();
-              return;
-            }
-            const text = await file.text();
-            if (
-              file.name.endsWith('.jff') ||
-              file.name.endsWith('.xml') ||
-              text.includes('<structure>')
-            ) {
-              get().importJFF(text);
-            } else {
-              get().deserialize(text);
-            }
-            saveRecentFile(file.name, text, get().machineType ?? 'fa', get().nodes.length);
-            resolve();
-          };
-          input.click();
-        });
-      },
-
-      saveFile: async (): Promise<void> => {
-        await Promise.resolve();
-        const json = get().serialize();
-        saveRecentFile('Automaton', json, get().machineType ?? 'fa', get().nodes.length);
-
-        if (typeof document === 'undefined') return;
-        const blob = new Blob([json], { type: 'application/json' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = 'automaton.json';
-        a.click();
-        URL.revokeObjectURL(url);
-      },
-
-      saveFileAs: async (): Promise<void> => {
-        await get().saveFile();
-      },
+      // ── Exports ──────────────────────────────────────────────────────────────
 
       exportImage: (format: 'png' | 'svg' = 'png'): void => {
         const { nodes, edges } = get();
@@ -996,27 +767,56 @@ export const useAutomataStore = create<AutomataStore>()(
       closeLatexModal: (): void => {
         set({ isLatexModalOpen: false });
       },
-
-      importJFF: (xmlString: string): void => {
-        const { nodes, edges } = parseJFF(xmlString);
-        set({
-          nodes,
-          edges,
-          selectedNodeIds: [],
-          selectedEdgeIds: [],
-          ...SIMULATION_RESET,
-        });
-      },
-
-      exportJFF: (): string => {
-        const { nodes, edges } = get();
-        return serializeJFF(nodes, edges);
-      },
     }),
     {
       name: 'turingcanvas-preferences',
-      storage: createJSONStorage(() => localStorage),
+      storage: createJSONStorage(() => safeStorage),
       partialize: (state) => ({ preferences: state.preferences }),
     },
   ),
 );
+
+/** The document is the truth; this store only shows it to the old interface. */
+function project(doc: TcDocument | null): Partial<AutomataState> {
+  if (!isGraph(doc)) return { nodes: [], edges: [], annotations: [] };
+  return {
+    ...toLegacyGraph(doc),
+    machineType: doc.kind === 'tm' && doc.tapes > 1 ? 'mtm' : doc.kind,
+  };
+}
+
+useDocumentStore.subscribe(({ doc, openCount }, before) => {
+  if (openCount !== before.openCount) {
+    useAutomataStore.setState({
+      ...SIMULATION_RESET,
+      ...ALL_CLOSED,
+      ...project(doc),
+      editorMode: 'edit',
+      editorTool: 'select',
+      pendingTransition: null,
+      selectedNodeIds: [],
+      selectedEdgeIds: [],
+      testCases: [],
+    });
+    return;
+  }
+  if (doc === before.doc) return;
+  useAutomataStore.setState((state) => {
+    const next = project(doc);
+    const kept = new Set(
+      [...(next.nodes ?? []), ...(next.annotations ?? []), ...(next.edges ?? [])].map((i) => i.id),
+    );
+    const isSameMachine =
+      isGraph(doc) &&
+      isGraph(before.doc) &&
+      doc.states === before.doc.states &&
+      doc.transitions === before.doc.transitions;
+    return {
+      ...next,
+      // A run of the drawing as it was would be wrong now.
+      ...(isSameMachine ? {} : SIMULATION_RESET),
+      selectedNodeIds: state.selectedNodeIds.filter((id) => kept.has(id)),
+      selectedEdgeIds: state.selectedEdgeIds.filter((id) => kept.has(id)),
+    };
+  });
+});

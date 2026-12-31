@@ -1,16 +1,28 @@
 import { useEffect, type ReactElement } from 'react';
+import { serializeJff } from '../../core/io/jff';
+import { serializeDocument } from '../../core/io/json';
+import { download } from '../../platform/files';
+import { redo, undo, useDocumentStore } from '../../store/documentStore';
 import { useAutomataStore } from '../../store/useAutomataStore';
+import { openFromDisk, showNotice } from '../../ui/OpenFile';
 import { ValidationBadge } from './ValidationBadge';
 
 export function Topbar(): ReactElement {
   const sidebarCollapsed = useAutomataStore((s) => s.sidebarCollapsed);
   const toggleSidebar = useAutomataStore((s) => s.toggleSidebar);
-  const undo = useAutomataStore((s) => s.undo);
-  const redo = useAutomataStore((s) => s.redo);
-  const canUndo = useAutomataStore((s) => s.past.length > 0);
-  const canRedo = useAutomataStore((s) => s.future.length > 0);
-  const openFile = useAutomataStore((s) => s.openFile);
-  const saveFile = useAutomataStore((s) => s.saveFile);
+  const isEditor = useAutomataStore((s) => s.contentView === 'editor');
+  const doc = useDocumentStore((s) => s.doc);
+  const saveText = useDocumentStore((s) =>
+    s.saveState === 'failed'
+      ? 'Not saved'
+      : s.saveState === 'saving'
+        ? 'Saving…'
+        : s.loadedAt === null
+          ? '' // Nothing drawn yet, so nothing is stored.
+          : 'Saved in this browser',
+  );
+  const canUndo = useDocumentStore((s) => isEditor && s.past.length > 0);
+  const canRedo = useDocumentStore((s) => isEditor && s.future.length > 0);
   const exportImage = useAutomataStore((s) => s.exportImage);
 
   useEffect(() => {
@@ -38,7 +50,14 @@ export function Topbar(): ReactElement {
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [undo, redo, canUndo, canRedo]);
+  }, [canUndo, canRedo]);
+
+  function saveJff(): void {
+    if (!doc) return;
+    const { xml, lost } = serializeJff(doc);
+    download(`${doc.name}.jff`, xml, 'application/xml');
+    if (lost.length > 0) showNotice(`The .jff file leaves out: ${lost.join(', ')}.`);
+  }
 
   return (
     <header className="flex-none h-14 border-b border-gray-800 bg-gray-900 flex items-center px-4 gap-2 shadow-lg z-10">
@@ -150,48 +169,67 @@ export function Topbar(): ReactElement {
         <button
           type="button"
           onClick={() => {
-            void openFile();
+            void openFromDisk();
           }}
           className="px-2 py-1 text-xs rounded text-gray-300 hover:text-white hover:bg-gray-800 transition-colors cursor-pointer"
           title="Open File (.json, .jff)"
         >
           Open
         </button>
-        <button
-          type="button"
-          onClick={() => {
-            void saveFile();
-          }}
-          className="px-2 py-1 text-xs rounded text-gray-300 hover:text-white hover:bg-gray-800 transition-colors cursor-pointer"
-          title="Save File (.json)"
-        >
-          Save
-        </button>
-        <div className="w-px h-4 bg-gray-800 mx-0.5" />
-        <button
-          type="button"
-          onClick={() => {
-            exportImage('png');
-          }}
-          className="px-2 py-1 text-xs rounded text-indigo-400 hover:text-indigo-300 hover:bg-gray-800 transition-colors cursor-pointer"
-          title="Export high-res PNG"
-        >
-          PNG
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            exportImage('svg');
-          }}
-          className="px-2 py-1 text-xs rounded text-indigo-400 hover:text-indigo-300 hover:bg-gray-800 transition-colors cursor-pointer"
-          title="Export vector SVG"
-        >
-          SVG
-        </button>
+        {isEditor && doc && (
+          <>
+            <button
+              type="button"
+              onClick={() => {
+                download(`${doc.name}.json`, serializeDocument(doc), 'application/json');
+              }}
+              className="px-2 py-1 text-xs rounded text-gray-300 hover:text-white hover:bg-gray-800 transition-colors cursor-pointer whitespace-nowrap"
+            >
+              Save a copy
+            </button>
+            <button
+              type="button"
+              onClick={saveJff}
+              className="px-2 py-1 text-xs rounded text-gray-300 hover:text-white hover:bg-gray-800 transition-colors cursor-pointer whitespace-nowrap"
+              title="For JFLAP"
+            >
+              Save as .jff
+            </button>
+            <div className="w-px h-4 bg-gray-800 mx-0.5" />
+            <button
+              type="button"
+              onClick={() => {
+                exportImage('png');
+              }}
+              className="px-2 py-1 text-xs rounded text-indigo-400 hover:text-indigo-300 hover:bg-gray-800 transition-colors cursor-pointer"
+              title="Export high-res PNG"
+            >
+              PNG
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                exportImage('svg');
+              }}
+              className="px-2 py-1 text-xs rounded text-indigo-400 hover:text-indigo-300 hover:bg-gray-800 transition-colors cursor-pointer"
+              title="Export vector SVG"
+            >
+              SVG
+            </button>
+          </>
+        )}
       </div>
 
       {/* Spacer / quick help hint */}
       <div className="flex-1" />
+      {isEditor && (
+        <span
+          role="status"
+          className={`text-xs whitespace-nowrap ${saveText === 'Not saved' ? 'rounded border border-red-700 bg-red-950 px-2 py-1 text-red-100' : 'text-gray-300'}`}
+        >
+          {saveText}
+        </span>
+      )}
 
       {/* Automaton Validation Diagnostic */}
       <ValidationBadge />

@@ -160,6 +160,28 @@ describe('document store', () => {
       expect(listFiles()).toEqual([]);
     });
 
+    it('stores an opened or converted drawing without waiting for an edit', () => {
+      const doc = addState(createDocument('fa', { name: 'opened' }) as GraphDocument, {
+        x: 0,
+        y: 0,
+      });
+      openDocument(doc.doc, null);
+      expect(listFiles().map((f) => f.name)).toEqual(['opened']);
+      expect(state()).toMatchObject({ saveState: 'saved', past: [] });
+    });
+
+    it('asks before the page closes only if the drawing is not saved', () => {
+      const leave = (): boolean =>
+        window.dispatchEvent(new Event('beforeunload', { cancelable: true }));
+      add();
+      expect(leave()).toBe(true);
+      vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+        throw new DOMException('full', 'QuotaExceededError');
+      });
+      add();
+      expect(leave()).toBe(false);
+    });
+
     it('keeps the drawing if the browser cannot store it, and tries again', () => {
       const full = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
         throw new DOMException('full', 'QuotaExceededError');

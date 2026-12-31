@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { useDocumentStore } from '../../store/documentStore';
 import { useAutomataStore } from '../../store/useAutomataStore';
 
 import { ReactFlowProvider } from '@xyflow/react';
@@ -14,11 +15,12 @@ import { CompareAutomataModal } from '../conversions/CompareAutomataModal';
 import { ComputationTreeDrawer } from '../simulation/ComputationTreeDrawer';
 
 export function EditorView(): ReactNode {
+  const openCount = useDocumentStore((s) => s.openCount);
   const editorMode = useAutomataStore((s) => s.editorMode);
   const setEditorMode = useAutomataStore((s) => s.setEditorMode);
 
   return (
-    <ReactFlowProvider>
+    <ReactFlowProvider key={openCount}>
       <div className="flex flex-1 min-h-0">
         <Sidebar />
 

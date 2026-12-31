@@ -20,7 +20,7 @@ import { sameLabel } from './labels';
  * They keep the invariants of docs/superpowers/specs/2026-12-31-revival-design.md, 4.2.
  */
 
-const newDocumentId = (): string =>
+export const newDocumentId = (): string =>
   Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
 
 export function createDocument(

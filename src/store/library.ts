@@ -1,7 +1,7 @@
 /** The files in the browser's storage: one key for each file, and an index of all of them. */
 import { openText } from '../core/io/jff';
 import { type ReadResult, readJson, serializeDocument } from '../core/io/json';
-import { createDocument } from '../core/model/edit';
+import { newDocumentId } from '../core/model/edit';
 import type { DocumentKind, TcDocument } from '../types/document';
 
 export interface FileEntry {
@@ -92,9 +92,7 @@ export function saveFile(
 ): { ok: true; updatedAt: number; savedAs: TcDocument } | { ok: false } {
   const stored = listFiles().find((file) => file.id === doc.id);
   const isNewer = stored !== undefined && stored.updatedAt > (loadedAt ?? -Infinity);
-  const savedAs = isNewer
-    ? { ...doc, id: createDocument('fa').id, name: `${doc.name} (copy)` }
-    : doc;
+  const savedAs = isNewer ? { ...doc, id: newDocumentId(), name: `${doc.name} (copy)` } : doc;
   // Later than the version before, even within the same millisecond.
   const updatedAt = Math.max(Date.now(), (stored?.updatedAt ?? 0) + 1);
   return store(savedAs, updatedAt) ? { ok: true, updatedAt, savedAs } : { ok: false };
@@ -140,6 +138,6 @@ function importOldFile(entry: unknown): boolean {
   }
   if (result.status !== 'ok') return false;
   // A file saved by the new version keeps its id; the library may have it already.
-  const doc = { ...result.doc, id: createDocument('fa').id };
+  const doc = { ...result.doc, id: newDocumentId() };
   return store(doc, typeof lastModified === 'number' ? lastModified : Date.now());
 }

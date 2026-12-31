@@ -12,7 +12,7 @@ import {
 import type { Node, NodeProps, Edge, NodeChange, NodeTypes, Connection } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 
-import { useAutomataStore } from '../../store/useAutomataStore';
+import { PENDING_ID, useAutomataStore } from '../../store/useAutomataStore';
 import { StateNode } from './StateNode';
 import type { StateNodeData } from './StateNode';
 import { AnnotationNode } from './AnnotationNode';
@@ -105,7 +105,10 @@ function toFlowEdge(
 export function AutomataCanvas(): ReactElement {
   const storeNodes = useAutomataStore((s) => s.nodes);
   const storeEdges = useAutomataStore((s) => s.edges);
+  const pending = useAutomataStore((s) => s.pendingTransition);
   const annotations = useAutomataStore((s) => s.annotations);
+  // An opened drawing is shown whole; a new one starts at the origin.
+  const [fitsAtStart] = useState(storeNodes.length > 0);
   const activeNodeIds = useAutomataStore((s) => s.activeNodeIds);
   const onNodesChange = useAutomataStore((s) => s.onNodesChange);
   const onEdgesChange = useAutomataStore((s) => s.onEdgesChange);
@@ -177,15 +180,15 @@ export function AutomataCanvas(): ReactElement {
       measured: sizes[ann.id],
       data: {
         text: ann.text,
-        color: ann.color ?? 'yellow',
       },
     }));
     return [...stateNodes, ...annotationNodes];
   }, [storeNodes, activeNodeIds, annotations, selectedNodeIds, sizes]);
   const flowEdges = useMemo(() => {
     const selected = new Set(selectedEdgeIds);
-    return storeEdges.map((e) => toFlowEdge(e, selected.has(e.id)));
-  }, [storeEdges, selectedEdgeIds]);
+    const all = pending ? [...storeEdges, { id: PENDING_ID, ...pending, symbols: [] }] : storeEdges;
+    return all.map((e) => toFlowEdge(e, selected.has(e.id)));
+  }, [storeEdges, pending, selectedEdgeIds]);
 
   return (
     <div className="w-full h-full">
@@ -204,6 +207,8 @@ export function AutomataCanvas(): ReactElement {
         nodesConnectable={isConnectToolActive}
         elementsSelectable={!isSimulating}
         defaultViewport={{ x: 0, y: 0, zoom: 1 }}
+        fitView={fitsAtStart}
+        fitViewOptions={{ maxZoom: 1, padding: 0.2 }}
         proOptions={{ hideAttribution: false }}
         defaultEdgeOptions={{ markerEnd: { type: MarkerType.ArrowClosed } }}
         connectionMode={ConnectionMode.Strict}

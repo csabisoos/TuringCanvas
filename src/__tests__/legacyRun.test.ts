@@ -37,7 +37,6 @@ function load(
   machineType: MachineType,
   graph: { nodes: AutomataNode[]; edges: AutomataEdge[] },
 ): void {
-  store().clearStore();
   useAutomataStore.setState({ machineType, ...graph });
 }
 function stepToEnd(input: string): void {
@@ -50,10 +49,26 @@ function stepToEnd(input: string): void {
 }
 
 beforeEach(() => {
-  store().clearStore();
+  useAutomataStore.setState(useAutomataStore.getInitialState());
 });
 
 describe('runLegacy', () => {
+  it('writes nothing for the output ε', () => {
+    const silent = {
+      nodes: mealy.nodes,
+      edges: [edge('q0', 'q1', 'a/ε'), edge('q1', 'q0', 'a/y')],
+    };
+    const run = runLegacy('mealy', silent.nodes, silent.edges, 'aa');
+    expect(run.transducerSteps?.map((s) => s.cumulativeOutput)).toEqual(['', '', 'y']);
+    const moore = runLegacy(
+      'moore',
+      [state('q0', { isInitial: true, mooreOutput: 'ε' })],
+      [edge('q0', 'q0', 'a')],
+      'a',
+    );
+    expect(moore.transducerSteps?.map((s) => s.cumulativeOutput)).toEqual(['', '']);
+  });
+
   it('rejects when a pushdown automaton is stuck in an accepting state', () => {
     expect(runLegacy('pda', stuckPda.nodes, stuckPda.edges, 'aab').outcome).toBe('rejected');
     expect(runLegacy('pda', stuckPda.nodes, stuckPda.edges, 'a').outcome).toBe('accepted');

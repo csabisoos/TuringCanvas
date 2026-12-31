@@ -1,11 +1,5 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import { generateAutomataSVG } from '../core/io/imageExporter';
-import {
-  saveRecentFile,
-  getRecentFiles,
-  deleteRecentFile,
-  clearRecentFiles,
-} from '../core/io/recentFiles';
 import type { AutomataNode, AutomataEdge } from '../types/ui';
 
 describe('Vector SVG Generator (Task 9.3)', () => {
@@ -46,30 +40,5 @@ describe('Vector SVG Generator (Task 9.3)', () => {
     const svg = generateAutomataSVG(nodes, edges);
     expect(svg).toContain('a, b');
     expect(svg).toContain('0');
-  });
-});
-
-describe('Recent Files Storage Operations (Task 9.4)', () => {
-  beforeEach(() => {
-    clearRecentFiles();
-  });
-
-  it('saves and retrieves recent files', () => {
-    saveRecentFile('Automaton 1', '{"nodes":[],"edges":[]}', 'fa', 3);
-    const files = getRecentFiles();
-    expect(files).toHaveLength(1);
-    expect(files[0]?.name).toBe('Automaton 1');
-    expect(files[0]?.nodeCount).toBe(3);
-    expect(files[0]?.machineType).toBe('fa');
-  });
-
-  it('deletes a recent file by id', () => {
-    saveRecentFile('File A', '{}', 'fa', 2);
-    const files = getRecentFiles();
-    const id = files[0]?.id;
-    if (!id) throw new Error('File ID missing');
-
-    deleteRecentFile(id);
-    expect(getRecentFiles()).toHaveLength(0);
   });
 });

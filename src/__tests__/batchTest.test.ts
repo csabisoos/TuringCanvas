@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { useAutomataStore } from '../store/useAutomataStore';
+import { addNode, openGraph } from './helpers/openGraph';
 import type { AutomataNode, AutomataEdge } from '../types/ui';
 
 function makeEndsInA(): { nodes: AutomataNode[]; edges: AutomataEdge[] } {
@@ -20,7 +21,7 @@ const getState = (): ReturnType<typeof useAutomataStore.getState> => useAutomata
 
 describe('Batch Testing (Multiple Run)', () => {
   beforeEach(() => {
-    getState().clearStore();
+    openGraph('fa');
     getState().clearTestCases();
   });
 
@@ -41,8 +42,7 @@ describe('Batch Testing (Multiple Run)', () => {
 
   it('runs all test cases against a DFA and computes pass/fail accurately', () => {
     const { nodes, edges } = makeEndsInA();
-    for (const n of nodes) getState().addNode(n);
-    for (const e of edges) getState().addEdge(e);
+    openGraph('fa', nodes, edges);
 
     getState().addTestCase('ba', 'accept'); // should pass
     getState().addTestCase('b', 'reject'); // should pass
@@ -66,7 +66,7 @@ describe('Batch Testing (Multiple Run)', () => {
   });
 
   it('marks actual as error when the automaton is invalid', () => {
-    getState().addNode({
+    addNode({
       id: 'q0',
       position: { x: 0, y: 0 },
       label: 'q0',

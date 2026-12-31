@@ -24,6 +24,9 @@ export interface BuildMooreResult {
   error?: string;
 }
 
+/** The canvas shows an empty output as ε. */
+const writeEpsilon = (output: string): string => (output === 'ε' ? '' : output);
+
 /** Transducers are deterministic: the first state with two different moves for one input. */
 function twoTransitions(
   kind: 'Mealy' | 'Moore',
@@ -84,7 +87,7 @@ export function buildMealyFromCanvas(
         };
       }
       const inputSymbol = parts[0] ?? '';
-      const outputSymbol = parts[1] ?? '';
+      const outputSymbol = writeEpsilon(parts[1] ?? '');
 
       inputAlphabet.add(inputSymbol);
       outputAlphabet.add(outputSymbol);
@@ -135,7 +138,7 @@ export function buildMooreFromCanvas(
   const outputAlphabet = new Set<string>();
 
   for (const n of nodes) {
-    const outputSymbol = n.mooreOutput?.trim() ?? '0';
+    const outputSymbol = writeEpsilon(n.mooreOutput?.trim() ?? '0');
     outputAlphabet.add(outputSymbol);
     states.set(n.id, {
       id: n.id,

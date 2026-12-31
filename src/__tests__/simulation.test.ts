@@ -11,6 +11,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { buildAndSimulate, fastRun } from '../store/simulationAdapter';
 import { useAutomataStore } from '../store/useAutomataStore';
+import { addNode, openGraph } from './helpers/openGraph';
 import type { AutomataNode, AutomataEdge } from '../types/ui';
 
 // ── Fixtures ──────────────────────────────────────────────────────────────────
@@ -67,9 +68,7 @@ function makeEpsilonGraph(): { nodes: AutomataNode[]; edges: AutomataEdge[] } {
 const getState = (): ReturnType<typeof useAutomataStore.getState> => useAutomataStore.getState();
 
 function seedStore(nodes: AutomataNode[], edges: AutomataEdge[]): void {
-  getState().clearStore();
-  for (const n of nodes) getState().addNode(n);
-  for (const e of edges) getState().addEdge(e);
+  openGraph('fa', nodes, edges);
 }
 
 // ── buildAndSimulate (pure adapter) ──────────────────────────────────────────
@@ -272,8 +271,8 @@ describe('useAutomataStore — simulation actions', () => {
     });
 
     it('sets simulationError when graph has no initial state', () => {
-      getState().clearStore();
-      getState().addNode({
+      openGraph('fa');
+      addNode({
         id: 'q0',
         position: { x: 0, y: 0 },
         label: 'q0',
@@ -463,7 +462,7 @@ describe('useAutomataStore — simulation actions', () => {
     });
 
     it('sets simulationError when graph cannot run fast simulation', () => {
-      getState().clearStore();
+      openGraph('fa');
       getState().runFastSimulation('a');
       expect(getState().fastRunResult).toBeNull();
       expect(getState().simulationError).toBeTruthy();

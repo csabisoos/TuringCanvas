@@ -31,8 +31,7 @@ export function TransducerConversionModal({
   const machineType = useAutomataStore((s) => s.machineType);
   const nodes = useAutomataStore((s) => s.nodes);
   const edges = useAutomataStore((s) => s.edges);
-  const applyConvertedDFA = useAutomataStore((s) => s.applyConvertedDFA);
-  const openEditor = useAutomataStore((s) => s.openEditor);
+  const openConverted = useAutomataStore((s) => s.openConverted);
 
   const [applied, setApplied] = useState(false);
 
@@ -157,8 +156,7 @@ export function TransducerConversionModal({
 
   function handleApply(): void {
     if (!conversion || 'error' in conversion) return;
-    applyConvertedDFA(conversion.newNodes, conversion.newEdges);
-    openEditor(conversion.targetMachineType);
+    openConverted(conversion.targetMachineType, conversion.newNodes, conversion.newEdges);
     setApplied(true);
     setTimeout(() => {
       onClose();

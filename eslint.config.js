@@ -40,4 +40,28 @@ export default tseslint.config(
     files: ['e2e/**'],
     rules: { 'react-hooks/rules-of-hooks': 'off' },
   },
+  {
+    files: ['src/core/**', 'src/types/**', 'src/examples/**'],
+    ignores: [
+      '**/__tests__/**',
+      'src/core/io/imageExporter.ts', // draws on a canvas, replaced in Milestone 10
+      'src/types/machineTypes.tsx', // holds icons, replaced in Milestone 5
+    ],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: ['react', 'react-dom', 'zustand', '@xyflow/react'],
+          patterns: ['**/store/**', '**/ui/**', '**/components/**', '**/platform/**'],
+        },
+      ],
+      'no-restricted-globals': ['error', 'window', 'document', 'localStorage'],
+    },
+  },
+  {
+    files: ['src/store/**'],
+    rules: {
+      'no-restricted-imports': ['error', { patterns: ['**/ui/**', '**/components/**'] }],
+    },
+  },
 );

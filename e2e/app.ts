@@ -58,21 +58,42 @@ export class App {
     await this.page.locator('#sidebar-mark-accepting-btn').click();
   }
 
-  /** from === to makes a self-loop. */
-  async connect(from: string, to: string, label: string): Promise<void> {
+  /** Draws the arrow only. from === to makes a self-loop. */
+  async drawTransition(from: string, to: string): Promise<void> {
     const tool = this.page.locator('#sidebar-add-transition-btn');
     await this.canvas()
       .locator('.react-flow__pane')
       .click({ position: { x: 5, y: 5 } });
-    await tool.click();
+    if (!(await this.page.getByText(/^Connect mode —/).isVisible())) await tool.click();
     const target = await centre(this.handle(to, 'target'));
     await this.drag(this.handle(from, 'source'), target);
-    await tool.click();
-    await this.transition(from, to).click();
+  }
+
+  async connect(from: string, to: string, label: string): Promise<void> {
+    await this.drawTransition(from, to);
     const field = this.canvas().getByRole('textbox');
+    // A finite automaton starts with ε; other machines ask for the label at once.
+    await expect(field.or(this.transition(from, to))).toBeVisible();
+    if (!(await field.isVisible())) await this.transition(from, to).click();
     await field.fill(label);
     await field.press('Enter');
     await expect(field).toHaveCount(0);
+    await this.page.locator('#sidebar-add-transition-btn').click();
+  }
+
+  /** Chooses a file in the browser's own dialog. */
+  async openFile(path: string): Promise<void> {
+    const chooser = this.page.waitForEvent('filechooser');
+    await this.page.getByRole('button', { name: 'Open', exact: true }).first().click();
+    await (await chooser).setFiles(path);
+  }
+
+  /** Opens a file from the start screen's list. */
+  async openRecent(name: string): Promise<void> {
+    await this.page
+      .getByRole('region', { name: 'Recent files' })
+      .getByRole('button', { name: new RegExp(`^${name}`) })
+      .click();
   }
 
   /** Starts a run at step 0. An earlier run is ended first. */

@@ -1,34 +1,36 @@
 import { describe, it, expect, beforeEach } from 'vitest';
+import { readJson, serializeDocument } from '../core/io/json';
+import { undo, useDocumentStore } from '../store/documentStore';
 import { useAutomataStore } from '../store/useAutomataStore';
+import { openGraph } from './helpers/openGraph';
 
 describe('Canvas Annotations & Sticky Notes (Task 10.3)', () => {
   beforeEach(() => {
-    useAutomataStore.getState().clearStore();
+    openGraph('fa');
   });
 
   it('adds an annotation note to the canvas', () => {
     const { addAnnotation } = useAutomataStore.getState();
-    addAnnotation({ x: 150, y: 200 }, 'Invariant: q0 is even', 'yellow');
+    addAnnotation({ x: 150, y: 200 }, 'Invariant: q0 is even');
 
     const state = useAutomataStore.getState();
     expect(state.annotations).toHaveLength(1);
     expect(state.annotations[0]?.text).toBe('Invariant: q0 is even');
-    expect(state.annotations[0]?.color).toBe('yellow');
     expect(state.annotations[0]?.position).toEqual({ x: 150, y: 200 });
   });
 
-  it('updates annotation text and color', () => {
+  it('updates the text of a note, which can be undone', () => {
     const { addAnnotation, updateAnnotation } = useAutomataStore.getState();
-    addAnnotation({ x: 0, y: 0 }, 'Initial Note', 'blue');
+    addAnnotation({ x: 0, y: 0 }, 'Initial Note');
 
     const id = useAutomataStore.getState().annotations[0]?.id;
     if (!id) throw new Error('Annotation ID missing');
 
-    updateAnnotation(id, { text: 'Updated Note', color: 'green' });
+    updateAnnotation(id, 'Updated Note');
 
-    const updated = useAutomataStore.getState().annotations.find((a) => a.id === id);
-    expect(updated?.text).toBe('Updated Note');
-    expect(updated?.color).toBe('green');
+    expect(useAutomataStore.getState().annotations[0]?.text).toBe('Updated Note');
+    undo();
+    expect(useAutomataStore.getState().annotations[0]?.text).toBe('Initial Note');
   });
 
   it('deletes an annotation note', () => {
@@ -42,16 +44,15 @@ describe('Canvas Annotations & Sticky Notes (Task 10.3)', () => {
     expect(useAutomataStore.getState().annotations).toHaveLength(0);
   });
 
-  it('preserves annotations across serialization and deserialization', () => {
-    const { addAnnotation, serialize, deserialize } = useAutomataStore.getState();
-    addAnnotation({ x: 50, y: 80 }, 'Persistent Note', 'purple');
+  it('preserves annotations across saving and opening', () => {
+    useAutomataStore.getState().addAnnotation({ x: 50, y: 80 }, 'Persistent Note');
+    const { doc } = useDocumentStore.getState();
+    if (!doc) throw new Error('no document');
 
-    const json = serialize();
-    deserialize(json);
-
-    const reloaded = useAutomataStore.getState().annotations;
-    expect(reloaded).toHaveLength(1);
-    expect(reloaded[0]?.text).toBe('Persistent Note');
-    expect(reloaded[0]?.color).toBe('purple');
+    const result = readJson(serializeDocument(doc), 'notes');
+    expect(result).toMatchObject({
+      status: 'ok',
+      doc: { notes: [{ x: 50, y: 80, text: 'Persistent Note' }] },
+    });
   });
 });
