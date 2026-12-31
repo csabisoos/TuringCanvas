@@ -547,8 +547,9 @@ only 1280 px had failed). After `9f5a7d4` was published, 130 tests passed on the
 `9f5a7d4`: lint, types, build, 906 unit and 338 browser tests pass here, and the same checks on GitHub.
 AC01 to AC21 pass in the production build. Nothing is blocked. Still open, for the owner:
 
-- `src/core/validation.ts` and `src/core/trapStateGenerator.ts` are used only by unit tests. No plan names
-  them for deletion.
 - The branch `develop` on GitHub is unchanged at `63d20c9`.
 - Never checked: compiling the LaTeX, opening exports in JFLAP itself, touch devices, screen readers,
   Firefox.
+
+After the end the owner agreed to delete `src/core/validation.ts` and `src/core/trapStateGenerator.ts` with
+their tests. The test with 100 random incomplete DFAs now runs on `conversions/complete.ts`, which the app uses.

@@ -6,7 +6,6 @@ import {
   initPowersetStep,
   powersetToVisualGraph,
 } from '../core/powersetStepEngine';
-import { completeDFA } from '../core/trapStateGenerator';
 import type { DFAData } from '../types/automata';
 import type { AutomataNode } from '../types/ui';
 import { accepts, randomDfa, randomNfa, rng, wordsUpTo, type RandomGraph } from './helpers/random';
@@ -168,48 +167,5 @@ describe('comparing', () => {
       }
     }
     expect(different).toBeGreaterThan(50);
-  });
-});
-
-describe('completing', () => {
-  function deepFreeze<T>(value: T): T {
-    if (typeof value === 'object' && value !== null && !Object.isFrozen(value)) {
-      Object.freeze(value);
-      Object.values(value).forEach(deepFreeze);
-    }
-    return value;
-  }
-
-  it('leaves its input unchanged', () => {
-    const graph = deepFreeze({
-      nodes: [state('q0', true, true), state('trap', false, false)],
-      edges: [
-        { id: '1', source: 'q0', target: 'trap', symbols: ['a'] },
-        { id: '2', source: 'trap', target: 'trap', symbols: ['a'] },
-        { id: '3', source: 'q0', target: 'q0', symbols: ['c'] },
-      ],
-    });
-    const { nodes, edges } = completeDFA(graph.nodes, graph.edges);
-    expect(nodes).toHaveLength(2);
-    expect(edges.flatMap((e) => e.symbols)).toHaveLength(4);
-  });
-
-  it('keeps the language, also when an accepting state is called trap', () => {
-    const wrong = seeds(100).filter((seed) => {
-      const dfa = randomDfa(rng(seed), { partial: true });
-      for (const node of dfa.nodes) if (node.isAccepting) node.label = 'trap';
-      const complete = completeDFA(dfa.nodes, dfa.edges);
-      const ids = new Set(complete.nodes.map((n) => n.id));
-      return (
-        ids.size !== complete.nodes.length ||
-        WORDS.some((word) => accepts(dfa, word) !== accepts(complete, word))
-      );
-    });
-    expect(wrong).toEqual([]);
-  });
-
-  it('does nothing without letters', () => {
-    const nodes = [state('q0', true, false)];
-    expect(completeDFA(nodes, [])).toEqual({ nodes, edges: [] });
   });
 });

@@ -242,6 +242,29 @@ describe('complete', () => {
     expect(steps[steps.length - 1].explanation).toMatch(/trap_1/);
     expect(reason(completeDfa(endsWithAb))).toMatch(/^Convert it to a DFA first/);
   });
+
+  it('keeps the language of 100 random automata, also when accepting states are called trap', () => {
+    let completed = 0;
+    for (const seed of seeds(100)) {
+      const graph = randomDfa(rng(seed), { partial: true });
+      for (const node of graph.nodes) if (node.isAccepting) node.label = 'trap';
+      const doc = fromGraph(graph);
+      const conversion = completeDfa(doc);
+      if (!conversion.ok) {
+        expect(conversion.reason).toBe('No transition is missing.');
+        continue;
+      }
+      completed++;
+      const { result } = done(conversion);
+      expect(language(result), seed.toString()).toBe(language(doc));
+      expect(reason(completeDfa(result as FaDocument))).toBe('No transition is missing.');
+    }
+    expect(completed).toBeGreaterThan(50);
+  });
+
+  it('has nothing to add without letters', () => {
+    expect(reason(completeDfa(fa('>q0', [])))).toBe('No transition is missing.');
+  });
 });
 
 describe('automaton to regular expression', () => {
