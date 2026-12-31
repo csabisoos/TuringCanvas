@@ -49,7 +49,7 @@ export interface SessionState {
   connecting: Connecting | null;
   /** A transition that waits for its first label; it is not in the document yet. */
   newTransition: { from: string; to: string } | null;
-  dialog: 'tests' | 'examples' | 'tree' | 'compare' | ConversionName | null;
+  dialog: 'tests' | 'examples' | 'tree' | 'compare' | 'shortcuts' | ConversionName | null;
   presenting: boolean;
   /** The run goes on by itself. */
   playing: boolean;

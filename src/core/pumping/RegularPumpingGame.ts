@@ -3,11 +3,7 @@
  * Pure TypeScript — zero UI, zero DOM.
  */
 
-import type { RegularLanguageDef, RegularPartition } from '../../types/pumping';
-
-/** One split shows a contradiction only for itself. */
-export const ONE_SPLIT =
-  'You found a contradiction for this split. The lemma needs one for every split.';
+import type { LanguageDef, RegularPartition } from '../../types/pumping';
 
 function isPrime(n: number): boolean {
   if (n <= 1) return false;
@@ -19,11 +15,42 @@ function isPrime(n: number): boolean {
   return true;
 }
 
-export const REGULAR_LANGUAGES: RegularLanguageDef[] = [
+export const letters = (word: string, letter: string): number => word.split(letter).length - 1;
+
+export const count = (n: number, noun: string): string =>
+  `${n.toString()} ${noun}${n === 1 ? '' : 's'}`;
+
+/** For example "3 a’s". */
+export const many = (word: string, letter: string): string => {
+  const n = letters(word, letter);
+  return `${n.toString()} ${letter}${n === 1 ? '' : '’s'}`;
+};
+
+/** null if the blocks of letters stand in this order. */
+export function inOrder(word: string, order: string[]): string | null {
+  return new RegExp(`^${order.map((letter) => `${letter}*`).join('')}$`).test(word)
+    ? null
+    : `The letters are not in the order ${order.join(', ')}, so the word is not in L.`;
+}
+
+/** Are there as many of each letter? */
+export function compare(word: string, order: string[]): string {
+  const isSame = order.every((letter) => letters(word, letter) === letters(word, order[0]));
+  const all = order.map((letter) => many(word, letter));
+  const last = all.pop() ?? '';
+  return `${all.join(', ')} ${isSame ? 'and' : 'but'} ${last}, so the word is ${isSame ? '' : 'not '}in L.`;
+}
+
+export function explainSquare(word: string): string {
+  const isSquare = Number.isInteger(Math.sqrt(word.length));
+  return `The length ${word.length.toString()} is ${isSquare ? 'a' : 'not a'} square number, so the word is ${isSquare ? '' : 'not '}in L.`;
+}
+
+export const REGULAR_LANGUAGES: LanguageDef[] = [
   {
     id: 'anbn',
-    name: 'L = { aⁿ bⁿ | n ≥ 0 }',
-    description: 'Strings of equal number of a’s followed by equal number of b’s',
+    explain: (w) => inOrder(w, ['a', 'b']) ?? compare(w, ['a', 'b']),
+    name: '{a^nb^n : n ≥ 0}',
     alphabet: ['a', 'b'],
     generateString: (m): string => 'a'.repeat(m) + 'b'.repeat(m),
     isInLanguage: (w): boolean => {
@@ -36,8 +63,13 @@ export const REGULAR_LANGUAGES: RegularLanguageDef[] = [
   },
   {
     id: 'wwR',
-    name: 'L = { w wᴿ | w ∈ {a, b}* }',
-    description: 'Even-length palindromes over {a, b}',
+    explain: (w) =>
+      w.length % 2 !== 0
+        ? `${count(w.length, 'letter')} cannot be cut into two halves, so the word is not in L.`
+        : w === Array.from(w).reverse().join('')
+          ? 'The word reads the same backwards and has two halves, so the word is in L.'
+          : 'The word does not read the same backwards, so the word is not in L.',
+    name: '{ww^R : w ∈ {a, b}*}',
     alphabet: ['a', 'b'],
     generateString: (m): string => {
       const half = 'a'.repeat(m) + 'b';
@@ -50,8 +82,15 @@ export const REGULAR_LANGUAGES: RegularLanguageDef[] = [
   },
   {
     id: 'angtbm',
-    name: 'L = { aⁿ bᵐ | n > m }',
-    description: 'Strings where the number of a’s strictly exceeds the number of b’s',
+    explain: (w) => {
+      const [a, b] = [many(w, 'a'), many(w, 'b')];
+      const isMore = letters(w, 'a') > letters(w, 'b');
+      return (
+        inOrder(w, ['a', 'b']) ??
+        `${a} and ${b}, which is ${isMore ? '' : 'not '}more a’s than b’s, so the word is ${isMore ? '' : 'not '}in L.`
+      );
+    },
+    name: '{a^nb^k : n > k}',
     alphabet: ['a', 'b'],
     generateString: (m): string => 'a'.repeat(m + 1) + 'b'.repeat(m),
     isInLanguage: (w): boolean => {
@@ -63,8 +102,8 @@ export const REGULAR_LANGUAGES: RegularLanguageDef[] = [
   },
   {
     id: 'square',
-    name: 'L = { a^(n²) | n ≥ 0 }',
-    description: 'Strings whose length is a perfect square',
+    explain: explainSquare,
+    name: '{a^(n²) : n ≥ 0}',
     alphabet: ['a'],
     generateString: (m): string => 'a'.repeat(m * m),
     isInLanguage: (w): boolean => {
@@ -75,8 +114,9 @@ export const REGULAR_LANGUAGES: RegularLanguageDef[] = [
   },
   {
     id: 'prime',
-    name: 'L = { 0ᵖ | p is prime }',
-    description: 'Strings whose length is a prime number',
+    explain: (w) =>
+      `The length ${w.length.toString()} is ${isPrime(w.length) ? 'a' : 'not a'} prime number, so the word is ${isPrime(w.length) ? '' : 'not '}in L.`,
+    name: '{0^p : p is prime}',
     alphabet: ['0'],
     generateString: (m): string => {
       // Find smallest prime >= m
@@ -93,8 +133,15 @@ export const REGULAR_LANGUAGES: RegularLanguageDef[] = [
   },
   {
     id: 'anbkcnk',
-    name: 'L = { aⁿ bᵏ cⁿ⁺ᵏ | n, k ≥ 0 }',
-    description: 'Strings of a’s and b’s followed by c’s whose count equals the sum',
+    explain: (w) => {
+      const sum = letters(w, 'a') + letters(w, 'b');
+      const isSame = sum === letters(w, 'c');
+      return (
+        inOrder(w, ['a', 'b', 'c']) ??
+        `${sum.toString()} ${sum === 1 ? 'letter is an a or a b' : 'letters are a’s or b’s'} ${isSame ? 'and' : 'but'} ${many(w, 'c')}, so the word is ${isSame ? '' : 'not '}in L.`
+      );
+    },
+    name: '{a^nb^kc^(n+k) : n, k ≥ 0}',
     alphabet: ['a', 'b', 'c'],
     generateString: (m): string => 'a'.repeat(m) + 'b'.repeat(m) + 'c'.repeat(2 * m),
     isInLanguage: (w): boolean => {
@@ -106,49 +153,6 @@ export const REGULAR_LANGUAGES: RegularLanguageDef[] = [
     },
   },
 ];
-
-/**
- * Validates the partition w = x y z according to:
- * 1. |xy| <= m
- * 2. |y| >= 1
- * 3. xLen + yLen <= w.length
- */
-export function validatePartition(
-  w: string,
-  m: number,
-  xLen: number,
-  yLen: number,
-): { valid: boolean; error?: string; partition?: RegularPartition } {
-  if (xLen + yLen > m) {
-    return {
-      valid: false,
-      error: `Condition |xy| ≤ m violated: |xy| = ${String(xLen + yLen)} > ${String(m)}`,
-    };
-  }
-
-  if (yLen < 1) {
-    return {
-      valid: false,
-      error: `Condition |y| ≥ 1 violated: |y| = ${String(yLen)}`,
-    };
-  }
-
-  if (xLen + yLen > w.length) {
-    return {
-      valid: false,
-      error: `Partition length ${String(xLen + yLen)} exceeds word length ${String(w.length)}`,
-    };
-  }
-
-  const x = w.slice(0, xLen);
-  const y = w.slice(xLen, xLen + yLen);
-  const z = w.slice(xLen + yLen);
-
-  return {
-    valid: true,
-    partition: { x, y, z },
-  };
-}
 
 /**
  * Computes pumped string x y^i z.
@@ -175,36 +179,7 @@ export function exponents(word: string): number[] {
 }
 
 /** The smallest exponent whose word leaves the language, or null if none of them does. */
-export function winningPump(
-  language: RegularLanguageDef,
-  partition: RegularPartition,
-): number | null {
+export function winningPump(language: LanguageDef, partition: RegularPartition): number | null {
   const word = pumpString(partition, 1);
   return exponents(word).find((i) => !language.isInLanguage(pumpString(partition, i))) ?? null;
-}
-
-/**
- * Evaluates the pumped string against the language definition.
- */
-export function evaluatePump(
-  lang: RegularLanguageDef,
-  partition: RegularPartition,
-  i: number,
-  _m: number,
-): { inLanguage: boolean; pumped: string; explanation: string } {
-  const pumped = pumpString(partition, i);
-  const inLanguage = lang.isInLanguage(pumped);
-
-  let explanation: string;
-  if (!inLanguage) {
-    explanation = ONE_SPLIT;
-  } else {
-    explanation = `With i = ${String(i)}, the pumped string w' = "${pumped}" still belongs to the language. Try another value of i (such as 0 or 2) to break the invariant.`;
-  }
-
-  return {
-    inLanguage,
-    pumped,
-    explanation,
-  };
 }

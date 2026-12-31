@@ -8,7 +8,8 @@ import { Icon } from '../components/Icon';
 import { Menu } from '../components/Menu';
 import { deleteOpenFile, openFromDisk, saveCopy } from '../files';
 import { Examples } from '../start/Examples';
-import { fileMenus, shortcut } from './menus';
+import { fileMenus } from './menus';
+import { isShortcut, withCommand } from './shortcuts';
 
 const LINK =
   'inline-flex h-10 items-center rounded px-3 max-[699px]:px-2 text-[15px] hover:bg-wash pointer-coarse:h-11';
@@ -126,7 +127,7 @@ function FileControls({ isRunning }: { isRunning: boolean }): ReactElement | nul
               items={[
                 {
                   label: 'Redo',
-                  shortcut: shortcut('Y'),
+                  shortcut: withCommand('Y'),
                   disabled: canRedo ? undefined : 'Nothing to redo',
                   onSelect: redo,
                 },
@@ -245,18 +246,16 @@ function SaveState(): ReactElement {
 function useGlobalKeys(canUndo: boolean, canRedo: boolean): void {
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent): void => {
-      if (!(event.metaKey || event.ctrlKey) || event.altKey) return;
-      if (document.querySelector('dialog[open]')) return;
-      const key = event.key.toLowerCase();
-      if (key === 's' && !event.shiftKey) {
+      if (event.altKey || document.querySelector('dialog[open]')) return;
+      if (isShortcut(event, 'save')) {
         event.preventDefault();
         saveCopy();
         return;
       }
+      const isRedo = isShortcut(event, 'redo');
+      if (!isRedo && !isShortcut(event, 'undo')) return;
       // Fields undo their own text.
       if (event.target instanceof HTMLElement && event.target.closest('input, textarea')) return;
-      const isRedo = key === 'y' || (key === 'z' && event.shiftKey);
-      if (key !== 'z' && key !== 'y') return;
       event.preventDefault();
       if (isRedo ? canRedo : canUndo) (isRedo ? redo : undo)();
     };

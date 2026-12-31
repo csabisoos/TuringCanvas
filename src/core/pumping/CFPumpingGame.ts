@@ -3,14 +3,14 @@
  * Pure TypeScript — zero UI, zero DOM.
  */
 
-import type { CFLanguageDef, CFPartition } from '../../types/pumping';
-import { exponents, ONE_SPLIT } from './RegularPumpingGame';
+import type { LanguageDef, CFPartition } from '../../types/pumping';
+import { compare, count, explainSquare, exponents, inOrder } from './RegularPumpingGame';
 
-export const CF_LANGUAGES: CFLanguageDef[] = [
+export const CF_LANGUAGES: LanguageDef[] = [
   {
     id: 'anbncn',
-    name: 'L = { aⁿ bⁿ cⁿ | n ≥ 0 }',
-    description: 'Equal numbers of a’s, b’s, and c’s in sequence',
+    explain: (w) => inOrder(w, ['a', 'b', 'c']) ?? compare(w, ['a', 'b', 'c']),
+    name: '{a^nb^nc^n : n ≥ 0}',
     alphabet: ['a', 'b', 'c'],
     generateString: (m): string => 'a'.repeat(m) + 'b'.repeat(m) + 'c'.repeat(m),
     isInLanguage: (w): boolean => {
@@ -23,8 +23,16 @@ export const CF_LANGUAGES: CFLanguageDef[] = [
   },
   {
     id: 'ww',
-    name: 'L = { w w | w ∈ {a, b}* }',
-    description: 'Direct repetition of any string over {a, b}',
+    explain: (w) => {
+      const half = w.length / 2;
+      if (w.length % 2 !== 0) {
+        return `${count(w.length, 'letter')} cannot be cut into two halves, so the word is not in L.`;
+      }
+      return w.slice(0, half) === w.slice(half)
+        ? 'Both halves are the same, so the word is in L.'
+        : `The halves ${w.slice(0, half)} and ${w.slice(half)} differ, so the word is not in L.`;
+    },
+    name: '{ww : w ∈ {a, b}*}',
     alphabet: ['a', 'b'],
     generateString: (m): string => {
       // aᵐbaᵐb would not do: v and y can both be the a's next to the middle b.
@@ -39,8 +47,8 @@ export const CF_LANGUAGES: CFLanguageDef[] = [
   },
   {
     id: 'anbncndn',
-    name: 'L = { aⁿ bⁿ cⁿ dⁿ | n ≥ 0 }',
-    description: 'Equal numbers of a’s, b’s, c’s, and d’s in sequence',
+    explain: (w) => inOrder(w, ['a', 'b', 'c', 'd']) ?? compare(w, ['a', 'b', 'c', 'd']),
+    name: '{a^nb^nc^nd^n : n ≥ 0}',
     alphabet: ['a', 'b', 'c', 'd'],
     generateString: (m): string => 'a'.repeat(m) + 'b'.repeat(m) + 'c'.repeat(m) + 'd'.repeat(m),
     isInLanguage: (w): boolean => {
@@ -54,8 +62,8 @@ export const CF_LANGUAGES: CFLanguageDef[] = [
   },
   {
     id: 'cfsquare',
-    name: 'L = { a^(n²) | n ≥ 0 }',
-    description: 'Unary string whose length is a square',
+    explain: explainSquare,
+    name: '{a^(n²) : n ≥ 0}',
     alphabet: ['a'],
     generateString: (m): string => 'a'.repeat(m * m),
     isInLanguage: (w): boolean => {
@@ -65,56 +73,6 @@ export const CF_LANGUAGES: CFLanguageDef[] = [
     },
   },
 ];
-
-/**
- * Validates 5-segment partition w = u v x y z according to:
- * 1. |vxy| <= m
- * 2. |vy| >= 1
- * 3. uLen + vLen + xLen + yLen <= w.length
- */
-export function validateCFPartition(
-  w: string,
-  m: number,
-  uLen: number,
-  vLen: number,
-  xLen: number,
-  yLen: number,
-): { valid: boolean; error?: string; partition?: CFPartition } {
-  const vxyLen = vLen + xLen + yLen;
-  if (vxyLen > m) {
-    return {
-      valid: false,
-      error: `Condition |vxy| ≤ m violated: |vxy| = ${String(vxyLen)} > ${String(m)}`,
-    };
-  }
-
-  const vyLen = vLen + yLen;
-  if (vyLen < 1) {
-    return {
-      valid: false,
-      error: `Condition |vy| ≥ 1 violated: |vy| = ${String(vyLen)}`,
-    };
-  }
-
-  const totalPrefix = uLen + vLen + xLen + yLen;
-  if (totalPrefix > w.length) {
-    return {
-      valid: false,
-      error: `Partition length ${String(totalPrefix)} exceeds word length ${String(w.length)}`,
-    };
-  }
-
-  const u = w.slice(0, uLen);
-  const v = w.slice(uLen, uLen + vLen);
-  const x = w.slice(uLen + vLen, uLen + vLen + xLen);
-  const y = w.slice(uLen + vLen + xLen, totalPrefix);
-  const z = w.slice(totalPrefix);
-
-  return {
-    valid: true,
-    partition: { u, v, x, y, z },
-  };
-}
 
 /**
  * Computes pumped string u v^i x y^i z.
@@ -147,33 +105,7 @@ export function allCFPartitions(word: string, m: number): CFPartition[] {
 }
 
 /** The smallest exponent whose word leaves the language, or null if none of them does. */
-export function winningCFPump(language: CFLanguageDef, partition: CFPartition): number | null {
+export function winningCFPump(language: LanguageDef, partition: CFPartition): number | null {
   const word = pumpCFString(partition, 1);
   return exponents(word).find((i) => !language.isInLanguage(pumpCFString(partition, i))) ?? null;
-}
-
-/**
- * Evaluates the pumped string against the context-free language definition.
- */
-export function evaluateCFPump(
-  lang: CFLanguageDef,
-  partition: CFPartition,
-  i: number,
-  _m: number,
-): { inLanguage: boolean; pumped: string; explanation: string } {
-  const pumped = pumpCFString(partition, i);
-  const inLanguage = lang.isInLanguage(pumped);
-
-  let explanation: string;
-  if (!inLanguage) {
-    explanation = ONE_SPLIT;
-  } else {
-    explanation = `For i = ${String(i)}, the pumped string w' = "${pumped}" still satisfies the language. Try pumping with i = 0 (pumping down) or i = 2 (pumping up).`;
-  }
-
-  return {
-    inLanguage,
-    pumped,
-    explanation,
-  };
 }

@@ -7,11 +7,11 @@ const CLASSES = {
   'Multi-tape Turing machine': 'canvas',
   'Pushdown automaton': 'canvas',
   'Context-free grammar': 'S -> aSb | ε',
-  'Pumping lemma for context-free languages': 'Pumping Lemma',
+  'Pumping lemma for context-free languages': 'Show that L is not',
   'Finite automaton': 'canvas',
   'Regular expression': 'Type an expression',
   'Regular grammar': 'S -> aS | b',
-  'Pumping lemma for regular languages': 'Pumping Lemma',
+  'Pumping lemma for regular languages': 'Show that L is not',
   'Mealy machine': 'canvas',
   'Moore machine': 'canvas',
 };

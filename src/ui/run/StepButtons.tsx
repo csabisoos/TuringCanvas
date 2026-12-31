@@ -1,7 +1,7 @@
 import { useEffect, useRef, type ReactElement, type ReactNode } from 'react';
 import { useSettings } from '../../store/settingsStore';
 import { Button } from '../components/Button';
-import { isForThePage } from '../shell/shortcuts';
+import { isForThePage, isShortcut } from '../shell/shortcuts';
 
 interface Props {
   isFirst: boolean;
@@ -42,11 +42,11 @@ export function StepButtons({
       if (!isForThePage(event)) return;
       const target = event.target instanceof Element ? event.target : null;
       // These have their own use for the arrow keys.
-      if (event.key !== ' ' && target?.closest('[role=tab]')) return;
-      if (event.key === 'ArrowLeft') onBack();
-      else if (event.key === 'ArrowRight') {
+      if (!isShortcut(event, 'play') && target?.closest('[role=tab]')) return;
+      if (isShortcut(event, 'back')) onBack();
+      else if (isShortcut(event, 'next')) {
         if (!isOver) onNext();
-      } else if (event.key === ' ') {
+      } else if (isShortcut(event, 'play')) {
         // On a button the key presses the button.
         if (target?.closest('button, summary')) return;
         if (!isOver) onPlay(!isPlaying);

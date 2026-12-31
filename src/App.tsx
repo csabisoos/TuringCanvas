@@ -1,9 +1,6 @@
 import { useEffect, useRef, type ReactElement } from 'react';
 import { useDocumentStore } from './store/documentStore';
 import { useSessionStore } from './store/sessionStore';
-import { HelpView } from './components/views/HelpView';
-import { PumpingGameView } from './components/views/PumpingGameView';
-import { SettingsView } from './components/views/SettingsView';
 import { NoticeArea } from './ui/components/Notice';
 import { Conversions } from './ui/conversions/Conversions';
 import { EditorScreen } from './ui/editor/EditorScreen';
@@ -11,8 +8,12 @@ import { ErrorBoundary } from './ui/ErrorBoundary';
 import { followAddress } from './ui/files';
 import { FileDrop } from './ui/FileDrop';
 import { GrammarScreen } from './ui/grammar/GrammarScreen';
+import { HelpScreen } from './ui/help/HelpScreen';
+import { ShortcutsDialog } from './ui/help/ShortcutsDialog';
 import { KindQuestion } from './ui/KindQuestion';
+import { PumpingScreen } from './ui/pumping/PumpingScreen';
 import { RegexScreen } from './ui/regex/RegexScreen';
+import { SettingsScreen } from './ui/settings/SettingsScreen';
 import { Header } from './ui/shell/Header';
 import { formatRoute, useRoute, type Route } from './ui/shell/route';
 import { Shell } from './ui/shell/Shell';
@@ -52,6 +53,7 @@ function App(): ReactElement {
       <FileDrop />
       <NoticeArea />
       <KindQuestion />
+      <ShortcutsDialog />
       {route.view === 'file' && <Conversions key={address} />}
     </>
   );
@@ -82,28 +84,19 @@ function View({ route }: { route: Route }): ReactElement | null {
   );
   switch (route.view) {
     case 'settings':
-      return <SettingsView />;
+      return <SettingsScreen />;
     case 'help':
-      return <HelpView />;
+      return <HelpScreen />;
     case 'start':
       return <StartScreen />;
     case 'pumping':
-      return old(<PumpingGameView key={route.family} family={route.family} />);
+      return <PumpingScreen key={route.family} family={route.family} />;
     case 'file':
       if (kind === null) return null; // It opens, or the address changes.
       if (kind === 'grammar') return <GrammarScreen />;
       if (kind === 'regex') return <RegexScreen />;
       return <EditorScreen />;
   }
-}
-
-/** Views that keep their dark look until their own milestone replaces them. */
-function old(view: ReactElement): ReactElement {
-  return (
-    <div className="flex min-h-full flex-none basis-full flex-col bg-gray-950 text-gray-100 [&>*]:min-h-0">
-      {view}
-    </div>
-  );
 }
 
 export default App;

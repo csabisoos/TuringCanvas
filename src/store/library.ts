@@ -155,6 +155,10 @@ export function deleteFile(id: string): void {
   remove(fileKey(id));
 }
 
+/** Characters that the files take up. */
+export const sizeOfFiles = (): number =>
+  listFiles().reduce((sum, { id }) => sum + (read(fileKey(id))?.length ?? 0), 0);
+
 /** A blank file is kept only for a reload and the browser's Back. */
 export function dropOldBlankFiles(): void {
   const yesterday = Date.now() - 24 * 60 * 60 * 1000;

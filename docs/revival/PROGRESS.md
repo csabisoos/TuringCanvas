@@ -392,3 +392,18 @@ A fresh reviewer read `76d53fe..8459f29`, compared 1,500 random automata and 400
 - Deleted (named by the plan): `src/components/grammar/`, `src/components/views/GrammarEditorView.tsx`.
 - Changed meaning: in files saved before, a line of a grammar without an arrow was kept as a row with an empty right side. Such a row now means ε. Only unfinished rules are concerned.
 - Changed test: "a line without an arrow is still reported after a reload" became "a rule without a variable …", because rows have no arrow to forget.
+
+## Milestone 9: Pumping lemma, settings and help
+
+### Tasks 1 to 3: pumping games, settings, help: done
+
+- Evidence: `game.test.ts` was seen failing before `game.ts` existed. It plays all ten languages with 40 seeds, tries every short word against its explanation and every split for m = 1 to 5 against the cases of the full proof. Browser: `pumping.spec` (AC15, every language in both games), `settings.spec`, `help.spec`. The browser tests were written before the screens but first run after them.
+- Evidence: screenshots at 1440 and 820 px compared with `definition-screens-pumping.png`.
+- Decision: a "Check" button decides a round; the pumped word is shown for every i before that. Without it, every i on the way to the wanted one would count as an answer.
+- Decision: `Game` also holds the family and the language, and a word may have at most 40 letters. A test shows that for such words every split that can be beaten is beaten by some i ≤ 20.
+- Decision: the proofs write i as text ("p + 1" for prime numbers), because it depends on the word.
+- Decision: the count of files leaves out blank ones, as the start screen does. "Delete all files" deletes those too.
+- Decision: the help has a fifth example, for grammars.
+- Found: jumping to a section of the help scrolled the header away. Hidden text for screen readers stood outside of the scrolling area; `main` is now its frame. A test failed before the fix.
+- Removed with the old view: `validatePartition`, `evaluatePump`, `validateCFPartition`, `evaluateCFPump` and their tests; the computer chooses the split now, so nothing calls them.
+- Deleted (named by the plan): `PumpingGameView.tsx`, `SettingsView.tsx`, `HelpView.tsx`.

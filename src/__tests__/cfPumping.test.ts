@@ -3,9 +3,7 @@ import {
   CF_LANGUAGES,
   allCFPartitions,
   winningCFPump,
-  validateCFPartition,
   pumpCFString,
-  evaluateCFPump,
 } from '../core/pumping/CFPumpingGame';
 
 describe('Context-Free Pumping Lemma Game Engine', () => {
@@ -16,23 +14,6 @@ describe('Context-Free Pumping Lemma Game Engine', () => {
     const w = anbncn.generateString(3);
     expect(w).toBe('aaabbbccc');
     expect(anbncn.isInLanguage(w)).toBe(true);
-  });
-
-  it('validates 5-segment partition u v x y z', () => {
-    const w = 'aaabbbccc';
-    const m = 3;
-
-    // u='aa', v='a', x='b', y='b', z='bccc'
-    // |vxy| = 1 + 1 + 1 = 3 <= 3, |vy| = 2 >= 1
-    const res = validateCFPartition(w, m, 2, 1, 1, 1);
-    expect(res.valid).toBe(true);
-    expect(res.partition).toEqual({
-      u: 'aa',
-      v: 'a',
-      x: 'b',
-      y: 'b',
-      z: 'bccc',
-    });
   });
 
   it('pumps string u v^i x y^i z and demonstrates contradiction', () => {
@@ -48,9 +29,6 @@ describe('Context-Free Pumping Lemma Game Engine', () => {
     const pumped0 = pumpCFString(partition, 0);
     expect(pumped0).toBe('aabbccc');
     expect(anbncn.isInLanguage(pumped0)).toBe(false);
-
-    const evalRes = evaluateCFPump(anbncn, partition, 0, 3);
-    expect(evalRes.inLanguage).toBe(false);
   });
 
   it('tests duplicate word language L = {w w}', () => {

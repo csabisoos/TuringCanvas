@@ -10,9 +10,7 @@ import type { DocumentKind, TcDocument } from '../../types/document';
 import type { MenuItem } from '../components/Menu';
 import { openFromDisk, saveCopy, saveJff } from '../files';
 import { navigate } from './route';
-
-const isMac = /Mac|iP(hone|ad)/.test(navigator.userAgent);
-export const shortcut = (key: string): string => (isMac ? `⌘${key}` : `Ctrl+${key}`);
+import { withCommand } from './shortcuts';
 
 const HELP: { label: string; items: MenuItem[] } = {
   label: 'Help',
@@ -26,7 +24,7 @@ const HELP: { label: string; items: MenuItem[] } = {
     {
       label: 'Keyboard shortcuts',
       onSelect: () => {
-        navigate({ view: 'help' });
+        useSessionStore.setState({ dialog: 'shortcuts' });
       },
     },
     {
@@ -123,7 +121,7 @@ export function fileMenus(
         {
           label: 'Save a copy',
           hint: 'As a .json file',
-          shortcut: shortcut('S'),
+          shortcut: withCommand('S'),
           onSelect: saveCopy,
         },
         { label: 'Save as JFLAP', hint: 'As a .jff file', onSelect: saveJff },

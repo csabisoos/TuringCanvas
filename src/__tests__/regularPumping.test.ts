@@ -3,9 +3,7 @@ import {
   REGULAR_LANGUAGES,
   allPartitions,
   winningPump,
-  validatePartition,
   pumpString,
-  evaluatePump,
 } from '../core/pumping/RegularPumpingGame';
 
 describe('Regular Pumping Lemma Game Engine', () => {
@@ -16,26 +14,6 @@ describe('Regular Pumping Lemma Game Engine', () => {
     const w = anbn.generateString(3);
     expect(w).toBe('aaabbb');
     expect(anbn.isInLanguage(w)).toBe(true);
-  });
-
-  it('validates partition adhering to |xy| <= m and |y| >= 1', () => {
-    const w = 'aaabbb';
-    const m = 3;
-
-    // Valid: x='a', y='aa' (|xy|=3 <= 3, |y|=2 >= 1)
-    const validRes = validatePartition(w, m, 1, 2);
-    expect(validRes.valid).toBe(true);
-    expect(validRes.partition).toEqual({ x: 'a', y: 'aa', z: 'bbb' });
-
-    // Invalid: |xy| = 4 > m
-    const invalidRes1 = validatePartition(w, m, 2, 2);
-    expect(invalidRes1.valid).toBe(false);
-    expect(invalidRes1.error).toMatch(/\|xy\|/);
-
-    // Invalid: |y| = 0
-    const invalidRes2 = validatePartition(w, m, 2, 0);
-    expect(invalidRes2.valid).toBe(false);
-    expect(invalidRes2.error).toMatch(/\|y\|/);
   });
 
   it('pumps string x y^i z and detects contradiction', () => {
@@ -49,9 +27,6 @@ describe('Regular Pumping Lemma Game Engine', () => {
     const pumped2 = pumpString(partition, 2);
     expect(pumped2).toBe('aaaaabbb');
     expect(anbn.isInLanguage(pumped2)).toBe(false);
-
-    const evalRes = evaluatePump(anbn, partition, 0, 3);
-    expect(evalRes.inLanguage).toBe(false);
   });
 
   it('tests square length language L = {a^(n^2)}', () => {
