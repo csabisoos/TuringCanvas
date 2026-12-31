@@ -63,16 +63,6 @@ interface AutomataState {
 
   /** Whether the LaTeX/TikZ export modal is open. */
   isLatexModalOpen: boolean;
-  /** Whether the interactive NFA to DFA conversion modal is open. */
-  isNfaToDfaModalOpen: boolean;
-  /** Whether the DFA minimization modal is open. */
-  isMinimizationModalOpen: boolean;
-  /** Whether the GNFA state elimination modal is open. */
-  isGnfaModalOpen: boolean;
-  /** Whether the automata comparison / equivalence modal is open. */
-  isCompareModalOpen: boolean;
-  /** Whether the CFG <-> PDA conversion modal is open. */
-  isCfgPdaModalOpen: boolean;
   /** Generated LaTeX/TikZ code. */
   latexCode: string;
   /** Sticky notes and markdown annotations on the canvas. */
@@ -110,16 +100,6 @@ interface AutomataActions {
   completeDFAWithTrap: () => void;
   /** Automatically arranges nodes on the canvas according to the given algorithm. */
   applyAutoLayout: (algorithm: LayoutAlgorithm) => void;
-  /** Sets whether the interactive NFA to DFA modal is open. */
-  setNfaToDfaModalOpen: (open: boolean) => void;
-  /** Sets whether the DFA minimization modal is open. */
-  setMinimizationModalOpen: (open: boolean) => void;
-  /** Sets whether the GNFA state elimination modal is open. */
-  setGnfaModalOpen: (open: boolean) => void;
-  /** Sets whether the automata comparison / equivalence modal is open. */
-  setCompareModalOpen: (open: boolean) => void;
-  /** Sets whether the CFG <-> PDA conversion modal is open. */
-  setCfgPdaModalOpen: (open: boolean) => void;
   /** Adds a canvas sticky note annotation. */
   addAnnotation: (position: { x: number; y: number }, text?: string) => void;
   /** Updates the text of an existing annotation. */
@@ -153,13 +133,7 @@ function withGraph<D extends GraphDocument>(
   return { ...doc, states, transitions };
 }
 
-const ALL_CLOSED = {
-  isNfaToDfaModalOpen: false,
-  isMinimizationModalOpen: false,
-  isGnfaModalOpen: false,
-  isCompareModalOpen: false,
-  isCfgPdaModalOpen: false,
-} as const;
+const ALL_CLOSED = {} as const;
 
 /** Every finished drag gets a new key, so that each is one step for undo. */
 let dragCount = 0;
@@ -302,26 +276,6 @@ export const useAutomataStore = create<AutomataStore>()((set, get) => ({
 
   applyAutoLayout: (algorithm): void => {
     editGraph((doc) => arrange(doc, algorithm));
-  },
-
-  setNfaToDfaModalOpen: (open: boolean): void => {
-    set({ isNfaToDfaModalOpen: open });
-  },
-
-  setMinimizationModalOpen: (open: boolean): void => {
-    set({ isMinimizationModalOpen: open });
-  },
-
-  setGnfaModalOpen: (open: boolean): void => {
-    set({ isGnfaModalOpen: open });
-  },
-
-  setCompareModalOpen: (open: boolean): void => {
-    set({ isCompareModalOpen: open });
-  },
-
-  setCfgPdaModalOpen: (open: boolean): void => {
-    set({ isCfgPdaModalOpen: open });
   },
 
   addAnnotation: (position, text = ''): void => {

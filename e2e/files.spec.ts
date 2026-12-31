@@ -224,13 +224,13 @@ test('a conversion asks before it replaces a drawing that is not saved', async (
   await app.connect('q0', 'q0', 'a/1');
   await expect(page.getByText('Not saved')).toBeVisible();
   const convert = async (answer: 'accept' | 'dismiss'): Promise<void> => {
-    await app.menu('Convert', 'To a Moore machine');
     page.once('dialog', (dialog) => void dialog[answer]());
-    await page.getByRole('button', { name: /^Apply/ }).click();
+    await page.getByRole('button', { name: 'Open result as new file' }).click();
   };
+  await app.menu('Convert', 'To a Moore machine');
+  await page.getByRole('button', { name: 'Finish all steps' }).click();
   await convert('dismiss');
   await expect(app.transition('q0', 'q0')).toHaveText('a/1');
-  await page.getByRole('button', { name: 'Cancel' }).click();
   await convert('accept');
   await expect(app.transition('q0', 'q0')).toHaveCount(0);
 });

@@ -17,7 +17,7 @@ interface Move {
   push: string[];
 }
 
-interface NormalPda {
+export interface NormalPda {
   moves: Move[];
   start: string;
   /** The only state in which the stack, bottom included, gets empty. */
@@ -30,7 +30,7 @@ interface NormalPda {
  * Rewrites the PDA so that it accepts exactly by emptying its stack in one state, and so
  * that every move pops one symbol and pushes at most two.
  */
-function normalise(pda: PDAData): NormalPda {
+export function normalise(pda: PDAData): NormalPda {
   const names = new Map<string, string>();
   const newState = (id: string, name: string): string => {
     const key = freshName(id, new Set([...pda.states.keys(), ...names.keys()]));
@@ -82,12 +82,27 @@ function normalise(pda: PDAData): NormalPda {
   return { moves, start, end, bottom, names };
 }
 
-/**
- * Converts a Pushdown Automaton into a Context-Free Grammar with the triples construction:
- * [p,A,q] derives the words that lead from p to q while the A on top of the stack goes away.
- */
+/** Converts a pushdown automaton into a grammar for the same language. */
 export function pdaToCFG(pda: PDAData): GrammarData {
-  const { moves, start, end, bottom, names } = normalise(pda);
+  return removeUselessProductions(triplesGrammar(pda, normalise(pda)));
+}
+
+/**
+ * The triples construction: [p,A,q] derives the words that lead from p to q while the A on top
+ * of the stack goes away. null: it would need more than maxRules rules.
+ */
+export function triplesGrammar(pda: PDAData, normal: NormalPda): GrammarData;
+export function triplesGrammar(
+  pda: PDAData,
+  normal: NormalPda,
+  maxRules: number,
+): GrammarData | null;
+export function triplesGrammar(
+  pda: PDAData,
+  normal: NormalPda,
+  maxRules = Infinity,
+): GrammarData | null {
+  const { moves, start, end, bottom, names } = normal;
 
   // For p and A: every q for which [p,A,q] derives a word. Only these triples get rules;
   // all states cubed would be far too many.
@@ -142,13 +157,14 @@ export function pdaToCFG(pda: PDAData): GrammarData {
         lhs: variable(move.from, move.pop, path[path.length - 1]),
         rhs: rhs.length > 0 ? rhs : ['ε'],
       });
+      if (rules.length > maxRules) return null;
     }
   }
 
-  return removeUselessProductions({
+  return {
     variables: new Set([startVariable, ...variables.values()]),
     terminals: new Set(pda.inputAlphabet),
     startVariable,
     productions: rules.map((rule, i) => ({ id: `p-${(i + 1).toString()}`, ...rule })),
-  });
+  };
 }

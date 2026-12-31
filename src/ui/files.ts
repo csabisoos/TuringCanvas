@@ -13,6 +13,7 @@ import {
   useDocumentStore,
 } from '../store/documentStore';
 import { deleteFile, isBlank, listFiles, loadFile } from '../store/library';
+import { useSessionStore } from '../store/sessionStore';
 import type { DocumentKind, GraphKind, TcDocument } from '../types/document';
 import type { AutomataEdge, AutomataNode } from '../types/ui';
 import { clearNotices, notify } from './components/notices';
@@ -76,6 +77,16 @@ export function newFile(
 
 export function openNew(doc: TcDocument): void {
   show(doc, null);
+}
+
+/** The result of a conversion; the file it was made from stays as it is. */
+export function openAsNewFile(doc: TcDocument): void {
+  if (!show(doc, null)) return;
+  notify({
+    kind: 'success',
+    title: 'Opened as a new file',
+    text: 'Your original is unchanged.',
+  });
 }
 
 /** Opens the result of a conversion as a new file; false if that did not happen. */
@@ -186,6 +197,8 @@ export function followAddress(): void {
     navigate({ view: 'start' }, { replace: true });
   } else if (route.view !== 'file') {
     saveNow();
+    // The view hides the header, which these screens need.
+    useSessionStore.setState({ presenting: false });
     // What went wrong with a file says nothing about these screens.
     if (route.view !== 'start') clearNotices();
   } else {

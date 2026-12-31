@@ -14,7 +14,7 @@ describe('regexFormatter', () => {
     expect(unionRegex('∅', 'a')).toBe('a');
     expect(unionRegex('a', '∅')).toBe('a');
     expect(unionRegex('a', 'a')).toBe('a');
-    expect(unionRegex('a', 'b')).toBe('a+b');
+    expect(unionRegex('a', 'b')).toBe('a|b');
   });
 
   it('handles basic concat simplifications', () => {
@@ -62,7 +62,7 @@ describe('regexFormatter', () => {
   it('does not take escaped operators for operators', () => {
     expect(concatRegex('a\\+b', 'c')).toBe('a\\+bc');
     expect(concatRegex('(a+\\))', 'c')).toBe('(a+\\))c');
-    expect(unionRegex('\\+', 'a')).toBe('\\++a');
+    expect(unionRegex('\\+', 'a')).toBe('\\+|a');
   });
 
   it('simplifies complex expressions', () => {

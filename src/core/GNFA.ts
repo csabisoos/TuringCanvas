@@ -3,6 +3,7 @@
  *
  * This module is pure TypeScript: zero UI, zero React, zero DOM.
  */
+import { freshName } from './grammar/Grammar';
 import { unionRegex, concatRegex, starRegex, escapeLiteral } from './regexFormatter';
 import type { AutomataEdge, AutomataNode } from '../types/ui';
 
@@ -118,15 +119,24 @@ export class GNFA {
     this.states.delete(ripStateId);
   }
 
-  /**
-   * Successively eliminates all remaining intermediate states.
-   */
+  /** The state with the fewest ways through it, which keeps the expressions short; null: none. */
+  public nextToEliminate(): string | null {
+    const transitions = this.getTransitions().filter((t) => t.from !== t.to);
+    let best: string | null = null;
+    let fewest = Infinity;
+    for (const id of this.getRemainingIntermediateStates()) {
+      const ways =
+        transitions.filter((t) => t.to === id).length *
+        transitions.filter((t) => t.from === id).length;
+      if (ways < fewest) [best, fewest] = [id, ways];
+    }
+    return best;
+  }
+
+  /** Eliminates all remaining intermediate states. */
   public eliminateAll(): void {
-    while (this.getRemainingIntermediateStates().length > 0) {
-      const next = this.getRemainingIntermediateStates()[0];
-      if (next) {
-        this.eliminateState(next);
-      }
+    for (let id = this.nextToEliminate(); id !== null; id = this.nextToEliminate()) {
+      this.eliminateState(id);
     }
   }
 
@@ -147,10 +157,10 @@ export function automatonToGNFA(nodes: AutomataNode[], edges: AutomataEdge[]): G
     throw new Error('Automaton has no initial state.');
   }
 
-  const startState = 'q_start';
-  const acceptState = 'q_accept';
-
   const nodeIds = nodes.map((n) => n.id);
+  const startState = freshName('q_start', new Set(nodeIds));
+  const acceptState = freshName('q_accept', new Set(nodeIds));
+
   const allStates = [startState, ...nodeIds, acceptState];
 
   const transitions: GNFATransition[] = [];

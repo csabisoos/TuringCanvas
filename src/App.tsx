@@ -7,6 +7,7 @@ import { PumpingGameView } from './components/views/PumpingGameView';
 import { RegexEditorView } from './components/views/RegexEditorView';
 import { SettingsView } from './components/views/SettingsView';
 import { NoticeArea } from './ui/components/Notice';
+import { Conversions } from './ui/conversions/Conversions';
 import { EditorScreen } from './ui/editor/EditorScreen';
 import { ErrorBoundary } from './ui/ErrorBoundary';
 import { followAddress } from './ui/files';
@@ -51,6 +52,7 @@ function App(): ReactElement {
       <FileDrop />
       <NoticeArea />
       <KindQuestion />
+      {route.view === 'file' && <Conversions key={address} />}
     </>
   );
 }

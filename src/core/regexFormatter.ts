@@ -57,7 +57,7 @@ export function isFullyWrappedInParentheses(expr: string): boolean {
 }
 
 /**
- * Simplifies a union of two regular expressions (r1 + r2).
+ * Simplifies a union of two regular expressions (r1 | r2).
  */
 export function unionRegex(r1: string, r2: string): string {
   if (r1 === '∅' || r1 === '') return r2;
@@ -65,7 +65,7 @@ export function unionRegex(r1: string, r2: string): string {
   if (r1 === r2) return r1;
 
   // A set, so that the same alternative is not written twice.
-  return [...new Set([...unionTerms(r1), ...unionTerms(r2)])].join('+');
+  return [...new Set([...unionTerms(r1), ...unionTerms(r2)])].join('|');
 }
 
 /**

@@ -1,4 +1,4 @@
-import { App, type FileKind } from './app';
+import { App, centre, type FileKind } from './app';
 import { expect, test } from './fixtures';
 
 /** A label as typed, as shown, and one with its exact error. */
@@ -112,6 +112,106 @@ test('deleting the first state ends drawing a transition', async ({ page }) => {
   await expect(app.state('q1')).toHaveCount(0);
   await app.state('q0').click();
   await expect(app.labelField()).toHaveCount(0);
+});
+
+test('undoing the target ends drawing a transition too', async ({ page }) => {
+  const app = new App(page);
+  await app.open();
+  await app.newFile('Finite automaton');
+  await app.addState(250, 300);
+  await app.addState(550, 300);
+  await app.tool('Transition').click();
+  await app.state('q0').click();
+  await app.state('q1').hover();
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect(app.states()).toHaveCount(1);
+  await page.keyboard.press('Enter');
+  await expect(app.canvas().getByRole('textbox')).toHaveCount(0);
+});
+
+test('T after a click on a state goes on with the mouse', async ({ page }) => {
+  const app = new App(page);
+  await app.open();
+  await app.newFile('Finite automaton');
+  await app.addState(250, 300);
+  await app.addState(550, 300);
+  await app.state('q0').click();
+  await page.keyboard.press('t');
+  await expect(app.tool('Transition')).toHaveAttribute('aria-pressed', 'true');
+  await app.state('q1').click();
+  await expect(app.labelField()).toHaveAccessibleName('Read on q0 to q1');
+});
+
+test('leaving a field without typing changes nothing', async ({ page }) => {
+  const app = new App(page);
+  await app.open();
+  await app.newFile('Finite automaton');
+  await app.addState(250, 300);
+  await app.addState(550, 300);
+  await app.drawTransition('q0', 'q1');
+  await app.canvas().click({ position: { x: 60, y: 600 } });
+  await expect(app.labelField()).toHaveCount(0);
+  await expect(app.transition('q0', 'q1')).toHaveCount(0);
+
+  await page.getByRole('link', { name: 'TuringCanvas' }).click();
+  await app.newFile('Moore machine');
+  await app.addState(250, 300);
+  await app.state('q0').click();
+  await app.stateBar('q0').getByRole('button', { name: 'Output' }).click();
+  await expect(app.canvas().getByRole('textbox')).toBeFocused();
+  await app.canvas().click({ position: { x: 60, y: 600 } });
+  await expect(app.canvas().getByRole('textbox')).toHaveCount(0);
+  await expect(page.getByRole('main')).toContainText('q0 needs an output.');
+});
+
+test('Shift adds a state to the selection', async ({ page }) => {
+  const app = new App(page);
+  await app.open();
+  await app.newFile('Finite automaton');
+  await app.addState(250, 300);
+  await app.addState(550, 300);
+  await app.state('q0').click();
+  await app.state('q1').click({ modifiers: ['Shift'] });
+  await page.keyboard.press('Delete');
+  await expect(app.states()).toHaveCount(0);
+});
+
+test('keys do not reach the drawing behind the LaTeX window', async ({ page }) => {
+  const app = new App(page);
+  await app.open();
+  await app.newFile('Finite automaton');
+  await app.addState(250, 300);
+  await app.state('q0').click();
+  await app.fileMenu('Export LaTeX');
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.keyboard.press('Delete');
+  await expect(app.states()).toHaveCount(1);
+});
+
+test.describe('with fingers', () => {
+  test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
+  test('a pinch that starts on a state draws no transition', async ({ page }) => {
+    const app = new App(page);
+    await app.open();
+    await app.newFile('Finite automaton');
+    await app.addState(120, 200);
+    await app.tool('Transition').click();
+    const a = await centre(app.state('q0'));
+    const touch = await page.context().newCDPSession(page);
+    const send = (type: 'touchStart' | 'touchMove' | 'touchEnd', ...points: object[]): unknown =>
+      touch.send('Input.dispatchTouchEvent', { type, touchPoints: points as never });
+    const other = { x: a.x + 60, y: a.y + 200 };
+    await send('touchStart', { ...a, id: 0 });
+    await send('touchStart', { ...a, id: 0 }, { ...other, id: 1 });
+    for (const by of [15, 30, 45]) {
+      const first = { x: a.x - by, y: a.y - by, id: 0 };
+      await send('touchMove', first, { x: other.x + by, y: other.y + by, id: 1 });
+    }
+    await send('touchEnd');
+    // Whatever the fingers began would be on screen after the next picture.
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(done)));
+    await expect(app.labelField()).toHaveCount(0);
+  });
 });
 
 test('a state cannot take the name of another one', async ({ page }) => {

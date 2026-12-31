@@ -40,7 +40,7 @@ export function Tape({ label, title, cells, head, kind, isBig = false }: Props):
       ref={ref}
       role="img"
       aria-label={label}
-      className={`flex w-full min-w-0 items-center gap-3 overflow-hidden ${kind === 'tape' ? 'pb-3.5' : ''}`}
+      className={`flex w-full min-w-0 flex-none items-center gap-3 overflow-hidden ${kind === 'tape' ? 'pb-3.5' : ''}`}
     >
       {title && (
         <span className={`flex-none text-soft ${isBig ? 'text-xl' : 'text-[15px]'}`}>{title}</span>

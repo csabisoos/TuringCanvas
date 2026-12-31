@@ -74,7 +74,7 @@ function NoticeBox({ id, kind, title, text, action }: Notice & { id: number }): 
 export function NoticeArea(): ReactElement {
   const notices = useNotices();
   return (
-    <div className="pointer-events-none fixed inset-x-4 top-20 z-50 flex flex-col items-center gap-2">
+    <div className="pointer-events-none fixed inset-x-4 top-36 z-50 flex flex-col items-center gap-2">
       {notices.map((notice) => (
         <NoticeBox key={notice.id} {...notice} />
       ))}

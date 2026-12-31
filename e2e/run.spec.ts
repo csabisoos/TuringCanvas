@@ -1,4 +1,5 @@
-import { App } from './app';
+import { writeFile } from 'node:fs/promises';
+import { App, box } from './app';
 import { expect, test } from './fixtures';
 
 test('a run shows its computation, and steps go both ways', async ({ page }) => {
@@ -111,6 +112,11 @@ test('every branch of a nondeterministic run can be followed', async ({ page }) 
   await expect(app.configuration()).toHaveAccessibleName('Step 2: (q2, ε)');
   const path = page.getByRole('list', { name: 'Steps' }).getByRole('button');
   await expect(path.nth(1)).toHaveAccessibleName('Step 1: (q1, b)');
+  // Going back and forth stays on this branch.
+  await page.keyboard.press('ArrowLeft');
+  await expect(app.configuration()).toHaveAccessibleName('Step 1: (q1, b)');
+  await page.keyboard.press('ArrowRight');
+  await expect(app.configuration()).toHaveAccessibleName('Step 2: (q2, ε)');
   await page.getByRole('list', { name: 'Branches' }).getByRole('button', { name: /q0/ }).click();
   await expect(path.nth(1)).toHaveAccessibleName('Step 1: (q0, b)');
 });
@@ -141,4 +147,131 @@ test('the presentation view steps with the arrow key', async ({ page }) => {
   await page.getByRole('button', { name: 'Leave presentation view' }).click();
   await expect(page.getByRole('banner')).toBeVisible();
   await expect(page.getByRole('img', { name: /, head at 1$/ })).toBeVisible();
+});
+
+test('the browser goes back from the presentation view to a whole start screen', async ({
+  page,
+}) => {
+  const app = new App(page);
+  await app.open();
+  await app.openFile('tests/fixtures/json/increment.json');
+  await app.stepThrough('1');
+  await page.getByRole('button', { name: 'Presentation view' }).click();
+  await expect(page.getByRole('banner')).toHaveCount(0);
+  await page.goBack();
+  await expect(page.getByRole('button', { name: 'Open file', exact: true })).toBeVisible();
+});
+
+test('the chosen branch can be seen among many', async ({ page }) => {
+  const app = new App(page);
+  await app.open();
+  await app.newFile('Finite automaton');
+  const file = test.info().outputPath('many.json');
+  await writeFile(file, manyBranches(60, 55));
+  await app.openFile(file);
+  await app.run('a');
+  await expect(page.getByRole('main')).toContainText('Step 1, 60 branches');
+  await expect(
+    page.getByRole('list', { name: 'Branches' }).getByRole('button', { name: /q55/ }),
+  ).toBeInViewport();
+});
+
+function manyBranches(count: number, accepting: number): string {
+  const states = Array.from({ length: count + 1 }, (_, i) => ({
+    id: `s${String(i)}`,
+    name: `q${String(i)}`,
+    x: 100 + 90 * (i % 10),
+    y: 100 + 90 * Math.floor(i / 10),
+    initial: i === 0,
+    accepting: i === accepting,
+  }));
+  const transitions = states.slice(1).map(({ id }) => ({
+    id: `t${id}`,
+    from: 's0',
+    to: id,
+    labels: [{ read: 'a' }],
+  }));
+  const doc = { kind: 'fa', id: 'many', name: 'Many', states, transitions, notes: [], tests: [] };
+  return JSON.stringify({ format: 'turingcanvas', version: 2, document: doc });
+}
+
+for (const [width, height] of [
+  [1440, 900],
+  [390, 844],
+]) {
+  test(`a long word leaves room for the drawing at ${String(width)} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    const app = new App(page);
+    await app.open();
+    await app.openFile('tests/fixtures/json/increment.json');
+    await app.run(`1${'0'.repeat(3000)}`);
+    await expect(app.result()).toContainText('Accepted');
+    expect((await box(app.canvas())).height).toBeGreaterThan(250);
+    // The end is in view although the drawing got less room.
+    await expect(app.canvas().getByRole('button', { name: /accepting/ })).toBeInViewport({
+      ratio: 0.99,
+    });
+  });
+
+  test(`five tapes keep their shape at ${String(width)} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    const app = new App(page);
+    await app.open();
+    const file = test.info().outputPath('five.json');
+    await writeFile(file, fiveTapes());
+    await app.openFile(file);
+    await app.run('01'.repeat(24));
+    await expect(app.result()).toContainText('Accepted');
+    const tape = page.getByRole('img', { name: /^Tape 3/ });
+    expect((await box(tape)).height).toBeGreaterThanOrEqual(44);
+    expect((await box(app.canvas())).height).toBeGreaterThan(250);
+    await app.stepThrough('01');
+    await page.getByRole('button', { name: 'Presentation view' }).click();
+    await expect(page.getByRole('button', { name: 'Leave presentation view' })).toBeVisible();
+    expect((await box(app.canvas())).height).toBeGreaterThan(250);
+    expect((await box(tape)).height).toBeGreaterThanOrEqual(64);
+  });
+}
+
+function fiveTapes(): string {
+  const blank = Array.from({ length: 4 }, () => '□');
+  const label = (symbol: string, write: string, move: string): object => ({
+    read: [symbol, ...blank],
+    write: Array.from({ length: 5 }, () => write),
+    move: Array.from({ length: 5 }, () => move),
+  });
+  const state = { y: 200, initial: false, accepting: false };
+  const doc = {
+    kind: 'tm',
+    id: 'five',
+    name: 'Five',
+    tapes: 5,
+    states: [
+      { ...state, id: 'a', name: 'q0', x: 200, initial: true },
+      { ...state, id: 'b', name: 'q1', x: 400, accepting: true },
+    ],
+    transitions: [
+      { id: 't', from: 'a', to: 'a', labels: [label('0', '0', 'R'), label('1', '1', 'R')] },
+      { id: 'u', from: 'a', to: 'b', labels: [label('□', '□', 'S')] },
+    ],
+    notes: [],
+    tests: [],
+  };
+  return JSON.stringify({ format: 'turingcanvas', version: 2, document: doc });
+}
+
+test('the tree stops a run that plays', async ({ page }) => {
+  const app = new App(page);
+  await app.open();
+  await page.getByRole('button', { name: 'Examples' }).click();
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: /^Ends with ab,/ })
+    .click();
+  await app.stepThrough('aaaaaaaaaaab');
+  await app.nextStep();
+  await page.getByRole('button', { name: 'Play' }).click();
+  await page.getByRole('button', { name: 'Show tree' }).click();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('button', { name: 'Play' })).toBeVisible();
 });

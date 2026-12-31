@@ -63,7 +63,10 @@ export function edgeGeometry(
       Math.max(Math.abs(label.y - state.y) - halfHeight, 0),
     ) <
     radius + 4;
-  let labelDistance = bend + LABEL_GAP + extraLines + Math.abs(normal.x) * labelHalfWidth;
+  // The middle of the curve: it starts and ends beside the line between the centres.
+  const startHeight = (start.x - from.x) * normal.x + (start.y - from.y) * normal.y;
+  const height = bend + startHeight / 2;
+  let labelDistance = height + LABEL_GAP + extraLines + Math.abs(normal.x) * labelHalfWidth;
   // Between close states there may be no room, so the label moves out past them.
   const furthest = labelDistance + radius + labelHalfWidth + halfHeight;
   while (

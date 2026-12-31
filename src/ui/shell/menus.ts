@@ -1,7 +1,12 @@
 import { useAutomataStore } from '../../store/useAutomataStore';
 import { diagnose } from '../../core/model/diagnose';
-import { isGraph, useSessionStore } from '../../store/sessionStore';
-import type { TcDocument } from '../../types/document';
+import {
+  isGraph,
+  useSessionStore,
+  type ConversionName,
+  type SessionState,
+} from '../../store/sessionStore';
+import type { DocumentKind, TcDocument } from '../../types/document';
 import type { MenuItem } from '../components/Menu';
 import { openFromDisk, saveCopy, saveJff } from '../files';
 import { navigate } from './route';
@@ -33,6 +38,20 @@ const HELP: { label: string; items: MenuItem[] } = {
   ],
 };
 
+const CONVERSIONS: Record<DocumentKind, [label: string, name: ConversionName][]> = {
+  fa: [
+    ['NFA to DFA', 'toDfa'],
+    ['Minimise the DFA', 'minimise'],
+    ['To a regular expression', 'toRegex'],
+  ],
+  pda: [['To a grammar', 'toGrammar']],
+  mealy: [['To a Moore machine', 'toMoore']],
+  moore: [['To a Mealy machine', 'toMealy']],
+  tm: [],
+  grammar: [],
+  regex: [],
+};
+
 /** The menus of an open file. */
 export function fileMenus(
   doc: TcDocument,
@@ -47,81 +66,42 @@ export function fileMenus(
       ? 'Draw a state first'
       : undefined;
 
-  const convert: MenuItem[] =
-    doc.kind === 'fa'
-      ? [
-          {
-            label: 'NFA to DFA',
-            onSelect: () => {
-              old.setNfaToDfaModalOpen(true);
-            },
-          },
-          {
-            label: 'Minimise the DFA',
-            onSelect: () => {
-              old.setMinimizationModalOpen(true);
-            },
-          },
-          {
-            label: 'To a regular expression',
-            onSelect: () => {
-              old.setGnfaModalOpen(true);
-            },
-          },
-        ].map((item) => ({ ...item, disabled: isEmpty ? 'Draw a state first' : undefined }))
-      : doc.kind === 'mealy' || doc.kind === 'moore'
-        ? [
-            {
-              label: doc.kind === 'mealy' ? 'To a Moore machine' : 'To a Mealy machine',
-              disabled: isEmpty ? 'Draw a state first' : undefined,
-              onSelect: () => {
-                useSessionStore.setState({ dialog: 'transducer' });
-              },
-            },
-          ]
-        : doc.kind === 'grammar'
-          ? [
-              {
-                label: 'To a pushdown automaton',
-                disabled: doc.rules.length === 0 ? 'Write a rule first' : undefined,
-                onSelect: () => {
-                  old.setCfgPdaModalOpen(true);
-                },
-              },
-            ]
-          : [];
-  const check: MenuItem[] = isGraph(doc)
-    ? [
-        {
-          label: 'Test many',
-          hint: 'Run a list of inputs',
-          disabled: isEmpty ? 'Draw a state first' : undefined,
-          onSelect: () => {
-            useSessionStore.setState({ dialog: 'tests' });
-          },
-        },
-      ]
-    : [];
+  const open = (dialog: SessionState['dialog']) => (): void => {
+    useSessionStore.setState({ dialog });
+  };
+  const convert = CONVERSIONS[doc.kind].map(([label, name]) => ({
+    label,
+    disabled: isEmpty ? 'Draw a state first' : undefined,
+    onSelect: open(name),
+  }));
+  const check: MenuItem[] = [];
+  if (isGraph(doc)) {
+    check.push({
+      label: 'Test many',
+      hint: 'Run a list of inputs',
+      disabled: isEmpty ? 'Draw a state first' : undefined,
+      onSelect: open('tests'),
+    });
+  }
   if (doc.kind === 'fa') {
     const codes = new Set(diagnose(doc).map((d) => d.code));
-    check.push(
-      {
-        label: 'Complete with a trap state',
-        disabled: codes.has('nondeterministic')
-          ? 'Only for a deterministic automaton'
-          : codes.has('incomplete')
-            ? undefined
-            : 'No transition is missing',
-        onSelect: old.completeDFAWithTrap,
-      },
-      {
-        label: 'Compare with another automaton',
-        disabled: isEmpty ? 'Draw a state first' : undefined,
-        onSelect: () => {
-          old.setCompareModalOpen(true);
-        },
-      },
-    );
+    check.push({
+      label: 'Complete with a trap state',
+      disabled: codes.has('nondeterministic')
+        ? 'Only for a deterministic automaton'
+        : codes.has('incomplete')
+          ? undefined
+          : 'No transition is missing',
+      onSelect: open('complete'),
+    });
+  }
+  if (doc.kind === 'fa' || doc.kind === 'regex') {
+    check.push({
+      label: 'Compare with another file',
+      hint: 'Do both accept the same words?',
+      disabled: isEmpty ? 'Draw a state first' : undefined,
+      onSelect: open('compare'),
+    });
   }
 
   return [

@@ -28,7 +28,7 @@ const ARROWS = new Map([
 /** Keys that belong to a field, a menu or a dialog are not for the drawing. */
 export function isForThePage(event: KeyboardEvent): boolean {
   if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return false;
-  if (document.querySelector('dialog[open]')) return false;
+  if (document.querySelector('dialog[open], [aria-modal=true]')) return false;
   const { target } = event;
   return !(
     target instanceof Element &&
@@ -94,7 +94,9 @@ function onItem(event: KeyboardEvent, doc: GraphDocument, id: string): boolean {
     case 't':
     case 'T':
       if (!state) return false;
+      // The tool too, so that the pointer can finish what the key began.
       useSessionStore.setState({
+        tool: 'transition',
         connecting: { from: id, over: id, at: { x: state.x, y: state.y }, phase: 'armed' },
       });
       return true;
@@ -149,7 +151,10 @@ function chooseTarget(event: KeyboardEvent, doc: GraphDocument): boolean {
     return true;
   }
   if (event.key === 'Enter') {
-    if (connecting.over !== null) startTransition(connecting.from, connecting.over);
+    if (connecting.over !== null) {
+      setTool('select');
+      startTransition(connecting.from, connecting.over);
+    }
     return true;
   }
   const isBack =

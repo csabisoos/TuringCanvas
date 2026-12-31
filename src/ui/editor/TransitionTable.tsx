@@ -51,7 +51,8 @@ export function TransitionTable({
                 <tr key={row.stateId}>
                   <th
                     scope="row"
-                    className="border-r-[1.5px] border-ink py-1 pr-3 text-right font-normal whitespace-nowrap"
+                    title={nameOfState(doc, row.stateId)}
+                    className="max-w-40 truncate border-r-[1.5px] border-ink py-1 pr-3 text-right font-normal"
                   >
                     {row.initial && <span title="initial">→ </span>}
                     {row.accepting && <span title="accepting">* </span>}

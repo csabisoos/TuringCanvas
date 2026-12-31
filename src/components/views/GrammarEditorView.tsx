@@ -1,5 +1,4 @@
 import { useState, useMemo, type ReactElement } from 'react';
-import { useAutomataStore } from '../../store/useAutomataStore';
 import { edit, useDocumentStore } from '../../store/documentStore';
 import { Grammar, parseGrammar } from '../../core/grammar/Grammar';
 import { rulesFromText, rulesToText } from '../../core/grammar/text';
@@ -7,7 +6,6 @@ import { GrammarTransformWizard } from '../grammar/GrammarTransformWizard';
 import { CYKTableView } from '../grammar/CYKTableView';
 import { LL1ParserView } from '../grammar/LL1ParserView';
 import { LRParserView } from '../grammar/LRParserView';
-import { CfgPdaConversionModal } from '../conversions/CfgPdaConversionModal';
 import type { GrammarData } from '../../types/grammar';
 
 const PRESETS: { label: string; rules: string; desc: string }[] = [
@@ -45,9 +43,6 @@ F -> ( E ) | id`,
 type Tab = 'editor' | 'cyk' | 'll1' | 'lr';
 
 export function GrammarEditorView(): ReactElement {
-  const isCfgPdaModalOpen = useAutomataStore((s) => s.isCfgPdaModalOpen);
-  const setCfgPdaModalOpen = useAutomataStore((s) => s.setCfgPdaModalOpen);
-
   const rules = useDocumentStore((s) => (s.doc?.kind === 'grammar' ? s.doc.rules : []));
   const [draft, setDraft] = useState('');
   // The text as it was typed, unless the document changed in another way, for example by undo.
@@ -116,14 +111,6 @@ export function GrammarEditorView(): ReactElement {
           >
             {errors.length > 0 || isEmpty ? 'Not a complete grammar' : chomskyBadge.label}
           </span>
-          <button
-            onClick={() => {
-              setCfgPdaModalOpen(true);
-            }}
-            className="px-3.5 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-500 text-xs font-semibold text-white transition-colors cursor-pointer shadow-sm"
-          >
-            ⇄ Convert to/from PDA
-          </button>
           <button
             onClick={() => {
               setIsWizardOpen(true);
@@ -255,17 +242,6 @@ export function GrammarEditorView(): ReactElement {
           onClose={() => {
             setIsWizardOpen(false);
           }}
-        />
-      )}
-
-      {/* CFG <-> PDA Conversion Modal */}
-      {isCfgPdaModalOpen && !isEmpty && (
-        <CfgPdaConversionModal
-          isOpen
-          onClose={() => {
-            setCfgPdaModalOpen(false);
-          }}
-          currentGrammar={grammarData}
         />
       )}
     </div>

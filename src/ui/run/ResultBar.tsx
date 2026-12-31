@@ -36,7 +36,7 @@ export function ResultBar({ doc }: { doc: GraphDocument }): ReactElement {
     <div role="status" aria-label="Result" className="flex-none">
       {outcome && reason && (
         <div
-          className={`mx-6 mb-3 flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1 rounded px-4 py-1.5 max-[1099px]:mx-4 max-[699px]:mx-3 ${LOOK[outcome].box}`}
+          className={`mx-6 mb-3 flex max-h-[20vh] min-h-11 overflow-y-auto flex-wrap items-center gap-x-3 gap-y-1 rounded px-4 py-1.5 max-[1099px]:mx-4 max-[699px]:mx-3 ${LOOK[outcome].box}`}
         >
           <Icon
             name={LOOK[outcome].icon}

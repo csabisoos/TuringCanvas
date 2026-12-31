@@ -111,6 +111,7 @@ test('a deterministic automaton can be completed', async ({ page }) => {
   await app.addState(500, 300);
   await app.connect('q0', 'q1', 'b');
   await app.menu('Check', 'Complete with a trap state');
+  await page.getByRole('button', { name: 'Open result as new file' }).click();
   await expect(app.definition()).toContainText('Complete: no missing transitions');
   await expect(app.state('trap')).toBeVisible();
 });

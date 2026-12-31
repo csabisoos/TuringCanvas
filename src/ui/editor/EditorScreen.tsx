@@ -1,9 +1,4 @@
 import { useEffect, useMemo, useState, type ReactElement } from 'react';
-import { CompareAutomataModal } from '../../components/conversions/CompareAutomataModal';
-import { DfaMinimizationModal } from '../../components/conversions/DfaMinimizationModal';
-import { NfaToDfaModal } from '../../components/conversions/NfaToDfaModal';
-import { StateEliminationModal } from '../../components/conversions/StateEliminationModal';
-import { TransducerConversionModal } from '../../components/conversions/TransducerConversionModal';
 import { ExportLatexModal } from '../../components/io/ExportLatexModal';
 import { useDocumentStore } from '../../store/documentStore';
 import { isGraph, useSessionStore, type RunState } from '../../store/sessionStore';
@@ -46,20 +41,17 @@ export function EditorScreen(): ReactElement | null {
         <Canvas readOnly={run !== null} marks={marks}>
           {!run && <ToolPalette />}
         </Canvas>
-        <ResultBar doc={doc} />
-        {run ? <RunControls doc={doc} isBig={isPresenting} /> : <RunBar doc={doc} />}
+        <div className="min-h-0 overflow-y-auto">
+          <ResultBar doc={doc} />
+          {run ? <RunControls doc={doc} isBig={isPresenting} /> : <RunBar doc={doc} />}
+        </div>
       </div>
       {dialog === 'tests' && <TestMany doc={doc} onClose={closeDialog} />}
       {dialog === 'examples' && <Examples onClose={closeDialog} />}
       {dialog === 'tree' && <ComputationTree doc={doc} />}
-      {/* The windows of the old interface, until Milestones 7 and 10 replace them. */}
+      {/* A window of the old interface, until Milestone 10 replaces it. */}
       <div className="contents text-gray-100">
         <ExportLatexModal />
-        <NfaToDfaModal />
-        <DfaMinimizationModal />
-        <StateEliminationModal />
-        <CompareAutomataModal />
-        <TransducerConversionModal isOpen={dialog === 'transducer'} onClose={closeDialog} />
       </div>
     </div>
   );

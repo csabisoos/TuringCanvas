@@ -1,4 +1,4 @@
-import type { ReactElement } from 'react';
+import { Fragment, type ReactElement } from 'react';
 
 /** q12 as an italic q with the subscript 12; any other name as it is. */
 export function StateName({ name }: { name: string }): ReactElement {
@@ -27,9 +27,19 @@ export function WithNames({
 }): ReactElement {
   return (
     <>
-      {text
-        .split(/([^\s(){},]+)/)
-        .map((word, i) => (names.has(word) ? <StateName key={i} name={word} /> : word))}
+      {text.split(/([^\s(){},]+)/).map((word, i) => {
+        if (names.has(word)) return <StateName key={i} name={word} />;
+        // The end of a sentence is no part of the name.
+        const [, name, mark] = /^(.+)([.:;])$/.exec(word) ?? [];
+        return names.has(name) ? (
+          <Fragment key={i}>
+            <StateName name={name} />
+            {mark}
+          </Fragment>
+        ) : (
+          word
+        );
+      })}
     </>
   );
 }

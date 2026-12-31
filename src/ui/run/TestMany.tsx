@@ -11,8 +11,8 @@ import { Field } from '../components/Field';
 import { outcomeTitle } from './ResultBar';
 import { parseTestList } from './testList';
 
-/** So many inputs run between two pictures, so that the page stays usable. */
-const CHUNK = 20;
+/** Milliseconds of work between two pictures, so that the page stays usable. */
+const CHUNK = 12;
 const LOOK = {
   accepted: { mark: '✓', color: 'text-ok' },
   rejected: { mark: '✗', color: 'text-no' },
@@ -73,8 +73,11 @@ export function TestMany({
     const inputs = [...new Set(tests.map((t) => t.input))];
     const found = new Map<string, RunResult>();
     const runChunk = (): void => {
-      const chunk = inputs.slice(found.size, found.size + CHUNK);
-      runBatch(doc, chunk).forEach((result, i) => found.set(chunk[i], result));
+      const start = performance.now();
+      do {
+        const input = inputs[found.size];
+        found.set(input, runBatch(doc, [input])[0]);
+      } while (found.size < inputs.length && performance.now() - start < CHUNK);
       setResults(new Map(found));
       if (found.size < inputs.length) frame.current = requestAnimationFrame(runChunk);
       else setIsRunning(false);

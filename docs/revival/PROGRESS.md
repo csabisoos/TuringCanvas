@@ -330,3 +330,30 @@ A fresh reviewer read `bf54759..a873336` and tried it in a browser: 1 critical, 
 - **I6:** a file that another tab changed is loaded again when it is opened.
 - **Minor, fixed:** titles and focus after a change of the screen (M2), files dropped on the editor (M3), the open question after Back (M5), settings of two tabs and the colour of the title bar (M7), removing a damaged file (M8), the name of the grammar conversion (M9).
 - **Minor, left:** clicks without effect in the old grammar view (M1, replaced in Milestone 8), old windows that open again after Back and Ctrl+Z behind them (M5, M6, replaced in Milestone 7), a name still being typed when the browser's Back is used (M4). "Playback speed" gets its use in Milestone 6.
+
+### Review of Milestone 6: handled
+
+A fresh reviewer read `c3a07dc..76d53fe` and tried it in a browser: no critical, 8 important, 12 minor findings. Each important one has a test that failed first; for the pinch the test was seen failing with the fix taken out.
+
+- **I1:** the browser's Back in the presentation view left the start screen without a header. **I2:** Delete reached the drawing behind the old windows (only the LaTeX window is left of them). **I3:** T on a clicked state now chooses the Transition tool, so the mouse can finish. **I4:** steps back and forth stay on the chosen branch; the result still shows the branch that accepts.
+- **I5, I6:** the drawing keeps at least 45 % of its column, a long result scrolls, tapes keep their height, and active states that would leave the view when the drawing gets smaller bring the whole drawing back into it. **I7:** leaving a field without typing changes nothing; only Enter in an empty field means ε. **I8:** a second finger cancels a transition being drawn.
+- **Minor, fixed:** Shift+click (M1), undoing the target while drawing (M2), the chosen branch is scrolled into view (M3), "Test many" works 12 ms at a time (M6), the tree pauses playback (M8), long names in the δ table (M11), "Step through this word" fills the input (M12).
+- **Minor, left for Milestone 10, Task 3 or later:** an empty note leaves an undo step (M4), focus after some deletions (M5), focus can leave the open margin on narrow screens (M9), Ctrl+S ignores a label still being typed (M10). M7 stays as it is: "No result yet" is not what was expected, so it is marked.
+
+### Milestone 6: done
+
+`76d53fe` was deployed, its CI run was green, and the live editor opened without a page error.
+
+## Milestone 7: Conversions
+
+### Tasks 1 to 5: done
+
+- Evidence: 25 unit tests of the conversions failed first (no files), then passed; `e2e/conversions.spec.ts` covers the flows of the plan with AC11 and AC13 (without CFG → PDA and regular grammars, which are Milestone 8).
+- Compared with the mockup at 1440 and 820 px. Two defects showed on the screenshots and are fixed: a transition past a state ran straight through it, so its label could not be read (it now bends around, with a test that failed first), and notices covered the tools.
+- Decision: a step is computed when it is shown (`steps` holds functions), because thousands of drawings at once would fill the memory. The construction itself runs once. The dialog draws at most 300 states and 200 table rows; larger results still open as a file.
+- Decision: `current` of a table names one cell, as in the mockup, instead of a flag for each row. The explanation stands above the table and not below it, so that a long table does not hide it.
+- Decision: results leave the marks of the plan's texts but add the sizes ("Step 5 of 7"). An expression over 20,000 characters is refused with the advice to minimise first.
+- Decision: minimising leaves out states that can never accept, and says so. A missing transition means the same.
+- Decision: a Mealy machine that becomes a Moore machine gets an initial state with the output ε only when its initial state is entered by a transition; the step explains it.
+- Changed tests: `a+b` became `a|b` in `gnfa.test.ts` as the plan says; completing and Mealy → Moore now go through the dialog in `definition.spec.ts` and `files.spec.ts`.
+- Removed: the six windows in `src/components/conversions/` that the plan names, and their switches in `useAutomataStore`. The grammar view has no "Convert to/from PDA" button until Milestone 8.

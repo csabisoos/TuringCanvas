@@ -69,10 +69,11 @@ function Popover({
     return true;
   }, [draft, from, id, kind, tapes, to]);
 
+  /** An empty label is ε, but only Enter says that it is meant. */
   const leave = useCallback(() => {
-    save();
+    if (draft !== text) save();
     stopEditing();
-  }, [save]);
+  }, [draft, save, text]);
   useOutside(ref, leave);
 
   const onKeyDown = (event: KeyboardEvent): void => {

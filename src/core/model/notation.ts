@@ -15,6 +15,8 @@ export const INNER = 5;
 /** Length of the arrow that marks the initial state. */
 export const INITIAL_ARROW = 46;
 export const BEND = 26;
+/** Where more would be needed, the transition stays as it is. */
+const MOST_BEND = 180;
 export const LINE_HEIGHT = 22;
 export const ARROW = 11;
 
@@ -73,13 +75,41 @@ export function transitionLayout(
     from !== to && doc.transitions.some((other) => other.from === to && other.to === from);
   const geometry = edgeGeometry(position(from), position(to), {
     radius: STATE_RADIUS,
-    bend: hasOpposite ? BEND : 0,
+    bend: clearBend(doc, transition, position, hasOpposite ? BEND : 0),
     labelHalfWidth: Math.max(0, ...text.lines.map(measureText)) / 2,
     labelLines: text.lines.length,
     lineHeight: LINE_HEIGHT,
     arrow: ARROW,
   });
   return { ...geometry, ...text };
+}
+
+/** The smallest bend, from `bend` on, with which the curve misses the states between its ends. */
+function clearBend(
+  { states }: GraphDocument,
+  { from, to }: DocTransition,
+  position: (stateId: string) => Point,
+  bend: number,
+): number {
+  const [a, b] = [position(from), position(to)];
+  const [dx, dy] = [b.x - a.x, b.y - a.y];
+  const length = Math.hypot(dx, dy);
+  if (length === 0) return bend;
+  const between = states
+    .filter((s) => s.id !== from && s.id !== to)
+    .map(({ x, y }) => ({
+      along: ((x - a.x) * dx + (y - a.y) * dy) / length ** 2,
+      aside: ((x - a.x) * dy - (y - a.y) * dx) / length,
+    }))
+    .filter(({ along }) => along > 0 && along < 1);
+  const isClear = (by: number, gap: number): boolean =>
+    between.every(
+      ({ along, aside }) => Math.abs(aside - 4 * by * along * (1 - along)) > STATE_RADIUS + gap,
+    );
+  if (isClear(bend, 6)) return bend;
+  // Once it bends, it also leaves room for the labels of the transitions along its way.
+  for (let by = bend + 6; by <= bend + MOST_BEND; by += 6) if (isClear(by, 52)) return by;
+  return bend;
 }
 
 /** The rectangle that holds everything but the notes. */

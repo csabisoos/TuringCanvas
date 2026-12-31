@@ -127,7 +127,8 @@ function StateField({
   field: 'name' | 'output';
 }): ReactElement {
   const { id, name, output } = state;
-  const [draft, setDraft] = useState(field === 'name' ? name : (output ?? ''));
+  const text = field === 'name' ? name : (output ?? '');
+  const [draft, setDraft] = useState(text);
   const ref = useRef<HTMLDivElement>(null);
   const problem = field === 'name' ? renameProblem(doc, id, draft) : null;
 
@@ -136,13 +137,13 @@ function StateField({
       editGraph((d) => renameState(d, id, draft));
       return;
     }
-    const text = draft.trim();
-    edit((d) => (d.kind === 'moore' ? setOutput(d, id, /^[ελ]$/.test(text) ? '' : text) : d));
+    const next = draft.trim();
+    edit((d) => (d.kind === 'moore' ? setOutput(d, id, /^[ελ]$/.test(next) ? '' : next) : d));
   }, [draft, field, id]);
   const leave = useCallback(() => {
-    save();
+    if (draft !== text) save();
     stopEditing();
-  }, [save]);
+  }, [draft, save, text]);
   useOutside(ref, leave);
 
   const onKeyDown = (event: KeyboardEvent): void => {

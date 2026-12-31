@@ -9,6 +9,7 @@ import {
   playOn,
   previousStep,
   showResult,
+  selectConfiguration,
   setPlaying,
   showStep,
   startEditing,
@@ -65,6 +66,31 @@ describe('a run', () => {
     expect(run().shown).toBe(0);
     showResult();
     expect(run().shown).toBe(2);
+  });
+
+  it('follows one branch back and forth', () => {
+    const doc = machine('fa', '>q0 q1 *q2', ['q0 q0 a, b', 'q0 q1 a', 'q1 q2 b']);
+    open(doc);
+    const state = (): string => {
+      const { simulation, shown, selectedId } = run();
+      const { configurations } = simulation.steps()[shown];
+      const chosen = configurations.find((c) => c.id === selectedId) ?? configurations[0];
+      return doc.states.find((s) => s.id === chosen.stateId)?.name ?? '';
+    };
+    startRun('ab');
+    showResult();
+    expect(state()).toBe('q2');
+    previousStep();
+    expect(state()).toBe('q1');
+    nextStep();
+    expect(state()).toBe('q2');
+    // Another branch, chosen by hand: q0 all the way.
+    previousStep();
+    selectConfiguration(run().simulation.steps()[1].configurations[0].id);
+    expect(state()).toBe('q0');
+    previousStep();
+    nextStep();
+    expect(state()).toBe('q1'); // From the start on, the accepting branch comes first again.
   });
 
   it('says why it cannot start and leaves nothing running', () => {

@@ -85,6 +85,24 @@ describe('the layout of a transition', () => {
     },
   );
 
+  it('goes around a state between its ends', () => {
+    const base = machine('fa', '>A B *C', ['A B a', 'C A b', 'A C c']);
+    const states = base.states.map((s, i) => ({ ...s, x: 200 * i, y: 300 }));
+    const doc = { ...base, states };
+    const [, back, forth] = doc.transitions.map((t) => {
+      const { path } = transitionLayout(
+        doc,
+        t,
+        (id) => states.find((s) => s.id === id) ?? { x: 0, y: 0 },
+      );
+      const [x0, y0, x1, y1, x2, y2] = (path.match(/-?[\d.]+/g) ?? []).map(Number);
+      expect([x0, x1, x2].every(Number.isFinite)).toBe(true);
+      return (y0 + 2 * y1 + y2) / 4; // The middle of the curve, right at B.
+    });
+    expect(back - 300).toBeGreaterThan(STATE_RADIUS);
+    expect(300 - forth).toBeGreaterThan(STATE_RADIUS);
+  });
+
   it('ends with an arrowhead on the circle that points to its middle', () => {
     const doc = machine('fa', '>q0 q1', ['q0 q1 a']);
     const [from, to] = doc.states;

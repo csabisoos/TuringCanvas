@@ -9,10 +9,19 @@ interface Props {
   onClose: () => void;
   children: ReactNode;
   footer?: ReactNode;
+  /** The content goes to the edges and scrolls by itself. */
+  flush?: boolean;
 }
 
 /** Open for as long as it is rendered. The browser keeps the focus inside and gives it back. */
-export function Dialog({ title, size = 'small', onClose, children, footer }: Props): ReactElement {
+export function Dialog({
+  title,
+  size = 'small',
+  onClose,
+  children,
+  footer,
+  flush = false,
+}: Props): ReactElement {
   const titleId = useId();
   const ref = useRef<HTMLDialogElement>(null);
 
@@ -45,7 +54,9 @@ export function Dialog({ title, size = 'small', onClose, children, footer }: Pro
         </h2>
         <Button icon="close" label="Close" onClick={onClose} />
       </header>
-      <div className="min-h-0 flex-1 overflow-auto px-7 pb-6">{children}</div>
+      <div className={`min-h-0 flex-1 ${flush ? 'flex flex-col' : 'overflow-auto px-7 pb-6'}`}>
+        {children}
+      </div>
       {footer && (
         <footer className="flex flex-wrap items-center gap-2 border-t border-line px-7 py-3">
           {footer}

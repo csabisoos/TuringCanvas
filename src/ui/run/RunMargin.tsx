@@ -3,6 +3,7 @@ import { pathTo } from '../../core/sim/engine';
 import type { Configuration } from '../../core/sim/types';
 import {
   selectConfiguration,
+  setPlaying,
   showStep,
   useSessionStore,
   useShownStep,
@@ -60,6 +61,12 @@ function Branches({
   const { configurations } = simulation.steps()[shown];
   const path = pathTo(simulation, chosen.id);
   const count = configurations.length;
+  const at = configurations.findIndex((c) => c.id === chosen.id);
+  const start = at < BRANCHES ? 0 : Math.min(at - BRANCHES / 2, count - BRANCHES);
+  const row = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    row.current?.scrollIntoView({ block: 'nearest' });
+  }, [chosen.id]);
   return (
     <>
       <div className="mt-3 flex items-center justify-between gap-2">
@@ -70,6 +77,7 @@ function Branches({
         <Button
           variant="outline"
           onClick={() => {
+            setPlaying(false);
             useSessionStore.setState({ dialog: 'tree' });
           }}
         >
@@ -78,20 +86,22 @@ function Branches({
       </div>
       {count > BRANCHES && (
         <p className="mt-1 text-sm text-soft">
-          Showing the first {BRANCHES} of {count.toLocaleString('en-US')} branches
+          Showing {start === 0 && 'the first '}
+          {BRANCHES} of {count.toLocaleString('en-US')} branches
         </p>
       )}
       <ul
         aria-label="Branches"
         className="-mx-7 mt-2 max-h-[38vh] flex-none overflow-y-auto font-math text-xl"
       >
-        {configurations.slice(0, BRANCHES).map((configuration) => {
+        {configurations.slice(start, start + BRANCHES).map((configuration) => {
           const isChosen = configuration.id === chosen.id;
           const fate = simulation.fate(configuration.id);
           return (
             <li key={configuration.id}>
               <button
                 type="button"
+                ref={isChosen ? row : undefined}
                 aria-pressed={isChosen}
                 aria-label={configurationText(doc, configuration, simulation.input)}
                 onClick={() => {

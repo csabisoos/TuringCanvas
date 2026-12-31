@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { createSimulation } from '../core/sim/engine';
+import { createSimulation, pathTo } from '../core/sim/engine';
 import type { Configuration, Simulation, SimStep } from '../core/sim/types';
 import { firstError } from '../core/model/diagnose';
 import type { GraphDocument, Point, TcDocument } from '../types/document';
@@ -16,6 +16,8 @@ export interface RunState {
   version: number;
 }
 
+export type ConversionName =
+  'toDfa' | 'minimise' | 'complete' | 'toRegex' | 'toMoore' | 'toMealy' | 'toGrammar';
 export type Tool = 'select' | 'state' | 'transition' | 'note';
 export type EditableField = 'name' | 'label' | 'note' | 'output';
 
@@ -38,7 +40,7 @@ export interface SessionState {
   connecting: Connecting | null;
   /** A transition that waits for its first label; it is not in the document yet. */
   newTransition: { from: string; to: string } | null;
-  dialog: 'tests' | 'examples' | 'tree' | 'transducer' | null;
+  dialog: 'tests' | 'examples' | 'tree' | 'compare' | ConversionName | null;
   presenting: boolean;
   /** The run goes on by itself. */
   playing: boolean;
@@ -126,7 +128,26 @@ export function showStep(index: number): void {
   const shown = Math.max(0, Math.min(index, count - 1));
   if (shown === run.shown && count === before) return;
   const version = count === before ? run.version : run.version + 1;
-  setState({ run: { simulation, shown, selectedId: null, version } });
+  setState({ run: { simulation, shown, selectedId: follow(run, shown), version } });
+}
+
+/** The configuration of another step that belongs to the one on screen. */
+function follow({ simulation, shown: from, selectedId }: RunState, to: number): number | null {
+  const steps = simulation.steps();
+  const now = selectedId ?? steps[from].configurations[0].id;
+  if (to <= from) return pathTo(simulation, now)[to].id;
+  const acceptedId = simulation.acceptedId();
+  const accepting = acceptedId === null ? [] : pathTo(simulation, acceptedId);
+  // The result shows the branch that decided it.
+  if (accepting[from]?.id === now || to === accepting.length - 1) return accepting[to]?.id ?? null;
+  let reached = new Set([now]);
+  for (const { configurations } of steps.slice(from + 1, to + 1)) {
+    reached = new Set(
+      configurations.filter((c) => c.parentId !== null && reached.has(c.parentId)).map((c) => c.id),
+    );
+  }
+  // Nothing is left of a branch that got stuck.
+  return reached.size > 0 ? [...reached][0] : (accepting[to]?.id ?? null);
 }
 
 export function setPlaying(playing: boolean): void {
@@ -224,7 +245,12 @@ function forgetWhatIsGone(doc: TcDocument | null): void {
     select([...selection].filter((id) => known.has(id)));
   }
   if (editing && !known.has(editing.id)) setState({ editing: null });
-  if (connecting && !known.has(connecting.from)) setState({ connecting: null });
+  if (
+    connecting &&
+    ![connecting.from, connecting.over ?? connecting.from].every((id) => known.has(id))
+  ) {
+    setState({ connecting: null });
+  }
   if (newTransition && !(known.has(newTransition.from) && known.has(newTransition.to))) {
     setState({ newTransition: null });
   }

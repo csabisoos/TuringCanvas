@@ -17,6 +17,7 @@ import {
   ReactFlow,
   ReactFlowProvider,
   useReactFlow,
+  useStore,
   useStoreApi,
   useViewport,
   ViewportPortal,
@@ -63,10 +64,11 @@ const NO_MARKS: Marks = { states: new Map(), transitions: new Map() };
 const NO_SELECTION: ReadonlySet<string> = new Set();
 
 const NODE_TYPES = { state: StateNode, note: NoteNode };
+const MULTI_KEYS = ['Shift', 'Meta', 'Control'];
 const SIZE = 2 * STATE_RADIUS;
 const ZOOM = { min: 0.2, max: 2.5 };
 /** Room for the tools above the drawing. */
-const PADDING = { top: '84px', right: '32px', bottom: '40px', left: '32px' } as const;
+const PADDING = { top: '84px', right: '32px', bottom: '72px', left: '32px' } as const;
 
 /** Where the user left each file, until the page closes. */
 const viewports = new Map<string, Viewport>();
@@ -157,7 +159,7 @@ function Drawing({
 
   return (
     <div
-      className="relative min-h-0 flex-1"
+      className="relative min-h-[45%] flex-1"
       {...connecting}
       onDoubleClick={(event) => {
         if (readOnly || tool !== 'select' || !isPane(event.target)) return;
@@ -181,6 +183,7 @@ function Drawing({
         disableKeyboardA11y
         deleteKeyCode={null}
         panActivationKeyCode={null}
+        multiSelectionKeyCode={MULTI_KEYS}
         nodeDragThreshold={3}
         paneClickDistance={4}
         nodeClickDistance={4}
@@ -218,6 +221,7 @@ function Drawing({
         }}
       >
         <FirstView id={doc.id} isPresenting={isPresenting} />
+        {readOnly && <KeepInView doc={doc} marks={marks} />}
         {showGrid && (
           <Background variant={BackgroundVariant.Dots} gap={20} size={1.5} color="var(--edge)" />
         )}
@@ -425,7 +429,9 @@ function useConnecting(isOn: boolean): {
     target instanceof Element && target.closest('button, input, textarea') !== null;
   return {
     onPointerDownCapture: (event) => {
-      if (event.button === 0 && event.isPrimary && !isControl(event.target)) send('down', event);
+      // A second finger makes it a pinch.
+      if (!event.isPrimary) step({ type: 'cancel' });
+      else if (event.button === 0 && !isControl(event.target)) send('down', event);
     },
     // Otherwise the state would take the focus from the label field that has just opened.
     onMouseDownCapture: (event) => {
@@ -522,6 +528,32 @@ function FirstView({ id, isPresenting }: { id: string; isPresenting: boolean }):
     if (last) void setViewport(last);
     else fit();
   }, [id, isPresenting, fit, setViewport, viewportInitialized]);
+  return null;
+}
+
+/** When the result or more tapes take room from the drawing, the active states stay in view. */
+function KeepInView({ doc, marks }: { doc: GraphDocument; marks: Marks }): null {
+  const { getViewport } = useReactFlow();
+  const height = useStore((s) => s.height);
+  const width = useStore((s) => s.width);
+  const fit = useFit();
+  const active = useRef<Point[]>([]);
+  useEffect(() => {
+    active.current = doc.states.filter((s) => marks.states.has(s.id));
+  }, [doc, marks]);
+  useEffect(() => {
+    const { x, y, zoom } = getViewport();
+    const margin = STATE_RADIUS * zoom;
+    const isInside = (at: number, size: number): boolean => at >= margin && at <= size - margin;
+    if (height === 0) return;
+    if (
+      !active.current.every(
+        (s) => isInside(s.x * zoom + x, width) && isInside(s.y * zoom + y, height),
+      )
+    ) {
+      fit();
+    }
+  }, [fit, getViewport, height, width]);
   return null;
 }
 
