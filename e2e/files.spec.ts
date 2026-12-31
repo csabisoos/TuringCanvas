@@ -54,6 +54,7 @@ test.describe('AC06 files of the old version', () => {
     await app.open();
     await app.openFile(`${JSON_FILES}/old-fa.json`);
     const states = app.states();
+    await expect(states.first()).toBeVisible();
     const names = await states.evaluateAll((all) => all.map((s) => s.ariaLabel));
     expect(names.length).toBeGreaterThan(0);
     await app.openFile(`${JSON_FILES}/junk.json`);

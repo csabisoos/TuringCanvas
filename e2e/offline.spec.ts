@@ -1,5 +1,6 @@
 import { App } from './app';
 import { expect, test } from './fixtures';
+import { SCREENS } from './screens';
 
 test.use({ serviceWorkers: 'allow' });
 
@@ -20,6 +21,14 @@ test('AC19 works offline after one visit', async ({ page, context }) => {
   await expect(app.state('q0')).toBeVisible();
   await expect(app.saveState()).toHaveText('Saved in this browser');
   expect(await page.evaluate(() => document.fonts.check('16px "PT Sans"'))).toBe(true);
+
+  // The screens that are loaded on demand.
+  for (const name of ['regex', 'grammar parse', 'conversion', 'pumping word', 'help', 'settings']) {
+    await page.goto('./');
+    await SCREENS[name](app);
+    await expect(page.getByRole('main')).not.toBeEmpty();
+    await expect(page.getByText('Loading')).toHaveCount(0);
+  }
 });
 
 test('every icon the browser asks for exists', async ({ page }) => {

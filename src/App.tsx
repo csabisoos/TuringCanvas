@@ -1,19 +1,22 @@
-import { useEffect, useRef, type ReactElement } from 'react';
+import { Suspense, useEffect, useRef, type ReactElement } from 'react';
 import { useDocumentStore } from './store/documentStore';
 import { useSessionStore } from './store/sessionStore';
 import { NoticeArea } from './ui/components/Notice';
-import { Conversions } from './ui/conversions/Conversions';
-import { EditorScreen } from './ui/editor/EditorScreen';
 import { ErrorBoundary } from './ui/ErrorBoundary';
 import { followAddress } from './ui/files';
 import { FileDrop } from './ui/FileDrop';
-import { GrammarScreen } from './ui/grammar/GrammarScreen';
-import { HelpScreen } from './ui/help/HelpScreen';
 import { ShortcutsDialog } from './ui/help/ShortcutsDialog';
 import { KindQuestion } from './ui/KindQuestion';
-import { PumpingScreen } from './ui/pumping/PumpingScreen';
-import { RegexScreen } from './ui/regex/RegexScreen';
-import { SettingsScreen } from './ui/settings/SettingsScreen';
+import {
+  Conversions,
+  EditorScreen,
+  GrammarScreen,
+  HelpScreen,
+  loadAllScreens,
+  PumpingScreen,
+  RegexScreen,
+  SettingsScreen,
+} from './ui/screens';
 import { Header } from './ui/shell/Header';
 import { formatRoute, useRoute, type Route } from './ui/shell/route';
 import { Shell } from './ui/shell/Shell';
@@ -31,6 +34,12 @@ function App(): ReactElement {
     return (): void => {
       window.removeEventListener('hashchange', followAddress);
     };
+  }, []);
+
+  // After the first screen is complete.
+  useEffect(() => {
+    if (document.readyState === 'complete') loadAllScreens();
+    else window.addEventListener('load', loadAllScreens, { once: true });
   }, []);
 
   useAnnouncedScreen(route);
@@ -51,15 +60,26 @@ function App(): ReactElement {
     <>
       <Shell header={isPresenting ? null : <Header key={address} mode={mode} title={title} />}>
         <ErrorBoundary resetKey={address}>
-          <View route={route} />
+          {/* With the key the last screen is gone at once, and its focus with it. */}
+          <Suspense key={address} fallback={<Loading />}>
+            <View route={route} />
+          </Suspense>
+          <Suspense>{route.view === 'file' && <Conversions key={address} />}</Suspense>
         </ErrorBoundary>
       </Shell>
       <FileDrop />
       <NoticeArea />
       <KindQuestion />
       <ShortcutsDialog />
-      {route.view === 'file' && <Conversions key={address} />}
     </>
+  );
+}
+
+function Loading(): ReactElement {
+  return (
+    <p role="status" className="m-auto p-6 text-soft">
+      Loading…
+    </p>
   );
 }
 

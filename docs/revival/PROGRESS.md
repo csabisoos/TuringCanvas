@@ -473,3 +473,15 @@ Commits `7d0a245` and `d2968c8` (review findings); CI of `7d0a245` succeeded and
 - Left as they are: arrow-key moves in a row are one undo step; Ctrl+S does not save a label that
   is still being typed; "Show it" does not move the view; after some deletions the focus starts again
   at the top.
+
+### Task 4 Speed and size: done
+
+- AC20: with 200 states and 400 transitions the 95th percentile frame is 16.7 ms on this Mac (limit
+  50 ms, 167 ms before the project). The test runs alone after all others and is skipped on CI.
+- The start screen loads 317 kB of scripts instead of 681 kB (limit 420 kB, tested). The other screens
+  are loaded on demand, and all of them in the background once the first one is complete.
+- A screen whose script cannot be fetched says so and offers "Load again" (seen failing first).
+- AC19 now opens every kind of screen without a connection.
+- Loading on demand broke five browser tests. One was a real fault, fixed: the last screen stayed
+  hidden in the page while the next one loaded, and kept the focus. The others counted before the
+  screen was there; they wait now, their expectations are the same.

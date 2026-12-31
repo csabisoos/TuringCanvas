@@ -70,6 +70,7 @@ const look = (page: Page): Promise<string> =>
 
 /** The screen once nothing on it changes by itself any more. */
 async function settled(page: Page): Promise<string> {
+  await expect(page.getByText('Loading…')).toHaveCount(0);
   let before = '';
   await expect
     .poll(

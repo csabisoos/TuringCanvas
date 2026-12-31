@@ -33,6 +33,8 @@ export class App {
 
   /** x and y are canvas pixels; the state's centre ends up there. */
   async addState(x: number, y: number): Promise<void> {
+    // The editor may still be loading.
+    await this.tool('State').waitFor();
     const count = await this.states().count();
     await this.tool('State').click();
     await this.canvas().click({ position: { x, y } });

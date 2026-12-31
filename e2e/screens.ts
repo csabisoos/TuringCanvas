@@ -30,7 +30,8 @@ const link =
   (name: string) =>
   async (app: App): Promise<void> => {
     await app.page.getByRole('link', { name, exact: true }).click();
-    await expect(app.page).not.toHaveURL(/#\/$/);
+    await expect(app.page.getByRole('button', { name: 'Examples' })).toHaveCount(0);
+    await expect(app.page.getByText('Loading…')).toHaveCount(0);
   };
 
 /** Every screen in the states that look different, each reached from the start screen. */

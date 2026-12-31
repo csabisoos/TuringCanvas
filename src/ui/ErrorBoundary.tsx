@@ -1,4 +1,5 @@
 import { Component, type ReactNode } from 'react';
+import { Button } from './components/Button';
 
 interface Props {
   children: ReactNode;
@@ -26,19 +27,25 @@ export class ErrorBoundary extends Component<Props, State> {
   render(): ReactNode {
     const { error } = this.state;
     if (!error) return this.props.children;
+    // The browsers word it differently. Only a new page asks for the file again.
+    const isLost = /module script failed|dynamically imported module/i.test(error.message);
     return (
       <div role="alert" className="m-auto flex max-w-md flex-col items-start gap-4 p-6">
-        <p>This view stopped working. Your other views still work.</p>
+        <p>
+          {isLost
+            ? 'This screen could not be loaded. Check your connection.'
+            : 'This view stopped working. Your other views still work.'}
+        </p>
         <p className="font-mono text-sm">{error.message}</p>
-        <button
-          type="button"
-          className="rounded border px-4 py-2"
+        <Button
+          variant="outline"
           onClick={() => {
-            this.setState({ error: null });
+            if (isLost) window.location.reload();
+            else this.setState({ error: null });
           }}
         >
-          Try again
-        </button>
+          {isLost ? 'Load again' : 'Try again'}
+        </Button>
       </div>
     );
   }
