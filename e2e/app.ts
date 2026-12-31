@@ -98,8 +98,7 @@ export class App {
 
   /** Starts a run at step 0. An earlier run is ended first. */
   async stepThrough(input: string): Promise<void> {
-    const start = this.page.getByRole('button', { name: 'Switch to Simulate' });
-    if (await start.isVisible()) await start.click();
+    await this.simulate();
     const reset = this.page.locator('#simulate-reset-btn');
     if (await reset.isEnabled()) await reset.click();
     await this.page.locator('#simulate-input').fill(input);
@@ -118,8 +117,7 @@ export class App {
 
   /** Runs without stepping and returns the window with the result. */
   async runFast(input: string): Promise<Locator> {
-    const start = this.page.getByRole('button', { name: 'Switch to Simulate' });
-    if (await start.isVisible()) await start.click();
+    await this.simulate();
     const result = this.page.getByRole('dialog');
     if (await result.isVisible()) {
       await result.getByRole('button', { name: 'Close', exact: true }).click();
@@ -143,6 +141,13 @@ export class App {
     await this.page.mouse.move((start.x + to.x) / 2, (start.y + to.y) / 2, { steps: 4 });
     await this.page.mouse.move(to.x, to.y, { steps: 4 });
     await this.page.mouse.up();
+  }
+
+  private async simulate(): Promise<void> {
+    const start = this.page.getByRole('button', { name: 'Switch to Simulate' });
+    // The editor may still be opening, so wait for one of the two buttons.
+    await start.or(this.page.getByRole('button', { name: 'Switch to Edit' })).waitFor();
+    if (await start.isVisible()) await start.click();
   }
 
   private handle(name: string, type: 'source' | 'target'): Locator {

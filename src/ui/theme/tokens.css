@@ -1,0 +1,90 @@
+/* The only place with raw colours. Every pair in use is checked by tokens.test.ts. */
+
+@font-face {
+  font-family: 'STIX Two Text';
+  src: url('./fonts/STIXTwoText.woff') format('woff');
+  font-weight: 400 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'STIX Two Text';
+  src: url('./fonts/STIXTwoText-Italic.woff') format('woff');
+  font-weight: 400 700;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'STIX Two Math';
+  src: url('./fonts/STIXTwoMath.woff') format('woff');
+  font-display: swap;
+}
+@font-face {
+  font-family: 'PT Sans';
+  src: url('./fonts/PTSans.woff') format('woff');
+  font-display: swap;
+}
+@font-face {
+  font-family: 'PT Sans';
+  src: url('./fonts/PTSans-Bold.woff') format('woff');
+  font-weight: 700;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: light;
+  --ink: #16202b;
+  --soft: #51606e;
+  --line: #c3cdd5;
+  --edge: #6b7985;
+  --margin: #eaf0f3;
+  --paper: #ffffff;
+  --spot: #00616b;
+  --on-spot: #ffffff;
+  --wash: #d3e8ea;
+  --ok: #1e6b34;
+  --ok-wash: #e0f0e4;
+  --no: #a3221f;
+  --no-wash: #f9e4e2;
+  --warn: #7a4b00;
+  --warn-wash: #fbebcf;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --ink: #e9eff2;
+  --soft: #a9b7c0;
+  --line: #3b4953;
+  --edge: #81919c;
+  --margin: #1d272f;
+  --paper: #131b21;
+  --spot: #74cbd2;
+  --on-spot: #06262a;
+  --wash: #1f4247;
+  --ok: #86d39a;
+  --ok-wash: #1b3724;
+  --no: #f3a09a;
+  --no-wash: #46211f;
+  --warn: #f0c070;
+  --warn-wash: #40300f;
+}
+
+@theme inline {
+  --color-ink: var(--ink);
+  --color-soft: var(--soft);
+  --color-line: var(--line);
+  --color-edge: var(--edge);
+  --color-margin: var(--margin);
+  --color-paper: var(--paper);
+  --color-spot: var(--spot);
+  --color-on-spot: var(--on-spot);
+  --color-wash: var(--wash);
+  --color-ok: var(--ok);
+  --color-ok-wash: var(--ok-wash);
+  --color-no: var(--no);
+  --color-no-wash: var(--no-wash);
+  --color-warn: var(--warn);
+  --color-warn-wash: var(--warn-wash);
+  --font-math: 'STIX Two Text', 'STIX Two Math', Georgia, serif;
+  --font-ui: 'PT Sans', Verdana, sans-serif;
+  --shadow-float: 0 6px 20px rgb(22 32 43 / 0.13);
+}

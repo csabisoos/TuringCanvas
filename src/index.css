@@ -1,4 +1,27 @@
 @import 'tailwindcss';
+@import './ui/theme/tokens.css';
+
+@layer base {
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font: 16px/1.45 var(--font-ui);
+    -webkit-font-smoothing: antialiased;
+  }
+  :focus-visible {
+    outline: 3px solid var(--spot);
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    transition-duration: 0s !important;
+    animation-duration: 0s !important;
+  }
+}
 
 /* ── React Flow Controls – dark theme overrides ─────────────────────────────
    The default stylesheet ships light-mode colours. Override every visual

@@ -12,6 +12,7 @@ import {
 import type { Node, NodeProps, Edge, NodeChange, NodeTypes, Connection } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 
+import { useSettings } from '../../store/settingsStore';
 import { PENDING_ID, useAutomataStore } from '../../store/useAutomataStore';
 import { StateNode } from './StateNode';
 import type { StateNodeData } from './StateNode';
@@ -103,6 +104,7 @@ function toFlowEdge(
 // ── Component ─────────────────────────────────────────────────────────────────
 
 export function AutomataCanvas(): ReactElement {
+  const showGrid = useSettings((s) => s.showGrid);
   const storeNodes = useAutomataStore((s) => s.nodes);
   const storeEdges = useAutomataStore((s) => s.edges);
   const pending = useAutomataStore((s) => s.pendingTransition);
@@ -213,12 +215,14 @@ export function AutomataCanvas(): ReactElement {
         defaultEdgeOptions={{ markerEnd: { type: MarkerType.ArrowClosed } }}
         connectionMode={ConnectionMode.Strict}
       >
-        <Background
-          variant={BackgroundVariant.Dots}
-          gap={20}
-          size={1}
-          color="#374151" // gray-700
-        />
+        {showGrid && (
+          <Background
+            variant={BackgroundVariant.Dots}
+            gap={20}
+            size={1}
+            color="#374151" // gray-700
+          />
+        )}
         <Controls showInteractive={false} />
         <MiniMap
           nodeColor="#4f46e5" // indigo-600

@@ -1,5 +1,4 @@
 import { create } from 'zustand';
-import { persist, createJSONStorage, type StateStorage } from 'zustand/middleware';
 import type { NodeChange, EdgeChange, Connection } from '@xyflow/react';
 import type { DocumentKind, GraphDocument, GraphKind, TcDocument } from '../types/document';
 import type { AutomataNode, AutomataEdge, CanvasAnnotation } from '../types/ui';
@@ -68,36 +67,6 @@ type EditorMode = 'edit' | 'simulate';
  */
 type EditorTool = 'select' | 'connect';
 
-export interface UserPreferences {
-  theme: 'dark' | 'light' | 'system';
-  autoSave: boolean;
-  showGrid: boolean;
-  snapToGrid: boolean;
-  animationSpeed: number;
-  defaultMachineType: MachineType | null;
-  startupView: ContentView;
-  fontSize: number;
-  edgeCurvature: number;
-  handleSize: number;
-  debugMode: boolean;
-  telemetry: boolean;
-}
-
-const DEFAULT_PREFERENCES: UserPreferences = {
-  theme: 'dark',
-  autoSave: false,
-  showGrid: true,
-  snapToGrid: true,
-  animationSpeed: 1.0,
-  defaultMachineType: null,
-  startupView: 'dashboard',
-  fontSize: 13,
-  edgeCurvature: 0.5,
-  handleSize: 12,
-  debugMode: false,
-  telemetry: false,
-};
-
 /** The transition whose label is still being typed; it is not in the document yet. */
 export const PENDING_ID = 'pending-transition';
 
@@ -157,9 +126,6 @@ interface AutomataState {
   latexCode: string;
   /** Sticky notes and markdown annotations on the canvas. */
   annotations: CanvasAnnotation[];
-
-  // ── Preferences ───────────────────────────────────────────────────────────
-  preferences: UserPreferences;
 }
 
 interface AutomataActions {
@@ -273,12 +239,6 @@ interface AutomataActions {
   openEditor: (type: MachineType) => void;
   returnToDashboard: () => void;
 
-  // ── Preferences actions ────────────────────────────────────────────────────
-  /** Updates preferences partially (merged with existing). */
-  updatePreferences: (prefs: Partial<UserPreferences>) => void;
-  /** Resets preferences to defaults. */
-  resetPreferences: () => void;
-
   // ── File operations ────────────────────────────────────────────────────────
   /** Exports the current canvas as an image (PNG or SVG). */
   exportImage: (format?: 'png' | 'svg') => void;
@@ -349,7 +309,6 @@ const INITIAL_STATE: AutomataState = {
   machineType: null,
   selectedNodeIds: [],
   selectedEdgeIds: [],
-  preferences: DEFAULT_PREFERENCES,
   testCases: [],
   isBatchModalOpen: false,
   isLatexModalOpen: false,
@@ -359,412 +318,359 @@ const INITIAL_STATE: AutomataState = {
   ...SIMULATION_RESET,
 };
 
-/** Preferences that cannot be stored must not stop the app: every change writes them. */
-const safeStorage: StateStorage = {
-  getItem: (key) => {
-    try {
-      return localStorage.getItem(key);
-    } catch {
-      return null;
-    }
-  },
-  setItem: (key, value) => {
-    try {
-      localStorage.setItem(key, value);
-    } catch {
-      // They keep working until the page closes.
-    }
-  },
-  removeItem: (key) => {
-    localStorage.removeItem(key);
-  },
-};
-
 // ── Store ─────────────────────────────────────────────────────────────────────
 
-export const useAutomataStore = create<AutomataStore>()(
-  persist(
-    (set, get) => ({
-      ...INITIAL_STATE,
+export const useAutomataStore = create<AutomataStore>()((set, get) => ({
+  ...INITIAL_STATE,
 
-      setStateText: (nodeId, text): string | null => {
-        const { doc } = useDocumentStore.getState();
-        if (!isGraph(doc)) return null;
-        const state = doc.states.find((s) => s.id === nodeId);
-        const shown =
-          state?.output === undefined ? state?.name : `${state.name} / ${state.output || 'ε'}`;
-        // A name may have a slash of its own.
-        if (text === shown) return null;
-        const slash = doc.kind === 'moore' ? text.lastIndexOf('/') : -1;
-        const name = slash < 0 ? text : text.slice(0, slash);
-        const problem = renameProblem(doc, nodeId, name);
-        if (problem !== null) return problem;
-        const renamed = renameState(doc, nodeId, name);
-        if (renamed.kind !== 'moore' || slash < 0) {
-          edit(() => renamed);
-          return null;
-        }
-        const output = text.slice(slash + 1).trim();
-        edit(() => setOutput(renamed, nodeId, /^[ελ]$/.test(output) ? '' : output));
-        return null;
+  setStateText: (nodeId, text): string | null => {
+    const { doc } = useDocumentStore.getState();
+    if (!isGraph(doc)) return null;
+    const state = doc.states.find((s) => s.id === nodeId);
+    const shown =
+      state?.output === undefined ? state?.name : `${state.name} / ${state.output || 'ε'}`;
+    // A name may have a slash of its own.
+    if (text === shown) return null;
+    const slash = doc.kind === 'moore' ? text.lastIndexOf('/') : -1;
+    const name = slash < 0 ? text : text.slice(0, slash);
+    const problem = renameProblem(doc, nodeId, name);
+    if (problem !== null) return problem;
+    const renamed = renameState(doc, nodeId, name);
+    if (renamed.kind !== 'moore' || slash < 0) {
+      edit(() => renamed);
+      return null;
+    }
+    const output = text.slice(slash + 1).trim();
+    edit(() => setOutput(renamed, nodeId, /^[ελ]$/.test(output) ? '' : output));
+    return null;
+  },
+
+  addTransition: (source, target): void => {
+    if (useDocumentStore.getState().doc?.kind === 'fa') {
+      editGraph((doc) => connect(doc, source, target, [{ read: '' }]).doc);
+    } else {
+      set({ pendingTransition: { source, target } });
+    }
+  },
+
+  cancelTransition: (): void => {
+    set({ pendingTransition: null });
+  },
+
+  setEdgeText: (edgeId, text): string | null => {
+    const { doc } = useDocumentStore.getState();
+    if (!isGraph(doc)) return null;
+    const result = parseLabels(doc.kind, text, doc.kind === 'tm' ? doc.tapes : 1);
+    if (!result.ok) return result.error;
+    const { pendingTransition } = get();
+    if (edgeId !== PENDING_ID) {
+      editGraph((d) => setLabels(d, edgeId, result.labels));
+    } else if (pendingTransition) {
+      const { source, target } = pendingTransition;
+      set({ pendingTransition: null });
+      editGraph((d) => connect(d, source, target, result.labels).doc);
+    }
+    return null;
+  },
+
+  markInitial: (id): void => {
+    editGraph((doc) => setInitial(doc, id));
+  },
+
+  markAccepting: (id): void => {
+    editGraph((doc) => setAccepting(doc, id, !doc.states.some((s) => s.id === id && s.accepting)));
+  },
+
+  setSelectedElements: (nodeIds, edgeIds): void => {
+    set({ selectedNodeIds: nodeIds, selectedEdgeIds: edgeIds });
+  },
+
+  deleteSelected: (nodeIds, edgeIds): void => {
+    editGraph((doc) => removeItems(doc, new Set([...nodeIds, ...edgeIds])));
+  },
+
+  clearDrawing: (): void => {
+    editGraph((doc) =>
+      removeItems(doc, new Set([...doc.states, ...doc.notes].map((item) => item.id))),
+    );
+  },
+
+  setEditorMode: (mode): void => {
+    set({ editorMode: mode });
+  },
+
+  setEditorTool: (tool): void => {
+    set({ editorTool: tool });
+  },
+
+  onNodesChange: (changes): void => {
+    set((state) => ({ selectedNodeIds: applySelection(state.selectedNodeIds, changes) }));
+    const moves = new Map<string, { x: number; y: number }>();
+    let isDragging = false;
+    for (const change of changes) {
+      if (change.type !== 'position') continue;
+      if (change.position) moves.set(change.id, change.position);
+      if (change.dragging) isDragging = true;
+    }
+    if (moves.size === 0) return;
+    editGraph((doc) => moveItems(doc, moves), { merge: `drag ${dragCount.toString()}` });
+    if (!isDragging) dragCount++;
+  },
+
+  onEdgesChange: (changes): void => {
+    set((state) => ({ selectedEdgeIds: applySelection(state.selectedEdgeIds, changes) }));
+  },
+
+  onConnect: (connection): void => {
+    // React Flow types source/target as `string | null`; bail out if either
+    // is absent so we never write a corrupt edge into the store.
+    if (!connection.source || !connection.target) return;
+
+    get().addTransition(connection.source, connection.target);
+  },
+
+  // ── Simulation actions ──────────────────────────────────────────────────
+
+  startSimulation: (input): void => {
+    const problem = startRun(input);
+    set({ simulationError: problem });
+    // The old interface shows the number of steps, so all of them are computed.
+    showResult();
+    showStep(0);
+  },
+
+  continueSimulation: (): void => {
+    continueRun(10_000);
+  },
+
+  stepForward: nextStep,
+  stepBack: previousStep,
+  jumpToStep: showStep,
+
+  resetSimulation: (): void => {
+    stopRun();
+    set(SIMULATION_RESET);
+  },
+
+  runFastSimulation: (input: string): void => {
+    const doc = runnable();
+    if (typeof doc === 'string') {
+      set({ fastRunResult: null, simulationError: doc });
+      return;
+    }
+    const { path, steps, ...result } = runBatch(doc, [input])[0];
+    const names = new Map(doc.states.map((s) => [s.id, s.name]));
+    const letters = Array.from(input);
+    const consumed = (index: number): string | null => {
+      if (index === 0) return null;
+      const { tapes, position } = path[index - 1];
+      return tapes
+        ? tapes.map((t) => t.cells.find((c) => c.index === t.head)?.symbol).join(', ')
+        : letters.slice(position, path[index].position).join('') || 'ε';
+    };
+    set({
+      fastRunResult: {
+        ...result,
+        input,
+        totalSteps: steps,
+        trace: path.map(({ stateId }, index) => ({
+          stepIndex: index,
+          symbolConsumed: consumed(index),
+          state: names.get(stateId) ?? '',
+        })),
       },
+      simulationError: null,
+    });
+  },
 
-      addTransition: (source, target): void => {
-        if (useDocumentStore.getState().doc?.kind === 'fa') {
-          editGraph((doc) => connect(doc, source, target, [{ read: '' }]).doc);
-        } else {
-          set({ pendingTransition: { source, target } });
-        }
-      },
+  clearFastRun: (): void => {
+    set({ fastRunResult: null });
+  },
 
-      cancelTransition: (): void => {
-        set({ pendingTransition: null });
-      },
+  addTestCase: (input: string, expected?: 'accept' | 'reject'): void => {
+    const id = `tc_${Date.now().toString()}_${Math.random().toString(36).slice(2, 7)}`;
+    set((state) => ({
+      testCases: [...state.testCases, { id, input, expected }],
+    }));
+  },
 
-      setEdgeText: (edgeId, text): string | null => {
-        const { doc } = useDocumentStore.getState();
-        if (!isGraph(doc)) return null;
-        const result = parseLabels(doc.kind, text, doc.kind === 'tm' ? doc.tapes : 1);
-        if (!result.ok) return result.error;
-        const { pendingTransition } = get();
-        if (edgeId !== PENDING_ID) {
-          editGraph((d) => setLabels(d, edgeId, result.labels));
-        } else if (pendingTransition) {
-          const { source, target } = pendingTransition;
-          set({ pendingTransition: null });
-          editGraph((d) => connect(d, source, target, result.labels).doc);
-        }
-        return null;
-      },
+  removeTestCase: (id: string): void => {
+    set((state) => ({
+      testCases: state.testCases.filter((tc) => tc.id !== id),
+    }));
+  },
 
-      markInitial: (id): void => {
-        editGraph((doc) => setInitial(doc, id));
-      },
+  updateTestCase: (id: string, updates: Partial<TestCase>): void => {
+    set((state) => ({
+      testCases: state.testCases.map((tc) => (tc.id === id ? { ...untested(tc), ...updates } : tc)),
+    }));
+  },
 
-      markAccepting: (id): void => {
-        editGraph((doc) =>
-          setAccepting(doc, id, !doc.states.some((s) => s.id === id && s.accepting)),
-        );
-      },
+  clearTestCases: (): void => {
+    set({ testCases: [] });
+  },
 
-      setSelectedElements: (nodeIds, edgeIds): void => {
-        set({ selectedNodeIds: nodeIds, selectedEdgeIds: edgeIds });
-      },
+  runAllTestCases: (): void => {
+    const doc = runnable();
+    const { testCases } = get();
+    if (typeof doc === 'string') {
+      set({
+        testCases: testCases.map((tc) => ({
+          ...tc,
+          actual: 'error',
+          passed: false,
+          errorMessage: doc,
+        })),
+      });
+      return;
+    }
+    const results = runBatch(
+      doc,
+      testCases.map((tc) => tc.input),
+    );
+    const actualOf = { accepted: 'accept', rejected: 'reject', limit: 'limit' } as const;
+    set({
+      testCases: testCases.map((tc, i) => {
+        const actual = actualOf[results[i].outcome];
+        const passed = actual !== 'limit' && (tc.expected === undefined || tc.expected === actual);
+        return { ...tc, actual, passed, errorMessage: undefined };
+      }),
+    });
+  },
 
-      deleteSelected: (nodeIds, edgeIds): void => {
-        editGraph((doc) => removeItems(doc, new Set([...nodeIds, ...edgeIds])));
-      },
+  setBatchModalOpen: (open: boolean): void => {
+    set({ isBatchModalOpen: open });
+  },
 
-      clearDrawing: (): void => {
-        editGraph((doc) =>
-          removeItems(doc, new Set([...doc.states, ...doc.notes].map((item) => item.id))),
-        );
-      },
+  completeDFAWithTrap: (): void => {
+    const completed = completeDFA(get().nodes, get().edges);
+    editGraph((doc) => withGraph(doc, completed.nodes, completed.edges));
+  },
 
-      setEditorMode: (mode): void => {
-        set({ editorMode: mode });
-      },
+  applyAutoLayout: (algorithm): void => {
+    editGraph((doc) => arrange(doc, algorithm));
+  },
 
-      setEditorTool: (tool): void => {
-        set({ editorTool: tool });
-      },
+  setNfaToDfaModalOpen: (open: boolean): void => {
+    set({ isNfaToDfaModalOpen: open });
+  },
 
-      onNodesChange: (changes): void => {
-        set((state) => ({ selectedNodeIds: applySelection(state.selectedNodeIds, changes) }));
-        const moves = new Map<string, { x: number; y: number }>();
-        let isDragging = false;
-        for (const change of changes) {
-          if (change.type !== 'position') continue;
-          if (change.position) moves.set(change.id, change.position);
-          if (change.dragging) isDragging = true;
-        }
-        if (moves.size === 0) return;
-        editGraph((doc) => moveItems(doc, moves), { merge: `drag ${dragCount.toString()}` });
-        if (!isDragging) dragCount++;
-      },
+  setMinimizationModalOpen: (open: boolean): void => {
+    set({ isMinimizationModalOpen: open });
+  },
 
-      onEdgesChange: (changes): void => {
-        set((state) => ({ selectedEdgeIds: applySelection(state.selectedEdgeIds, changes) }));
-      },
+  setGnfaModalOpen: (open: boolean): void => {
+    set({ isGnfaModalOpen: open });
+  },
 
-      onConnect: (connection): void => {
-        // React Flow types source/target as `string | null`; bail out if either
-        // is absent so we never write a corrupt edge into the store.
-        if (!connection.source || !connection.target) return;
+  setCompareModalOpen: (open: boolean): void => {
+    set({ isCompareModalOpen: open });
+  },
 
-        get().addTransition(connection.source, connection.target);
-      },
+  setTreeModalOpen: (open: boolean): void => {
+    set({ isTreeModalOpen: open });
+  },
 
-      // ── Simulation actions ──────────────────────────────────────────────────
+  setCfgPdaModalOpen: (open: boolean): void => {
+    set({ isCfgPdaModalOpen: open });
+  },
 
-      startSimulation: (input): void => {
-        const problem = startRun(input);
-        set({ simulationError: problem });
-        // The old interface shows the number of steps, so all of them are computed.
-        showResult();
-        showStep(0);
-      },
+  addAnnotation: (position, text = ''): void => {
+    editGraph((doc) => addNote(doc, position, text).doc);
+  },
 
-      continueSimulation: (): void => {
-        continueRun(10_000);
-      },
+  updateAnnotation: (id, text, merge): void => {
+    editGraph((doc) => setNoteText(doc, id, text), { merge });
+  },
 
-      stepForward: nextStep,
-      stepBack: previousStep,
-      jumpToStep: showStep,
+  deleteAnnotation: (id): void => {
+    editGraph((doc) => removeItems(doc, new Set([id])));
+  },
 
-      resetSimulation: (): void => {
-        stopRun();
-        set(SIMULATION_RESET);
-      },
+  setActiveNodeIds: (ids: string[]): void => {
+    set({ activeNodeIds: new Set(ids) });
+  },
 
-      runFastSimulation: (input: string): void => {
-        const doc = runnable();
-        if (typeof doc === 'string') {
-          set({ fastRunResult: null, simulationError: doc });
-          return;
-        }
-        const { path, steps, ...result } = runBatch(doc, [input])[0];
-        const names = new Map(doc.states.map((s) => [s.id, s.name]));
-        const letters = Array.from(input);
-        const consumed = (index: number): string | null => {
-          if (index === 0) return null;
-          const { tapes, position } = path[index - 1];
-          return tapes
-            ? tapes.map((t) => t.cells.find((c) => c.index === t.head)?.symbol).join(', ')
-            : letters.slice(position, path[index].position).join('') || 'ε';
-        };
-        set({
-          fastRunResult: {
-            ...result,
-            input,
-            totalSteps: steps,
-            trace: path.map(({ stateId }, index) => ({
-              stepIndex: index,
-              symbolConsumed: consumed(index),
-              state: names.get(stateId) ?? '',
-            })),
-          },
-          simulationError: null,
-        });
-      },
+  applyConvertedDFA: (nodes, edges): void => {
+    editGraph((doc) => withGraph(doc, nodes, edges));
+    set(ALL_CLOSED);
+  },
 
-      clearFastRun: (): void => {
-        set({ fastRunResult: null });
-      },
+  openConverted: (kind, nodes, edges): string | null => {
+    const name = useDocumentStore.getState().doc?.name;
+    const { doc, unreadable } = fromLegacyGraph(kind, { nodes, edges }, { name });
+    if (unreadable > 0) {
+      return 'The characters , ; / and | separate parts of labels and cannot be symbols.';
+    }
+    if (!openDocument(doc, null)) return 'The open drawing is not saved.';
+    set({ contentView: 'editor' });
+    return null;
+  },
 
-      addTestCase: (input: string, expected?: 'accept' | 'reject'): void => {
-        const id = `tc_${Date.now().toString()}_${Math.random().toString(36).slice(2, 7)}`;
-        set((state) => ({
-          testCases: [...state.testCases, { id, input, expected }],
-        }));
-      },
-
-      removeTestCase: (id: string): void => {
-        set((state) => ({
-          testCases: state.testCases.filter((tc) => tc.id !== id),
-        }));
-      },
-
-      updateTestCase: (id: string, updates: Partial<TestCase>): void => {
-        set((state) => ({
-          testCases: state.testCases.map((tc) =>
-            tc.id === id ? { ...untested(tc), ...updates } : tc,
-          ),
-        }));
-      },
-
-      clearTestCases: (): void => {
-        set({ testCases: [] });
-      },
-
-      runAllTestCases: (): void => {
-        const doc = runnable();
-        const { testCases } = get();
-        if (typeof doc === 'string') {
-          set({
-            testCases: testCases.map((tc) => ({
-              ...tc,
-              actual: 'error',
-              passed: false,
-              errorMessage: doc,
-            })),
-          });
-          return;
-        }
-        const results = runBatch(
-          doc,
-          testCases.map((tc) => tc.input),
-        );
-        const actualOf = { accepted: 'accept', rejected: 'reject', limit: 'limit' } as const;
-        set({
-          testCases: testCases.map((tc, i) => {
-            const actual = actualOf[results[i].outcome];
-            const passed =
-              actual !== 'limit' && (tc.expected === undefined || tc.expected === actual);
-            return { ...tc, actual, passed, errorMessage: undefined };
-          }),
-        });
-      },
-
-      setBatchModalOpen: (open: boolean): void => {
-        set({ isBatchModalOpen: open });
-      },
-
-      completeDFAWithTrap: (): void => {
-        const completed = completeDFA(get().nodes, get().edges);
-        editGraph((doc) => withGraph(doc, completed.nodes, completed.edges));
-      },
-
-      applyAutoLayout: (algorithm): void => {
-        editGraph((doc) => arrange(doc, algorithm));
-      },
-
-      setNfaToDfaModalOpen: (open: boolean): void => {
-        set({ isNfaToDfaModalOpen: open });
-      },
-
-      setMinimizationModalOpen: (open: boolean): void => {
-        set({ isMinimizationModalOpen: open });
-      },
-
-      setGnfaModalOpen: (open: boolean): void => {
-        set({ isGnfaModalOpen: open });
-      },
-
-      setCompareModalOpen: (open: boolean): void => {
-        set({ isCompareModalOpen: open });
-      },
-
-      setTreeModalOpen: (open: boolean): void => {
-        set({ isTreeModalOpen: open });
-      },
-
-      setCfgPdaModalOpen: (open: boolean): void => {
-        set({ isCfgPdaModalOpen: open });
-      },
-
-      addAnnotation: (position, text = ''): void => {
-        editGraph((doc) => addNote(doc, position, text).doc);
-      },
-
-      updateAnnotation: (id, text, merge): void => {
-        editGraph((doc) => setNoteText(doc, id, text), { merge });
-      },
-
-      deleteAnnotation: (id): void => {
-        editGraph((doc) => removeItems(doc, new Set([id])));
-      },
-
-      setActiveNodeIds: (ids: string[]): void => {
-        set({ activeNodeIds: new Set(ids) });
-      },
-
-      applyConvertedDFA: (nodes, edges): void => {
-        editGraph((doc) => withGraph(doc, nodes, edges));
-        set(ALL_CLOSED);
-      },
-
-      openConverted: (kind, nodes, edges): string | null => {
-        const name = useDocumentStore.getState().doc?.name;
-        const { doc, unreadable } = fromLegacyGraph(kind, { nodes, edges }, { name });
-        if (unreadable > 0) {
-          return 'The characters , ; / and | separate parts of labels and cannot be symbols.';
-        }
-        if (!openDocument(doc, null)) return 'The open drawing is not saved.';
+  openEditor: (type): void => {
+    const kind: DocumentKind | null =
+      type === 'mtm'
+        ? 'tm'
+        : type === 'fa' || type === 'pda' || type === 'tm' || type === 'mealy' || type === 'moore'
+          ? type
+          : null;
+    if (kind) {
+      if (openDocument(createDocument(kind, { tapes: type === 'mtm' ? 2 : 1 }), null)) {
         set({ contentView: 'editor' });
-        return null;
-      },
+      }
+      return;
+    }
+    // These screens do not work on a document yet.
+    saveNow();
+    const contentView =
+      type === 'regex' || type === 'grammar' ? type : type === 'l-system' ? 'lsystem' : 'pumping';
+    set({ contentView, machineType: type });
+  },
 
-      openEditor: (type): void => {
-        const kind: DocumentKind | null =
-          type === 'mtm'
-            ? 'tm'
-            : type === 'fa' ||
-                type === 'pda' ||
-                type === 'tm' ||
-                type === 'mealy' ||
-                type === 'moore'
-              ? type
-              : null;
-        if (kind) {
-          if (openDocument(createDocument(kind, { tapes: type === 'mtm' ? 2 : 1 }), null)) {
-            set({ contentView: 'editor' });
-          }
-          return;
-        }
-        // These screens do not work on a document yet.
-        saveNow();
-        const contentView =
-          type === 'regex' || type === 'grammar'
-            ? type
-            : type === 'l-system'
-              ? 'lsystem'
-              : 'pumping';
-        set({ contentView, machineType: type });
-      },
+  returnToDashboard: (): void => {
+    get().setContentView('dashboard');
+  },
 
-      returnToDashboard: (): void => {
-        get().setContentView('dashboard');
-      },
+  // ── Navigation actions ─────────────────────────────────────────────────────
 
-      // ── Navigation actions ─────────────────────────────────────────────────────
+  setContentView: (view): void => {
+    saveNow();
+    set({ contentView: view });
+  },
 
-      setContentView: (view): void => {
-        saveNow();
-        set({ contentView: view });
-      },
+  toggleSidebar: (): void => {
+    set((state) => ({ sidebarCollapsed: !state.sidebarCollapsed }));
+  },
 
-      toggleSidebar: (): void => {
-        set((state) => ({ sidebarCollapsed: !state.sidebarCollapsed }));
-      },
+  setSidebarCollapsed: (collapsed): void => {
+    set({ sidebarCollapsed: collapsed });
+  },
 
-      setSidebarCollapsed: (collapsed): void => {
-        set({ sidebarCollapsed: collapsed });
-      },
+  // ── Exports ──────────────────────────────────────────────────────────────
 
-      // ── Preferences actions ─────────────────────────────────────────────────────
+  exportImage: (format: 'png' | 'svg' = 'png'): void => {
+    const { nodes, edges } = get();
+    const svg = generateAutomataSVG(nodes, edges);
+    if (format === 'svg') {
+      exportSVGFile(svg, 'automaton.svg');
+    } else {
+      void exportPNGFile(svg, 'automaton.png');
+    }
+  },
 
-      updatePreferences: (prefs): void => {
-        set((state) => ({ preferences: { ...state.preferences, ...prefs } }));
-      },
+  exportLaTeX: (): void => {
+    const { nodes, edges } = get();
+    const code = exportToTikZ(nodes, edges);
+    set({
+      latexCode: code,
+      isLatexModalOpen: true,
+    });
+  },
 
-      resetPreferences: (): void => {
-        set({ preferences: DEFAULT_PREFERENCES });
-      },
-
-      // ── Exports ──────────────────────────────────────────────────────────────
-
-      exportImage: (format: 'png' | 'svg' = 'png'): void => {
-        const { nodes, edges } = get();
-        const svg = generateAutomataSVG(nodes, edges);
-        if (format === 'svg') {
-          exportSVGFile(svg, 'automaton.svg');
-        } else {
-          void exportPNGFile(svg, 'automaton.png');
-        }
-      },
-
-      exportLaTeX: (): void => {
-        const { nodes, edges } = get();
-        const code = exportToTikZ(nodes, edges);
-        set({
-          latexCode: code,
-          isLatexModalOpen: true,
-        });
-      },
-
-      closeLatexModal: (): void => {
-        set({ isLatexModalOpen: false });
-      },
-    }),
-    {
-      name: 'turingcanvas-preferences',
-      storage: createJSONStorage(() => safeStorage),
-      partialize: (state) => ({ preferences: state.preferences }),
-    },
-  ),
-);
+  closeLatexModal: (): void => {
+    set({ isLatexModalOpen: false });
+  },
+}));
 
 /** The document is the truth; this store only shows it to the old interface. */
 function project(doc: TcDocument | null): Partial<AutomataState> {

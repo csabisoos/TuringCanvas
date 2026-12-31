@@ -218,14 +218,12 @@ describe('useAutomataStore', () => {
   });
 
   describe('clearDrawing', () => {
-    it('can be undone, and leaves the preferences alone', () => {
+    it('can be undone', () => {
       openGraph('fa', [node('q0')], [{ id: 'e0', source: 'q0', target: 'q0', symbols: ['a'] }]);
       getState().addAnnotation({ x: 1, y: 2 }, 'note');
-      getState().updatePreferences({ fontSize: 17 });
 
       getState().clearDrawing();
       expect(getState()).toMatchObject({ nodes: [], edges: [], annotations: [] });
-      expect(getState().preferences.fontSize).toBe(17);
 
       undo();
       expect(getState().nodes).toHaveLength(1);

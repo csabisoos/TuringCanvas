@@ -1,0 +1,7 @@
+PTSans.woff, PTSans-Bold.woff
+
+Copyright © 2009 ParaType Ltd. with Reserved Names "PT Sans", "PT Serif" and "ParaType".
+
+Licensed under the ParaType Free Font License, https://www.paratype.com/public/
+
+The fonts are used unmodified except for subsetting. They may be distributed with software.

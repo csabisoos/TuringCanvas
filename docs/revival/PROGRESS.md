@@ -234,3 +234,13 @@ Screenshots at 1440 and 820 px were looked at for the grammar, LL(1) and pumping
 - Decision: the old interface computes all steps at the start because it shows their number. The new one in Milestone 6 can compute them one at a time.
 - Removed with the old engines: `src/types/tm.ts`, `multiTapeTM.ts` and `computationTree.ts`, which nothing used any more. The cases of the six deleted test files live in `src/core/sim/__tests__` and `src/store/__tests__`.
 - Batch window: another input or expectation clears the old result of its row, and `ε` in an imported list is the empty word.
+
+## Milestone 5: Visual identity, shell and start screen
+
+### Task 1: Tokens, fonts, settings: done
+
+- Evidence: the contrast test and the settings tests failed first, then passed. Two browser tests: the stored theme is there before the app's own code runs, and "Same as the system" follows the operating system while the app is open.
+- The old views keep their own dark colours until they move to the new shell and components.
+- Decision: the app starts with the light theme, as the plan says; the old one was always dark. The grid is off by default.
+- Fonts: the superscripts ᵏ ᵐ ᵖ ᴿ and the brackets ⟨ ⟩ are missing from the subsets and are shown in the fallback font.
+- Test races found under load and fixed in the tests: a test went on before the chosen file had been read, so it worked on the drawing that was open before. Reproduced by slowing file reading by 400 ms (8 of 9 failed, then all passed). The app itself was right.
